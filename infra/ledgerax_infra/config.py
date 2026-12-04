@@ -1,6 +1,6 @@
 """Typed view of the ``ledgerax`` block in ``cdk.json``.
 
-The placeholder account ids (111111111111 / 222222222222) must be replaced
+The account ids in cdk.json must be the real staging and production accounts
 with the real staging and production AWS account ids before the first deploy.
 The same id may be used for both while there is only one account.
 """

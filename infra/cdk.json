@@ -4,10 +4,10 @@
     "ledgerax": {
       "github_repo": "dautpure/ledgerax",
       "region": "eu-central-1",
-      "ecr_account": "111111111111",
+      "ecr_account": "806035884891",
       "environments": {
         "staging": {
-          "account": "111111111111",
+          "account": "806035884891",
           "domain": null,
           "certificate_arn": null,
           "auth_mode": "local",
@@ -21,7 +21,7 @@
           "demo_tools": true
         },
         "prod": {
-          "account": "222222222222",
+          "account": "806035884891",
           "domain": null,
           "certificate_arn": null,
           "auth_mode": "cognito",
