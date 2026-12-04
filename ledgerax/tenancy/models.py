@@ -1,0 +1,202 @@
+"""Tenancy model: Account -> Companies + Users, with a role per company.
+
+* :class:`Account` is the customer that gets billed (the tenant). Every
+  tenant row in the database carries its ``account_id`` and PostgreSQL
+  row-level security keeps accounts apart.
+* :class:`Company` is a legal entity (holding BV, werk-BV, eenmanszaak) with
+  its own ledger, KvK number and VAT number. An account has many companies.
+* :class:`AccountUser` links a :class:`~ledgerax.users.models.User` to an
+  account. Account admins manage the account and see every company in it.
+* :class:`Membership` gives a user a role in one company: owner, member,
+  accountant or read-only.
+"""
+
+from __future__ import annotations
+
+from typing import ClassVar
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.utils.text import slugify
+
+
+class Account(models.Model):
+    """The customer that subscribes to Ledgerax and is billed.
+
+    Attributes:
+        name: Display name, usually the owner's name or the group name.
+        slug: URL-safe unique identifier.
+        is_demo: True when created by the demo-data generator; only demo
+            accounts (and everything under them) are removed by ``purge_demo``.
+        created_at: When the account was created.
+    """
+
+    name = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=80, unique=True)
+    is_demo = models.BooleanField(default=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        """Return the account name."""
+        return self.name
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        """Fill in a unique slug from the name on first save.
+
+        Args:
+            *args: Passed to ``Model.save``.
+            **kwargs: Passed to ``Model.save``.
+        """
+        if not self.slug:
+            base = slugify(self.name)[:70] or "account"
+            slug, n = base, 1
+            while Account.objects.filter(slug=slug).exists():
+                n += 1
+                slug = f"{base}-{n}"
+            self.slug = slug
+        super().save(*args, **kwargs)  # type: ignore[arg-type]
+
+
+class TenantModel(models.Model):
+    """Abstract base for every row that belongs to one account.
+
+    Subclasses must enable row-level security on their table in a migration
+    with :func:`ledgerax.core.rls.enable_rls_sql`.
+    """
+
+    account = models.ForeignKey(Account, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        abstract = True
+
+
+class Company(TenantModel):
+    """A legal entity with its own books inside an account.
+
+    Attributes:
+        name: Registered name, e.g. "Forcelocker B.V.".
+        legal_form: Dutch legal form, which drives the tax and filing rules.
+        kvk_number: Chamber of Commerce (KvK) number, 8 digits.
+        vat_number: VAT (btw) identification number, e.g. NL123456789B01.
+        fiscal_year_start_month: First month of the financial year (1 = January).
+        parent: Holding company that owns this one, if any.
+        created_at: When the company was added.
+    """
+
+    class LegalForm(models.TextChoices):
+        """Supported Dutch legal forms."""
+
+        BV = "bv", "B.V. (operating company)"
+        HOLDING_BV = "holding_bv", "Holding B.V."
+        EENMANSZAAK = "eenmanszaak", "Eenmanszaak (sole proprietorship)"
+        OTHER = "other", "Other"
+
+    name = models.CharField(max_length=200)
+    legal_form = models.CharField(max_length=20, choices=LegalForm.choices, default=LegalForm.BV)
+    kvk_number = models.CharField("KvK number", max_length=8, blank=True)
+    vat_number = models.CharField("VAT number", max_length=14, blank=True)
+    fiscal_year_start_month = models.PositiveSmallIntegerField(default=1)
+    parent = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="subsidiaries"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name_plural = "companies"
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=["account", "name"], name="company_unique_name_per_account"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        """Return the company name."""
+        return self.name
+
+    def clean(self) -> None:
+        """Check that a parent company belongs to the same account.
+
+        Raises:
+            ValidationError: If the parent is in another account.
+        """
+        if self.parent_id and self.parent and self.parent.account_id != self.account_id:
+            raise ValidationError({"parent": "The parent company must be in the same account."})
+
+
+class AccountUser(TenantModel):
+    """Gives a user access to an account.
+
+    Attributes:
+        user: The person.
+        is_admin: Account admins manage users and billing and see every
+            company in the account, with or without a company membership.
+        joined_at: When the user was added to the account.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="account_links"
+    )
+    is_admin = models.BooleanField(default=False)
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["account", "user"], name="accountuser_unique"),
+        ]
+
+    def __str__(self) -> str:
+        """Return "user @ account"."""
+        return f"{self.user} @ {self.account}"
+
+
+class Membership(TenantModel):
+    """A user's role in one company.
+
+    Attributes:
+        company: The company the role applies to.
+        user: The person.
+        role: What the user may do in this company.
+    """
+
+    class Role(models.TextChoices):
+        """Roles a user can have in a company."""
+
+        OWNER = "owner", "Owner"
+        MEMBER = "member", "Member"
+        ACCOUNTANT = "accountant", "Accountant"
+        READ_ONLY = "read_only", "Read-only"
+
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="memberships")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="memberships"
+    )
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["company", "user"], name="membership_unique"),
+        ]
+
+    def __str__(self) -> str:
+        """Return "user: role at company"."""
+        return f"{self.user}: {self.get_role_display()} at {self.company}"
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        """Copy the account from the company so RLS can filter on it.
+
+        Args:
+            *args: Passed to ``Model.save``.
+            **kwargs: Passed to ``Model.save``.
+        """
+        self.account_id = self.company.account_id
+        super().save(*args, **kwargs)  # type: ignore[arg-type]
+
+    @property
+    def can_write(self) -> bool:
+        """True if the role may create and change bookkeeping data."""
+        return self.role in {self.Role.OWNER, self.Role.MEMBER, self.Role.ACCOUNTANT}

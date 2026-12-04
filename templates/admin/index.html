@@ -1,0 +1,11 @@
+{% extends "admin/index.html" %}
+{% block content %}
+{% if demo_tools_enabled %}
+<div class="module" style="margin-bottom:20px">
+  <table style="width:100%"><caption><a href="{% url 'demo:tools' %}" class="section">Development tools</a></caption>
+    <tr><th scope="row"><a href="{% url 'demo:tools' %}">Demo data</a></th><td>Generate or delete demo accounts, companies and users</td></tr>
+  </table>
+</div>
+{% endif %}
+{{ block.super }}
+{% endblock %}

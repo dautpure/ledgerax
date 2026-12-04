@@ -1,0 +1,90 @@
+# Release flow (see docs/operations/deploy-and-rollback.md):
+#   merge to main      -> build image tagged with the git SHA -> deploy to staging
+#   publish a Release  -> deploy that tag's image to production (manual approval
+#                         via the "production" GitHub Environment)
+#   Run workflow       -> deploy any earlier tag/SHA to staging or production = rollback
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        required: true
+      ref:
+        description: Release tag (e.g. v2026.12.1) or commit SHA to (re)deploy
+        type: string
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve target
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.r.outputs.sha }}
+      environment: ${{ steps.r.outputs.environment }}
+      stack_env: ${{ steps.r.outputs.stack_env }}
+      build: ${{ steps.r.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: r
+        run: |
+          case "${{ github.event_name }}" in
+            push)    sha=${{ github.sha }}; env=staging; build=true ;;
+            release) sha=$(git rev-list -n1 "${{ github.event.release.tag_name }}"); env=production; build=false ;;
+            workflow_dispatch) sha=$(git rev-list -n1 "${{ inputs.ref }}"); env=${{ inputs.environment }}; build=false ;;
+          esac
+          [ "$env" = production ] && stack_env=prod || stack_env=staging
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "environment=$env" >> "$GITHUB_OUTPUT"
+          echo "stack_env=$stack_env" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "Target: \`$sha\` -> **$env**" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build and push image
+    needs: resolve
+    if: needs.resolve.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-central-1
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+        with:
+          registries: ${{ vars.ECR_ACCOUNT_ID }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64
+          build-args: GIT_SHA=${{ needs.resolve.outputs.sha }}
+          tags: ${{ steps.ecr.outputs.registry }}/ledgerax:${{ needs.resolve.outputs.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: [resolve, build]
+    if: always() && needs.resolve.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped')
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: ${{ needs.resolve.outputs.environment }}
+      stack_env: ${{ needs.resolve.outputs.stack_env }}
+      sha: ${{ needs.resolve.outputs.sha }}

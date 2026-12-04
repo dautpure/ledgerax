@@ -1,0 +1,57 @@
+# AWS setup (one-time)
+
+These steps need an AWS administrator and are done once by hand. After that
+every deploy runs from GitHub Actions without stored AWS keys.
+
+## 1. Accounts
+
+The roadmap recommends separate AWS accounts for staging and production under
+AWS Organizations. One account for both also works to start: put the same id
+in both places below.
+
+Edit `infra/cdk.json` and replace the placeholders:
+
+* `ecr_account`: the account holding the shared image repository (use the staging account).
+* `environments.staging.account` and `environments.prod.account`.
+* Optional: `domain` and `certificate_arn` (an ACM certificate in eu-central-1).
+  **Cognito sign-in with MFA needs a domain and certificate**; without them the
+  environment uses local password sign-in over the load balancer's HTTP URL.
+
+## 2. Bootstrap CDK and create the GitHub deploy role (per account)
+
+```bash
+cd infra
+python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+npx aws-cdk@2 bootstrap aws://<ACCOUNT_ID>/eu-central-1
+npx aws-cdk@2 deploy Ledgerax-GithubOidc-staging      # and Ledgerax-GithubOidc-prod if a separate account
+npx aws-cdk@2 deploy Ledgerax-Ecr                     # once, in the ECR account
+```
+
+If the account already has a GitHub OIDC provider, set `create_provider=False`
+for that stack in `infra/app.py`.
+
+Note the `DeployRoleArn` output of each OIDC stack.
+
+## 3. GitHub settings
+
+* **Environments** (Settings → Environments): create `staging` and
+  `production`. Give `production` required reviewers (you) so every
+  production deploy waits for approval.
+* **Environment variables**, in each environment:
+  * `AWS_DEPLOY_ROLE_ARN`: the role ARN from step 2;
+  * `APP_URL`: the environment's URL (after the first deploy; the `AppUrl` stack output).
+* **Repository variable**: `ECR_ACCOUNT_ID`.
+* **Branch protection** on `main`: require a pull request and the CI checks.
+
+## 4. First deploy
+
+Merge to `main`. The Deploy workflow builds the image, pushes it as
+`ledgerax:<git sha>` and runs `cdk deploy "Ledgerax-staging-*"`. The first
+deploy creates the VPC, RDS and the service, which takes about 20 minutes.
+
+Then create the first platform admin from your machine (or ECS Exec):
+
+```bash
+aws ecs execute-command --cluster <cluster> --task <task> --container web \
+  --interactive --command "python manage.py createsuperuser --email you@example.com"
+```

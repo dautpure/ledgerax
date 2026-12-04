@@ -1,0 +1,17 @@
+{
+  "name": "ledgerax-ui",
+  "private": true,
+  "description": "Builds Ledgerax CSS (Tailwind v4) and copies vendored front-end assets.",
+  "scripts": {
+    "build": "npm run vendor && tailwindcss -i assets/app.css -o static/build/app.css --minify",
+    "watch": "npm run vendor && tailwindcss -i assets/app.css -o static/build/app.css --watch",
+    "vendor": "node scripts/vendor-assets.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.2.0",
+    "@fontsource-variable/jetbrains-mono": "^5.2.0",
+    "@tailwindcss/cli": "^4.1.0",
+    "htmx.org": "^2.0.0",
+    "tailwindcss": "^4.1.0"
+  }
+}

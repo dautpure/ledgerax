@@ -1,0 +1,44 @@
+{
+  "app": "python3 app.py",
+  "context": {
+    "ledgerax": {
+      "github_repo": "dautpure/ledgerax",
+      "region": "eu-central-1",
+      "ecr_account": "111111111111",
+      "environments": {
+        "staging": {
+          "account": "111111111111",
+          "domain": null,
+          "certificate_arn": null,
+          "auth_mode": "local",
+          "multi_az": false,
+          "nat_gateways": 1,
+          "db_instance": "t4g.micro",
+          "desired_count": 1,
+          "cpu": 512,
+          "memory": 1024,
+          "object_lock_mode": "GOVERNANCE",
+          "demo_tools": true
+        },
+        "prod": {
+          "account": "222222222222",
+          "domain": null,
+          "certificate_arn": null,
+          "auth_mode": "cognito",
+          "multi_az": true,
+          "nat_gateways": 2,
+          "db_instance": "t4g.small",
+          "desired_count": 2,
+          "cpu": 1024,
+          "memory": 2048,
+          "object_lock_mode": "COMPLIANCE",
+          "demo_tools": false
+        }
+      }
+    },
+    "@aws-cdk/aws-iam:minimizePolicies": true,
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/aws-ecs:arnFormatIncludesClusterName": true,
+    "@aws-cdk/aws-rds:databaseProxyUniqueResourceName": true
+  }
+}

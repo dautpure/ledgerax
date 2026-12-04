@@ -1,0 +1,79 @@
+[project]
+name = "ledgerax"
+version = "0.1.0"
+description = "Bookkeeping, invoicing, VAT and compliance for Dutch freelancers and small companies."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "django>=6.1,<6.2",
+    "django-environ>=0.14.0",
+    "django-htmx>=1.29.0",
+    "factory-boy>=3.3.3",
+    "faker>=40.69.0",
+    "gunicorn>=27.0.1",
+    "mozilla-django-oidc>=5.0.2",
+    "psycopg[binary]>=3.3.9",
+    "whitenoise>=6.12.0",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "django-stubs>=6.1.2",
+    "interrogate>=1.7.0",
+    "mkdocs-material>=9.8.2",
+    "mkdocstrings[python]>=1.0.8",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["**/migrations/*", "infra/cdk.out", "infra/.venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "D", "S", "DJ", "N", "SIM", "RUF"]
+ignore = ["D105", "D106", "D107", "RUF012"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S106", "D"]
+"conftest.py" = ["D103"]
+"config/settings/*.py" = ["F405", "F403"]
+"infra/**" = ["S"]
+"ledgerax/web/templatetags/ui.py" = ["E501"]  # SVG path data
+
+[tool.interrogate]
+fail-under = 100
+exclude = ["**/migrations", "**/tests", "infra/cdk.out", "infra/.venv", ".venv", "docs", "site", "node_modules"]
+ignore-init-method = true
+ignore-init-module = true
+ignore-magic = true
+ignore-nested-classes = true
+ignore-module = false
+verbose = 0
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["mypy_django_plugin.main"]
+ignore_missing_imports = true
+check_untyped_defs = true
+exclude = ["migrations/", "infra/cdk.out/", "\\.venv/", "site/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["ignore:No directory at:UserWarning"]
+testpaths = ["ledgerax"]

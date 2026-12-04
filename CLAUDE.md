@@ -1,0 +1,50 @@
+# Ledgerax: conventions for Claude Code and humans
+
+Ledgerax is a Django 6 + HTMX + Tailwind app on AWS (ECS Fargate, RDS
+PostgreSQL, Cognito) for Dutch freelancers and small companies. Roadmap:
+8 phases; the ledger is the core and every module posts to it.
+
+## Non-negotiables
+
+- **Money is `Decimal`**, never `float`. Store amounts in `DecimalField(max_digits=18, decimal_places=2)`;
+  round with `ROUND_HALF_UP` only at presentation or where the law says so.
+- **Every posting is balanced**: a journal entry's debits equal its credits, enforced in code and by a DB constraint/trigger.
+- **Every function, class and module has a Google-style docstring.** CI fails below 100% (`interrogate`) and on
+  ruff `D` rules. Docstrings feed the generated docs and, later, the AI assistant.
+- **Every user-facing screen has a help page** in `docs/help/` (plain English, what the screen does).
+- **Tenant isolation is in the database.** Every tenant table inherits `TenantModel` (has `account_id`), and its
+  migration enables RLS with `ledgerax.core.rls.enable_rls_sql`. Add an isolation test. Use `bypass_rls()` only for
+  platform work (migrations, admin console, demo tools).
+- **Never run the app or tests as a PostgreSQL superuser**: superusers ignore RLS (`test_db_role_is_subject_to_rls`).
+- **Migrations are expand/contract** so the previous release still runs against the new schema (rollback by tag).
+- **Demo data**: each new module extends `ledgerax/demo/services.py` so `seed_demo` covers it; demo rows hang off
+  `is_demo` accounts so `purge_demo` removes them. Demo tools are off in production.
+- **Audit**: changes to important models are recorded (`ledgerax.core.audit.AUDITED_MODELS` or `audit.record`).
+- **UI**: compose the component classes in `assets/app.css` (`btn`, `card`, `table`, `badge-*`, `input`); tokens
+  come from the Gemini design brief (`docs/design/gemini-design-brief.md`). Money right-aligned, `tabular-nums`,
+  formatted with the `eur` filter (`€ 1.250,00`). No third-party CDNs (GDPR); assets are self-hosted.
+
+## Commands
+
+```bash
+uv sync && npm install && npm run build
+uv run pytest                      # needs Postgres; see docs/getting-started.md
+uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run interrogate -c pyproject.toml .
+uv run mkdocs build --strict
+cd infra && npx aws-cdk@2 synth -c imageTag=dev
+```
+
+## Layout
+
+- `config/settings/{base,dev,test,deployed,staging,prod}.py`
+- `ledgerax/core`: RLS helpers, audit log, health check, `migrate_locked`
+- `ledgerax/users`: e-mail `User`, Cognito OIDC backend
+- `ledgerax/tenancy`: `Account`, `Company`, `AccountUser`, `Membership`, tenant middleware
+- `ledgerax/demo`: factories, `seed_demo` / `purge_demo`, admin buttons
+- `ledgerax/web`: app shell, dashboard, navigation
+- `infra/`: CDK (Python) stacks; `.github/workflows/`: CI, deploy, rollback
+
+## Workflow
+
+One branch and one PR per story; CI must be green; the owner reviews and merges. `main` deploys to staging;
+a GitHub Release deploys to production; rerunning Deploy with an older tag rolls back.

@@ -1,0 +1,177 @@
+"""Generate and delete demo data.
+
+Demo accounts are flagged ``is_demo=True`` and demo users ``is_demo=True``.
+Deleting removes only flagged rows, so real data is never touched. Both
+operations refuse to run unless ``LEDGERAX_DEMO_TOOLS_ENABLED`` is true, which
+is hard-wired to false in production settings.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from django.conf import settings
+from django.db import transaction
+
+from ledgerax.core import audit
+from ledgerax.core.rls import bypass_rls
+from ledgerax.demo.factories import (
+    AccountFactory,
+    AccountUserFactory,
+    CompanyFactory,
+    MembershipFactory,
+    UserFactory,
+    fake,
+)
+from ledgerax.tenancy.models import Account, AccountUser, Company, Membership
+from ledgerax.users.models import User
+
+
+class DemoToolsDisabledError(RuntimeError):
+    """Raised when demo tools are used where they are switched off (production)."""
+
+
+@dataclass(frozen=True)
+class DemoSummary:
+    """Counts of demo rows created or deleted.
+
+    Attributes:
+        accounts: Number of accounts.
+        companies: Number of companies.
+        users: Number of users.
+        memberships: Number of company memberships.
+    """
+
+    accounts: int = 0
+    companies: int = 0
+    users: int = 0
+    memberships: int = 0
+
+    def __str__(self) -> str:
+        """Return a one-line summary for messages and logs."""
+        return (
+            f"{self.accounts} accounts, {self.companies} companies, "
+            f"{self.users} users, {self.memberships} memberships"
+        )
+
+
+def ensure_enabled() -> None:
+    """Stop if demo tools are disabled in this environment.
+
+    Raises:
+        DemoToolsDisabledError: If ``LEDGERAX_DEMO_TOOLS_ENABLED`` is false.
+    """
+    if not settings.LEDGERAX_DEMO_TOOLS_ENABLED or settings.LEDGERAX_ENV == "prod":
+        raise DemoToolsDisabledError("Demo-data tools are disabled in this environment.")
+
+
+def _seed_account(admin_user: User | None) -> DemoSummary:
+    """Create one demo account: a holding with one or two operating BVs and four users.
+
+    Args:
+        admin_user: Optional real user to add as account admin, so a developer
+            can open the demo account.
+
+    Returns:
+        Counts of what was created.
+    """
+    surname = fake.last_name()
+    account = AccountFactory(name=f"{surname} Group (demo)")
+    holding = CompanyFactory(
+        account=account, name=f"{surname} Holding B.V.", legal_form=Company.LegalForm.HOLDING_BV
+    )
+    werk_bvs = [
+        CompanyFactory(account=account, parent=holding, name=f"{surname} {label} B.V.")
+        for label in fake.random_elements(
+            ["Consulting", "Digital", "Engineering", "Advies", "Solutions", "Labs"],
+            length=fake.random_int(1, 2),
+            unique=True,
+        )
+    ]
+    companies = [holding, *werk_bvs]
+    owner = UserFactory(last_name=surname)
+    member = UserFactory()
+    accountant = UserFactory()
+    viewer = UserFactory()
+    AccountUserFactory(account=account, user=owner, is_admin=True)
+    for u in (member, accountant, viewer):
+        AccountUserFactory(account=account, user=u)
+    memberships = 0
+    for company in companies:
+        MembershipFactory(company=company, user=owner, role=Membership.Role.OWNER)
+        MembershipFactory(company=company, user=accountant, role=Membership.Role.ACCOUNTANT)
+        memberships += 2
+    MembershipFactory(company=werk_bvs[0], user=member, role=Membership.Role.MEMBER)
+    MembershipFactory(company=holding, user=viewer, role=Membership.Role.READ_ONLY)
+    memberships += 2
+    if admin_user is not None:
+        AccountUser.objects.create(account=account, user=admin_user, is_admin=True)  # type: ignore[misc]
+    return DemoSummary(accounts=1, companies=len(companies), users=4, memberships=memberships)
+
+
+def seed_demo(accounts: int = 3, *, admin_user: User | None = None) -> DemoSummary:
+    """Create demo accounts with companies, users and memberships.
+
+    Args:
+        accounts: How many demo accounts to create (1 to 50).
+        admin_user: Optional real user to make admin of every demo account.
+
+    Returns:
+        Counts of what was created.
+
+    Raises:
+        DemoToolsDisabledError: In environments where demo tools are off.
+        ValueError: If ``accounts`` is out of range.
+    """
+    ensure_enabled()
+    if not 1 <= accounts <= 50:
+        raise ValueError("accounts must be between 1 and 50")
+    total = DemoSummary()
+    with bypass_rls(), transaction.atomic():
+        for _ in range(accounts):
+            s = _seed_account(admin_user)
+            total = DemoSummary(
+                total.accounts + s.accounts,
+                total.companies + s.companies,
+                total.users + s.users,
+                total.memberships + s.memberships,
+            )
+        audit.record("demo.seed", summary=f"Generated demo data: {total}")
+    return total
+
+
+def demo_counts() -> DemoSummary:
+    """Count the demo data that currently exists.
+
+    Returns:
+        Counts of demo accounts, their companies and memberships, and demo users.
+    """
+    with bypass_rls():
+        demo_accounts = Account.objects.filter(is_demo=True)
+        return DemoSummary(
+            accounts=demo_accounts.count(),
+            companies=Company.objects.filter(account__in=demo_accounts).count(),
+            users=User.objects.filter(is_demo=True).count(),
+            memberships=Membership.objects.filter(account__in=demo_accounts).count(),
+        )
+
+
+def purge_demo() -> DemoSummary:
+    """Delete every demo account (with its companies and links) and every demo user.
+
+    Real accounts and users are never deleted, even if a demo user was linked
+    to a real account by hand: that link is removed together with the user.
+
+    Returns:
+        Counts of what was deleted.
+
+    Raises:
+        DemoToolsDisabledError: In environments where demo tools are off.
+    """
+    ensure_enabled()
+    with bypass_rls(), transaction.atomic():
+        before = demo_counts()
+        Account.objects.filter(is_demo=True).delete()
+        User.objects.filter(is_demo=True, is_superuser=False, is_staff=False).delete()
+        audit.record("demo.purge", summary=f"Deleted demo data: {before}")
+    return before
