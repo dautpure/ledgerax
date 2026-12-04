@@ -3,6 +3,8 @@
   "context": {
     "ledgerax": {
       "github_repo": "dautpure/ledgerax",
+      "github_owner_id": "17708748",
+      "github_repo_id": "1484090817",
       "region": "eu-central-1",
       "ecr_account": "806035884891",
       "environments": {
