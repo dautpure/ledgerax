@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Django
+staticfiles/
+media/
+*.sqlite3
+
+# Front-end build output (built in CI and in the Docker image)
+node_modules/
+static/build/
+
+# Docs build
+site/
+
+# CDK
+infra/cdk.out/
+infra/.venv/
+
+# Local env
+.env
+.DS_Store

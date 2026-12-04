@@ -1,0 +1,12 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ item.label }}{% endblock %}
+{% block content %}
+<div class="mb-6"><h1 class="text-xl font-semibold tracking-tight text-neutral-900">{{ item.label }}</h1></div>
+<div class="card empty py-16">
+  <span class="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">{% icon item.icon 'size-6' %}</span>
+  <p class="mt-4 text-base font-semibold text-neutral-900">{{ item.label }} is planned for phase {{ item.phase }}</p>
+  <p class="mt-1 max-w-md text-sm text-neutral-500">{% if phase_name %}It ships with “{{ phase_name }}” on the Ledgerax roadmap.{% endif %} The navigation is in place so the app shell stays the same as modules are added.</p>
+  <a href="{% url 'web:dashboard' %}" class="btn btn-secondary mt-5">Back to dashboard</a>
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+"""Typed view of the ``ledgerax`` block in ``cdk.json``.
+
+The account ids in cdk.json must be the real staging and production accounts
+with the real staging and production AWS account ids before the first deploy.
+The same id may be used for both while there is only one account.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+
+@dataclass(frozen=True)
+class EnvConfig:
+    """Settings for one deployment environment.
+
+    Attributes:
+        name: ``staging`` or ``prod``.
+        account: AWS account id the environment lives in.
+        region: AWS region.
+        domain: Public host name (e.g. ``app.ledgerax.nl``), or None to use
+            the load balancer's DNS name over HTTP.
+        certificate_arn: ACM certificate for ``domain`` (same region).
+        auth_mode: ``cognito`` (needs domain + certificate) or ``local``.
+        multi_az: Run RDS in two availability zones.
+        nat_gateways: NAT gateways for outbound traffic (1 saves cost).
+        db_instance: RDS instance type, e.g. ``t4g.micro``.
+        desired_count: Number of web tasks.
+        cpu: Fargate CPU units per task.
+        memory: Fargate memory (MiB) per task.
+        object_lock_mode: S3 Object Lock mode for documents: ``GOVERNANCE``
+            (admins can override; staging) or ``COMPLIANCE`` (nobody can; prod).
+        demo_tools: Whether demo-data tools are enabled (never in prod).
+    """
+
+    name: str
+    account: str
+    region: str
+    domain: str | None
+    certificate_arn: str | None
+    auth_mode: str
+    multi_az: bool
+    nat_gateways: int
+    db_instance: str
+    desired_count: int
+    cpu: int
+    memory: int
+    object_lock_mode: str
+    demo_tools: bool
+
+    @property
+    def https(self) -> bool:
+        """True when a domain and certificate are configured."""
+        return bool(self.domain and self.certificate_arn)
+
+
+@dataclass(frozen=True)
+class LedgeraxConfig:
+    """Top-level infrastructure settings.
+
+    Attributes:
+        github_repo: ``owner/name`` allowed to deploy through OIDC.
+        region: Default AWS region.
+        ecr_account: Account holding the shared ECR repository (images are
+            built once and promoted from staging to prod unchanged).
+        environments: Per-environment settings by name.
+    """
+
+    github_repo: str
+    region: str
+    ecr_account: str
+    environments: dict[str, EnvConfig]
+
+
+def load(raw: dict[str, Any]) -> LedgeraxConfig:
+    """Parse the ``ledgerax`` context block.
+
+    Args:
+        raw: The dict from ``cdk.json``.
+
+    Returns:
+        The parsed configuration.
+
+    Raises:
+        ValueError: If prod enables demo tools or Cognito lacks a domain.
+    """
+    envs: dict[str, EnvConfig] = {}
+    for name, e in raw["environments"].items():
+        e = {"domain": None, "certificate_arn": None, **e}  # CDK drops null context values
+        cfg = EnvConfig(
+            name=name,
+            region=e.get("region", raw["region"]),
+            **{k: v for k, v in e.items() if k != "region"},
+        )
+        if name == "prod" and cfg.demo_tools:
+            raise ValueError("demo_tools must be false in prod")
+        if cfg.auth_mode == "cognito" and not cfg.https:
+            # Cognito only accepts HTTPS callback URLs.
+            cfg = EnvConfig(**{**cfg.__dict__, "auth_mode": "local"})
+        envs[name] = cfg
+    return LedgeraxConfig(
+        github_repo=raw["github_repo"],
+        region=raw["region"],
+        ecr_account=raw["ecr_account"],
+        environments=envs,
+    )

@@ -1,0 +1,51 @@
+site_name: Ledgerax
+site_description: Developer and user documentation for Ledgerax
+repo_url: https://github.com/dautpure/ledgerax
+theme:
+  name: material
+  palette:
+    primary: blue grey
+  features:
+    - navigation.sections
+    - content.code.copy
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [.]
+          options:
+            docstring_style: google
+            show_source: false
+            members_order: source
+            show_root_heading: true
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Architecture:
+      - Tenancy and row-level security: architecture/tenancy.md
+      - Audit log: architecture/audit-log.md
+  - Operations:
+      - AWS setup (one-time): operations/aws-setup.md
+      - Deploy and rollback: operations/deploy-and-rollback.md
+      - Demo data: operations/demo-data.md
+  - User help:
+      - Signing in: help/sign-in.md
+      - Dashboard: help/dashboard.md
+      - Switching company: help/switch-company.md
+      - Activity log: help/activity-log.md
+  - Design:
+      - Gemini design brief: design/gemini-design-brief.md
+  - Code reference:
+      - Tenancy: reference/tenancy.md
+      - Row-level security: reference/rls.md
+      - Audit: reference/audit.md
+      - Demo data: reference/demo.md
+      - Users and sign-in: reference/users.md
+      - Web UI: reference/web.md

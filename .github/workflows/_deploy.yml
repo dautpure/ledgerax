@@ -1,0 +1,71 @@
+# Reusable: deploy one image (git SHA) to one environment with CDK, then wait
+# until /healthz reports that SHA. Used by deploy.yml for staging, production
+# and rollbacks. Infra code is taken from the same commit as the image.
+name: Deploy (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub Environment (staging or production)
+        type: string
+        required: true
+      stack_env:
+        description: CDK environment name (staging or prod)
+        type: string
+        required: true
+      sha:
+        description: Full git SHA = image tag to deploy
+        type: string
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.sha }} to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.APP_URL }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-central-1
+      - name: Check the image exists
+        run: |
+          aws ecr describe-images --registry-id "${{ vars.ECR_ACCOUNT_ID }}" \
+            --repository-name ledgerax --image-ids imageTag=${{ inputs.sha }} > /dev/null
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -r infra/requirements.txt
+      - name: cdk deploy
+        working-directory: infra
+        run: |
+          npx --yes aws-cdk@2 deploy "Ledgerax-${{ inputs.stack_env }}-*" \
+            -c imageTag=${{ inputs.sha }} --require-approval never --progress events
+      - name: Wait for the new version on /healthz
+        if: vars.APP_URL != ''
+        run: |
+          for i in $(seq 1 60); do
+            v=$(curl -fsS "${{ vars.APP_URL }}/healthz" | python3 -c "import sys,json;print(json.load(sys.stdin)['version'])" || true)
+            echo "attempt $i: live version=$v"
+            [ "$v" = "${{ inputs.sha }}" ] && exit 0
+            sleep 10
+          done
+          echo "::error::${{ inputs.environment }} did not report ${{ inputs.sha }}"; exit 1
+      - name: Summary
+        run: echo "Deployed \`${{ inputs.sha }}\` to **${{ inputs.environment }}**" >> "$GITHUB_STEP_SUMMARY"

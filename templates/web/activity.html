@@ -1,0 +1,37 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Activity log{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-xs font-medium text-neutral-500">{{ tenant.account.name }}</p>
+  <h1 class="mt-0.5 text-xl font-semibold tracking-tight text-neutral-900">Activity log</h1>
+  <p class="mt-1 text-sm text-neutral-500">Every change to companies, users and access in this account, newest first.</p>
+</div>
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>When</th><th>Action</th><th>What</th><th>Who</th><th>IP address</th></tr></thead>
+    <tbody>
+      {% for e in page %}
+      <tr>
+        <td class="whitespace-nowrap text-neutral-500 tabular-nums">{{ e.created_at|date:"d-m-Y H:i" }}</td>
+        <td><span class="badge {% if e.action == 'delete' %}badge-overdue{% elif e.action == 'create' %}badge-paid{% else %}badge-draft{% endif %}">{{ e.action }}</span></td>
+        <td class="text-neutral-800">{{ e.summary }}</td>
+        <td class="text-neutral-600">{{ e.actor.display_name|default:"System" }}</td>
+        <td class="font-mono text-xs text-neutral-500">{{ e.ip_address|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5"><div class="empty">{% icon 'shield' 'size-6 text-neutral-400' %}<p class="mt-3 text-sm font-medium text-neutral-900">No activity yet</p></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page.has_other_pages %}
+<nav class="mt-4 flex items-center justify-between text-sm text-neutral-500" aria-label="Pagination">
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  <span class="flex gap-2">
+    {% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    {% if page.has_next %}<a class="btn btn-secondary btn-sm" href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+  </span>
+</nav>
+{% endif %}
+{% endblock %}

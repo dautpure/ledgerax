@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Sign in{% endblock %}
+{% block body_class %}bg-neutral-50{% endblock %}
+{% block body %}
+<div class="flex min-h-full flex-col items-center justify-center px-4 py-12">
+  <div class="w-full max-w-sm">
+    <div class="flex flex-col items-center">
+      <img src="{% static 'img/logo-mark.svg' %}" alt="" class="size-10">
+      <h1 class="mt-4 text-xl font-semibold tracking-tight text-neutral-900">Sign in to Ledgerax</h1>
+      <p class="mt-1.5 text-sm text-neutral-500">Books, invoices and VAT for your companies</p>
+    </div>
+    <div class="card mt-7 p-6">
+      {% if form.non_field_errors %}
+      <div class="flash flash-error mb-4 shadow-none" role="alert">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<p>Your email or password is incorrect.</p></div>
+      {% endif %}
+      <form method="post" class="space-y-4" novalidate>
+        {% csrf_token %}
+        <div>
+          <label class="label" for="{{ form.username.id_for_label }}">Email</label>
+          {{ form.username }}
+        </div>
+        <div>
+          <label class="label" for="{{ form.password.id_for_label }}">Password</label>
+          {{ form.password }}
+        </div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn btn-primary w-full">Sign in</button>
+      </form>
+    </div>
+    <p class="mt-6 flex items-center justify-center gap-1.5 text-xs text-neutral-400">
+      {% icon 'lock' 'size-3.5' %} Encrypted connection · Data stored in the EU
+    </p>
+    {% if ledgerax_env != "prod" %}<p class="mt-2 text-center text-xs text-neutral-400">Environment: {{ ledgerax_env }}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
