@@ -27,6 +27,18 @@ npx aws-cdk@2 deploy Ledgerax-GithubOidc-staging      # and Ledgerax-GithubOidc-
 npx aws-cdk@2 deploy Ledgerax-Ecr                     # once, in the ECR account
 ```
 
+!!! tip "Running this in AWS CloudShell"
+    CloudShell's home folder has only 1 GB and is group-writable, which breaks
+    a default install. Use:
+
+    ```bash
+    python3 -m venv /tmp/cdkvenv && . /tmp/cdkvenv/bin/activate
+    pip install --no-cache-dir -q -r requirements.txt
+    export JSII_RUNTIME_PACKAGE_CACHE=disabled
+    export npm_config_cache=/tmp/npm
+    npx aws-cdk@2 deploy Ledgerax-GithubOidc-staging Ledgerax-Ecr
+    ```
+
 If the account already has a GitHub OIDC provider, set `create_provider=False`
 for that stack in `infra/app.py`.
 
