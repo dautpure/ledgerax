@@ -31,6 +31,7 @@ nav:
   - Architecture:
       - Tenancy and row-level security: architecture/tenancy.md
       - Audit log: architecture/audit-log.md
+      - Ledger and documents: architecture/ledger.md
   - Operations:
       - AWS setup (one-time): operations/aws-setup.md
       - Deploy and rollback: operations/deploy-and-rollback.md
@@ -38,6 +39,15 @@ nav:
   - User help:
       - Signing in: help/sign-in.md
       - Dashboard: help/dashboard.md
+      - Customers and suppliers: help/customers-and-suppliers.md
+      - Invoices: help/invoices.md
+      - Credit notes: help/credit-notes.md
+      - Timesheets: help/timesheets.md
+      - Bills: help/bills.md
+      - Expenses: help/expenses.md
+      - General ledger: help/general-ledger.md
+      - Chart of accounts: help/chart-of-accounts.md
+      - Company details: help/company-details.md
       - Switching company: help/switch-company.md
       - Activity log: help/activity-log.md
       - Admin console: help/admin-console.md
@@ -48,6 +58,11 @@ nav:
       - Tenancy: reference/tenancy.md
       - Row-level security: reference/rls.md
       - Audit: reference/audit.md
+      - General ledger: reference/books.md
+      - Customers and suppliers: reference/crm.md
+      - Invoices: reference/sales.md
+      - Timesheets: reference/timesheets.md
+      - Bills and expenses: reference/purchases.md
       - Demo data: reference/demo.md
       - Users and sign-in: reference/users.md
       - Web UI: reference/web.md

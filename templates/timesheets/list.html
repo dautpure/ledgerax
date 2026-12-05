@@ -39,7 +39,7 @@
             <td class="text-neutral-700">{{ e.description }}{% if e.user %}<span class="block text-xs text-neutral-500">{{ e.user.display_name }}</span>{% endif %}</td>
             <td class="num">{{ e.hours|hours }}</td>
             <td class="num {% if not e.billable %}text-neutral-400{% endif %}">{% if e.billable %}{{ e.amount|eur }}{% else %}Not billable{% endif %}</td>
-            <td>{% if e.invoice_line %}<a href="{% url 'sales:detail' e.invoice_line.invoice_id %}" class="text-[13px] font-medium text-brand-600 hover:text-brand-700">{{ e.invoice_line.invoice.number|default:"Draft" }}</a>{% if e.invoice_line.invoice.vat_period %}<span class="block text-xs text-neutral-500">{{ e.invoice_line.invoice.vat_period }}</span>{% endif %}{% elif e.billable %}<span class="badge badge-warning">Unbilled</span>{% else %}—{% endif %}</td>
+            <td>{% if e.invoice_line %}<a href="{% url 'sales:detail' e.invoice_line.invoice_id %}" class="text-[13px] font-medium whitespace-nowrap text-brand-600 hover:text-brand-700">{{ e.invoice_line.invoice.number|default:"Draft" }}</a>{% if e.invoice_line.invoice.vat_period %}<span class="block text-xs text-neutral-500">{{ e.invoice_line.invoice.vat_period }}</span>{% endif %}{% elif e.billable %}<span class="badge badge-warning">Unbilled</span>{% else %}—{% endif %}</td>
             <td>{% if can_write and not e.is_locked %}<a href="{% url 'timesheets:edit' e.pk %}" class="btn btn-ghost btn-sm">Edit</a>{% endif %}</td>
           </tr>
           {% empty %}

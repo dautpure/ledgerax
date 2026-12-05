@@ -2,8 +2,11 @@
 
 `ledgerax.core.audit` records an `AuditEvent` for:
 
-* every create, update and delete of `Account`, `Company`, `AccountUser`
-  and `Membership` (via model signals; add models to `AUDITED_MODELS`);
+* every create, update and delete of `Account`, `Company`, `AccountUser`,
+  `Membership`, `Contact` and `LedgerAccount` (via model signals; add models
+  to `AUDITED_MODELS`);
+* every ledger posting (`post`), invoice finalisation, bill approval and
+  expense void;
 * sign-in, sign-out and failed sign-in;
 * demo-data generation and deletion.
 

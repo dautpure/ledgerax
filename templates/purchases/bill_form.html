@@ -20,7 +20,7 @@
     {{ formset.management_form }}
     {% for e in formset.non_form_errors %}<p class="alert-error m-4">{{ e }}</p>{% endfor %}
     <table class="table">
-      <thead><tr><th class="w-[36%]">Description</th><th>Account</th><th class="w-56">VAT</th><th class="w-36 text-right">Excl. VAT</th><th class="w-10"><span class="sr-only">Remove</span></th></tr></thead>
+      <thead><tr><th class="w-[36%]">Description</th><th>Account</th><th class="w-72">VAT</th><th class="w-36 text-right">Excl. VAT</th><th class="w-10"><span class="sr-only">Remove</span></th></tr></thead>
       <tbody data-formset-body>{% for f in formset %}{% include "purchases/_line_row.html" with f=f %}{% endfor %}</tbody>
     </table>
     <template>{% include "purchases/_line_row.html" with f=formset.empty_form %}</template>
