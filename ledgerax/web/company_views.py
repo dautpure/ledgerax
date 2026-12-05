@@ -15,6 +15,7 @@ from django.shortcuts import redirect
 
 from ledgerax.books.chart import ensure_chart
 from ledgerax.books.tax import ensure_tax_rates
+from ledgerax.plans.usage import check_plan_alert
 from ledgerax.tenancy.models import AccountUser, Company, Membership
 from ledgerax.web.access import can_write, shell
 from ledgerax.web.company_forms import CompanyForm, NewCompanyForm
@@ -178,5 +179,6 @@ def company_new(request: HttpRequest) -> HttpResponse:
         ensure_chart(company)
         ensure_tax_rates(company)
         messages.success(request, f"{company.name} added.")
+        check_plan_alert(request.tenant.account)  # type: ignore[attr-defined]
         return redirect("web:company_view", pk=company.pk)
     return shell(request, "web/company_form.html", {"form": form, "company": None}, "companies")

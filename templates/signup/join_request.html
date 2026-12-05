@@ -1,0 +1,45 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Request from {{ item.user.email }}{% endblock %}
+{% block crumb %}Request to join{% endblock %}
+{% block content %}
+<div class="mb-6"><p class="text-[13px] font-medium text-neutral-500"><a href="{% url 'web:users' %}" class="hover:text-neutral-700">Users &amp; access</a></p>
+  <h1 class="page-title mt-1">{{ item.user.display_name }} asks to join</h1>
+  <p class="page-subtitle">They signed up with the KvK number of {{ item.company.name }} ({{ item.company.kvk_number }}) on {{ item.created_at|date:"d-m-Y" }}. They see nothing until you approve.</p></div>
+
+{% if item.status != "pending" %}
+<div class="card max-w-3xl"><div class="card-body">
+  <span class="badge {% if item.status == 'approved' %}badge-paid{% else %}badge-overdue{% endif %}">{{ item.get_status_display }}</span>
+  <p class="mt-3 text-sm text-neutral-600">Decided by {{ item.decided_by.display_name|default:"someone" }} on {{ item.decided_at|date:"d-m-Y H:i" }}.{% if item.status == 'approved' %} Change their access on <a href="{% url 'web:user_edit' item.user_id %}" class="text-brand-700 underline">Users &amp; access</a>.{% endif %}</p>
+</div></div>
+{% else %}
+<form method="post" class="card max-w-3xl">{% csrf_token %}
+  <div class="card-body space-y-6">
+    {% include "web/_form_errors.html" %}
+    <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+      <div><dt class="label">Name</dt><dd class="text-neutral-900">{{ item.user.get_full_name|default:"—" }}</dd></div>
+      <div><dt class="label">E-mail address</dt><dd class="text-neutral-900">{{ item.user.email }}</dd></div>
+    </dl>
+    <section class="border-t border-neutral-100 pt-6">
+      <p class="eyebrow">{{ form.companies.label }}</p>
+      <p class="mt-1 text-xs text-neutral-500">Tick every company in your account they may work in. You can change this later.</p>
+      <div class="mt-4 divide-y divide-neutral-100 rounded-lg ring-1 ring-neutral-200">
+        {% for choice in form.companies %}
+        <label class="flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-900">{{ choice.tag }} {{ choice.choice_label }}</label>
+        {% endfor %}
+      </div>
+      {% for e in form.companies.errors %}<p class="mt-1 text-xs font-medium text-danger-text">{{ e }}</p>{% endfor %}
+    </section>
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {% include "web/_field.html" with field=form.role %}
+    </section>
+    {% if limit_warning %}<div class="alert-warning" role="status">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<p>{{ limit_warning }}</p></div>{% endif %}
+  </div>
+  <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <button name="action" value="reject" class="btn btn-ghost text-danger-text" formnovalidate>Reject</button>
+    <div class="flex gap-2"><a href="{% url 'web:users' %}" class="btn btn-secondary">Later</a>
+    <button name="action" value="approve" class="btn btn-primary">Approve</button></div>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from ledgerax.web import company_views, team_views, views
+from ledgerax.web import company_views, plan_views, team_views, views
 
 app_name = "web"
 
@@ -17,6 +17,7 @@ urlpatterns = [
     path("companies/new/", company_views.company_new, name="company_new"),
     path("companies/<int:pk>/", company_views.company_view, name="company_view"),
     path("companies/<int:pk>/edit/", company_views.company_edit, name="company_edit"),
+    path("settings/plan/", plan_views.plan, name="plan"),
     path("users/", team_views.users, name="users"),
     path("users/invite/", team_views.user_invite, name="user_invite"),
     path("users/<int:pk>/", team_views.user_edit, name="user_edit"),

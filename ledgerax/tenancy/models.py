@@ -31,7 +31,11 @@ class Account(models.Model):
         slug: URL-safe unique identifier.
         is_demo: True when created by the demo-data generator; only demo
             accounts (and everything under them) are removed by ``purge_demo``.
-        plan: The pricing plan the account is on, set by the platform admin.
+        plan: The pricing plan the account is on. New sign-ups start on the
+            default plan; the customer admin or platform admin can change it.
+        plan_alert: The last "80% of plan" alert sent to the platform admins,
+            so the same usage is not reported twice (see
+            :mod:`ledgerax.plans.usage`).
         created_at: When the account was created.
     """
 
@@ -41,6 +45,7 @@ class Account(models.Model):
     plan = models.ForeignKey(
         "plans.Plan", null=True, blank=True, on_delete=models.RESTRICT, related_name="+"
     )
+    plan_alert = models.CharField(max_length=200, blank=True, db_default="", editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -1,0 +1,44 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Plan{% endblock %}
+{% block crumb %}Plan{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500">{{ tenant.account.name }}</p>
+  <h1 class="page-title mt-1">Plan</h1>
+  <p class="page-subtitle">Each plan includes everything in the one before it. You use {{ usage.companies }} compan{{ usage.companies|pluralize:"y,ies" }} and {{ usage.users }} user{{ usage.users|pluralize }}. Limits are shown but not enforced yet.</p>
+</div>
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+  {% for p, over in plans %}
+  <div class="card flex flex-col {% if p == tenant.account.plan %}ring-2 ring-brand-500{% endif %}">
+    <div class="card-body flex-1">
+      <div class="flex items-center justify-between">
+        <p class="text-base font-semibold text-neutral-900">{{ p.name }}</p>
+        {% if p == tenant.account.plan %}<span class="badge badge-sent">Your plan</span>{% endif %}
+      </div>
+      <p class="mt-2 text-2xl font-semibold tabular-nums text-neutral-950">{{ p.monthly_price|eur }}<span class="text-sm font-normal text-neutral-500"> / month excl. VAT</span></p>
+      <p class="mt-2 text-sm text-neutral-600">{% if p.max_companies %}Up to {{ p.max_companies }} compan{{ p.max_companies|pluralize:"y,ies" }}{% else %}Unlimited companies{% endif %} · {% if p.max_users %}{{ p.max_users }} users{% else %}unlimited users{% endif %}</p>
+      {% if over and p != tenant.account.plan %}<p class="mt-3 text-xs text-warning-text">You'd be over this plan: {{ over|join:"; " }}.</p>{% endif %}
+    </div>
+    <div class="border-t border-neutral-100 px-5 py-3.5">
+      {% if p == tenant.account.plan %}<p class="text-sm text-neutral-500">Current plan</p>
+      {% elif can_write %}<form method="post">{% csrf_token %}<input type="hidden" name="plan" value="{{ p.code }}"><button class="btn {% if p.sort_order > tenant.account.plan.sort_order %}btn-primary{% else %}btn-secondary{% endif %} w-full">{% if p.sort_order > tenant.account.plan.sort_order %}Upgrade{% else %}Move down{% endif %} to {{ p.name }}</button></form>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div class="card mt-6 overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Feature</th>{% for p, over in plans %}<th class="text-center">{{ p.name }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for f, marks in rows %}
+      <tr>
+        <td><span class="text-neutral-900">{{ f.name }}</span>{% if not f.is_available %} <span class="badge badge-draft ml-1">Coming soon</span>{% endif %}{% if f.description %}<span class="block text-xs text-neutral-500">{{ f.description }}</span>{% endif %}</td>
+        {% for m in marks %}<td class="text-center">{% if m %}<span class="inline-flex text-success-text">{% icon 'check' 'size-4' %}</span><span class="sr-only">Included</span>{% else %}<span class="text-neutral-300">—</span>{% endif %}</td>{% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="mt-4 text-xs text-neutral-500">Ledgerax prepares your VAT return and ICP listing; you file them yourself. Billing is not switched on yet, so changing plan costs nothing today.</p>
+{% endblock %}

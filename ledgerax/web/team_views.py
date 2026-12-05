@@ -20,6 +20,8 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 
+from ledgerax.plans.usage import check_plan_alert
+from ledgerax.signup.models import JoinRequest
 from ledgerax.tenancy import impersonation
 from ledgerax.tenancy.models import AccountUser, Company, Membership
 from ledgerax.users.models import User
@@ -87,7 +89,12 @@ def users(request: HttpRequest) -> HttpResponse:
     ):
         roles.setdefault(m.user_id, []).append(m)
     rows = [(link, roles.get(link.user_id, [])) for link in links]
-    return shell(request, "web/users.html", {"rows": rows}, "users")
+    requests = list(
+        JoinRequest.objects.filter(account=account, status=JoinRequest.Status.PENDING)
+        .select_related("user", "company")
+        .order_by("created_at")
+    )
+    return shell(request, "web/users.html", {"rows": rows, "join_requests": requests}, "users")
 
 
 @customer_admin_view
@@ -112,6 +119,7 @@ def user_invite(request: HttpRequest) -> HttpResponse:
                 )
             save_access(account, user, data["is_admin"], form.roles())
         link = send_invite(request, account, user)
+        check_plan_alert(account)
         text = f"Invitation sent to {user.email}."
         if settings.LEDGERAX_EMAIL_REDIRECT_TO:
             text += f" On {settings.LEDGERAX_ENV} it goes to {settings.LEDGERAX_EMAIL_REDIRECT_TO}."

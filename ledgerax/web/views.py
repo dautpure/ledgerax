@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 
 from ledgerax.core.models import AuditEvent
 from ledgerax.sales.models import Invoice
+from ledgerax.signup.models import JoinRequest
 from ledgerax.tenancy.context import company_session_key, resolve
 from ledgerax.tenancy.models import Company, Membership
 from ledgerax.web.access import can_write, company_view, shell
@@ -60,7 +61,10 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     """
     tenant = request.tenant  # type: ignore[attr-defined]
     if tenant.account is None:
-        return _shell(request, "web/no_access.html", {}, "dashboard")
+        join_request = (
+            JoinRequest.objects.filter(user=request.user.pk).order_by("-created_at").first()
+        )
+        return _shell(request, "web/no_access.html", {"join_request": join_request}, "dashboard")
     recent = AuditEvent.objects.filter(account=tenant.account).select_related("actor")[:6]
     members = (
         Membership.objects.filter(company=tenant.company).select_related("user").order_by("role")

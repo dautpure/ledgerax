@@ -38,6 +38,7 @@ nav:
       - Demo data: operations/demo-data.md
   - User help:
       - Signing in: help/sign-in.md
+      - Signing up: help/sign-up.md
       - Dashboard: help/dashboard.md
       - Group structure: help/group-structure.md
       - Customers and suppliers: help/customers-and-suppliers.md
@@ -55,6 +56,8 @@ nav:
       - Companies: help/companies.md
       - Company details: help/company-details.md
       - Users and access: help/users-and-access.md
+      - Requests to join: help/join-requests.md
+      - Plan: help/plan.md
       - Log in as (read-only): help/log-in-as.md
       - Tax rates: help/tax-rates.md
       - Switching company: help/switch-company.md

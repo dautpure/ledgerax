@@ -13,7 +13,7 @@ def test_seed_creates_flagged_data():
     assert summary.accounts == 2
     assert Account.objects.filter(is_demo=True).count() == 2
     assert Company.objects.filter(account__is_demo=True).count() == summary.companies
-    assert User.objects.filter(is_demo=True).count() == 8
+    assert User.objects.filter(is_demo=True).count() == 10
     assert demo_counts() == summary
 
 

@@ -11,6 +11,24 @@
   </div>
   {% if can_write %}<a href="{% url 'web:user_invite' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} Invite user</a>{% endif %}
 </div>
+{% if join_requests %}
+<div class="card mb-6 overflow-hidden">
+  <div class="card-header"><p class="card-title">Requests to join</p><span class="badge badge-warning">{{ join_requests|length }} waiting</span></div>
+  <table class="table">
+    <thead><tr><th>Person</th><th>Asked to join</th><th>Asked on</th><th class="num"></th></tr></thead>
+    <tbody>
+    {% for jr in join_requests %}
+      <tr>
+        <td><span class="font-medium text-neutral-900">{{ jr.user.display_name }}</span>{% if jr.user.display_name != jr.user.email %}<span class="block text-xs text-neutral-500">{{ jr.user.email }}</span>{% endif %}</td>
+        <td>{{ jr.company.name }} <span class="text-xs text-neutral-500 tabular-nums">KvK {{ jr.company.kvk_number }}</span></td>
+        <td class="text-neutral-600 tabular-nums">{{ jr.created_at|date:"d-m-Y H:i" }}</td>
+        <td class="num"><a href="{% url 'signup:join_request' jr.pk %}" class="btn btn-primary btn-sm">Review</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
 <div class="card overflow-hidden">
   <table class="table">
     <thead><tr><th>User</th><th>Access</th><th>Last sign-in</th><th class="num"></th></tr></thead>

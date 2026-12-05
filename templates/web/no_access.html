@@ -5,7 +5,15 @@
 {% block content %}
 <div class="card empty mx-auto mt-10 max-w-lg py-14">
   <span class="empty-icon">{% icon 'lock' 'size-5' %}</span>
+  {% if join_request and join_request.status == "pending" %}
+  <p class="mt-4 text-base font-semibold text-neutral-900">Your request is waiting for approval</p>
+  <p class="mt-1 text-sm text-neutral-500">We sent it to the customer's administrator on {{ join_request.created_at|date:"d-m-Y" }}. You'll get an e-mail when they decide, and then you can start here.</p>
+  {% elif join_request and join_request.status == "rejected" %}
+  <p class="mt-4 text-base font-semibold text-neutral-900">Your request was not approved</p>
+  <p class="mt-1 text-sm text-neutral-500">The customer's administrator did not give you access. Please contact them directly if you think this is a mistake.</p>
+  {% else %}
   <p class="mt-4 text-base font-semibold text-neutral-900">You're signed in, but not part of an account yet</p>
   <p class="mt-1 text-sm text-neutral-500">Ask your customer admin to add you to their account and give you a role in a company.</p>
+  {% endif %}
 </div>
 {% endblock %}

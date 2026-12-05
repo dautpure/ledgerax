@@ -16,7 +16,8 @@ def ledgerax(request: HttpRequest) -> dict[str, Any]:
 
     Returns:
         ``tenant``, ``login_as``, ``ledgerax_env``, ``ledgerax_version``,
-        ``demo_tools_enabled`` and ``platform_login_as_enabled``.
+        ``demo_tools_enabled``, ``platform_login_as_enabled`` and
+        ``signup_open``.
     """
     return {
         "tenant": getattr(request, "tenant", None),
@@ -25,4 +26,17 @@ def ledgerax(request: HttpRequest) -> dict[str, Any]:
         "ledgerax_env": settings.LEDGERAX_ENV,
         "ledgerax_version": settings.LEDGERAX_VERSION,
         "demo_tools_enabled": settings.LEDGERAX_DEMO_TOOLS_ENABLED,
+        "signup_open": signup_open(),
     }
+
+
+def signup_open() -> bool:
+    """Tell whether people may sign up themselves at ``/signup/``.
+
+    Self sign-up uses Ledgerax passwords, so it is only offered with local
+    sign-in; with Amazon Cognito, sign-up moves to Cognito in a later step.
+
+    Returns:
+        True when the sign-up page is available.
+    """
+    return bool(settings.LEDGERAX_SIGNUP_ENABLED and settings.LEDGERAX_AUTH_MODE == "local")

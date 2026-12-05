@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "ledgerax.purchases",
     "ledgerax.bank",
     "ledgerax.demo",
+    "ledgerax.signup",
     "ledgerax.web",
 ]
 
@@ -163,6 +164,8 @@ MAILERS = {"default": {"BACKEND": "ledgerax.core.mail.RedirectingEmailBackend"}}
 #: When set, every outgoing message goes to this address instead of its real
 #: recipients (staging). The original recipients are named in the subject.
 LEDGERAX_EMAIL_REDIRECT_TO = env("LEDGERAX_EMAIL_REDIRECT_TO", default="")
+#: Self sign-up at /signup/. Off in production until go-live (see prod.py).
+LEDGERAX_SIGNUP_ENABLED = env.bool("LEDGERAX_SIGNUP_ENABLED", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Ledgerax <no-reply@ledgerax.test>")
 
 # --- Demo data ------------------------------------------------------------

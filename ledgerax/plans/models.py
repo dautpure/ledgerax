@@ -19,14 +19,24 @@ class Feature(models.Model):
         code: Stable identifier used in code checks, e.g. ``payroll``.
         name: Name shown to people.
         description: One sentence on what the feature gives.
+        is_available: False for features that are planned but not built yet;
+            they are listed on plans but marked "coming soon".
+        sort_order: Position in feature lists, lowest first.
     """
 
     code = models.SlugField(max_length=50, unique=True)
     name = models.CharField(max_length=100)
     description = models.CharField(max_length=300, blank=True)
+    is_available = models.BooleanField(
+        "available now",
+        default=True,
+        db_default=True,
+        help_text="Untick for features that are planned but not built yet.",
+    )
+    sort_order = models.PositiveSmallIntegerField(default=0, db_default=0)
 
     class Meta:
-        ordering = ["name"]
+        ordering = ["sort_order", "name"]
 
     def __str__(self) -> str:
         """Return the feature name."""
@@ -45,6 +55,8 @@ class Plan(models.Model):
         max_users: Users an account on this plan may have; empty for no limit.
         features: Features included in the plan.
         is_active: Inactive plans stay on existing accounts but are not offered.
+        is_default: The plan every new self sign-up starts on; only one plan
+            can be the default.
         sort_order: Position in plan lists, lowest first.
     """
 
@@ -55,11 +67,52 @@ class Plan(models.Model):
     max_users = models.PositiveIntegerField(null=True, blank=True)
     features = models.ManyToManyField(Feature, blank=True, related_name="plans")
     is_active = models.BooleanField(default=True)
+    is_default = models.BooleanField(
+        "default for new sign-ups",
+        default=False,
+        db_default=False,
+        help_text="New customers who sign up themselves start on this plan.",
+    )
     sort_order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         ordering = ["sort_order", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["is_default"],
+                condition=models.Q(is_default=True),
+                name="plans_one_default_plan",
+            )
+        ]
 
     def __str__(self) -> str:
         """Return the plan name."""
         return self.name
+
+
+def default_plan() -> Plan | None:
+    """Return the plan new self sign-ups start on.
+
+    Returns:
+        The active plan marked as default, else the cheapest active plan, else
+        ``None`` when no plans exist.
+    """
+    plan = Plan.objects.filter(is_default=True, is_active=True).first()
+    if plan is None:
+        plan = Plan.objects.filter(is_active=True).order_by("sort_order", "monthly_price").first()
+    return plan
+
+
+def plan_has_feature(plan: Plan | None, code: str) -> bool:
+    """Tell whether a plan includes a feature that is available now.
+
+    Args:
+        plan: The account's plan; ``None`` (no plan set) includes nothing.
+        code: The feature code, e.g. ``vat_unity``.
+
+    Returns:
+        True when the plan lists the feature and the feature is built.
+    """
+    if plan is None:
+        return False
+    return plan.features.filter(code=code, is_available=True).exists()

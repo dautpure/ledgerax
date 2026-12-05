@@ -10,7 +10,9 @@ from ledgerax.tenancy.models import Account
 class FeatureAdmin(admin.ModelAdmin):
     """Define the features plans can include."""
 
-    list_display = ("name", "code", "description")
+    list_display = ("name", "code", "is_available", "sort_order", "description")
+    list_editable = ("is_available", "sort_order")
+    list_filter = ("is_available",)
     search_fields = ("name", "code")
     prepopulated_fields = {"code": ("name",)}
 
@@ -26,9 +28,10 @@ class PlanAdmin(admin.ModelAdmin):
         "max_companies",
         "max_users",
         "is_active",
+        "is_default",
         "customer_count",
     )
-    list_filter = ("is_active",)
+    list_filter = ("is_active", "is_default")
     search_fields = ("name", "code")
     filter_horizontal = ("features",)
     prepopulated_fields = {"code": ("name",)}

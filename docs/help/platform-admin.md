@@ -22,9 +22,17 @@ The home page has one card per area:
   users. A new customer has no users: add the person under *Users* first,
   then link them to the account with *customer admin* ticked. No extra
   login is ever created, because customers pay per user.
-* **Pricing plans → Plans and Features**: define plans (price per month,
-  company and user limits, included features) and the features they can
-  include. Pick a customer's plan on its account page.
+* **Pricing plans → Plans and Features**: the Core, Advanced and Enterprise
+  plans (price per month, company and user limits, included features) and
+  the features they can include. Prices start at € 0 until you set them.
+  Untick *Available now* for features that are planned but not built; plans
+  list them as "coming soon". The plan ticked *Default for new sign-ups*
+  (Core) is where self sign-ups start. Pick a customer's plan on its account
+  page; customer admins can also switch it themselves under *Settings → Plan*.
+  You get an e-mail when a customer reaches 80% of a company or user limit.
+* **Sign-ups → Sign-ups and Join requests**: read-only lists of everyone who
+  signed up themselves and of requests to join an existing customer. The
+  customer's own admin decides on a request, not the platform admin.
 * **Users**: everyone who can sign in. Open a user and use the *password*
   link ("this form") to set or reset their password.
 * **Core → Audit events**: the full activity log across all customers.

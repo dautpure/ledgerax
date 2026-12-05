@@ -34,6 +34,7 @@ urlpatterns = [
     path("login-as/stop/", tenancy_views.login_as_stop, name="login_as_stop"),
     path("oidc/", include("mozilla_django_oidc.urls")),
     path("", include("ledgerax.users.urls")),
+    path("", include("ledgerax.signup.urls")),
     path("", include("ledgerax.web.urls")),
     path("", include("ledgerax.crm.urls")),
     path("", include("ledgerax.sales.urls")),
