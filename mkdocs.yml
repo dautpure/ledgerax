@@ -39,6 +39,7 @@ nav:
   - User help:
       - Signing in: help/sign-in.md
       - Dashboard: help/dashboard.md
+      - Group structure: help/group-structure.md
       - Customers and suppliers: help/customers-and-suppliers.md
       - Invoices: help/invoices.md
       - Credit notes: help/credit-notes.md

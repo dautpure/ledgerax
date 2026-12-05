@@ -18,6 +18,7 @@ from typing import ClassVar
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import F, Q
 from django.utils.text import slugify
 
 
@@ -83,7 +84,11 @@ class Company(TenantModel):
         kvk_number: Chamber of Commerce (KvK) number, 8 digits.
         vat_number: VAT (btw) identification number, e.g. NL123456789B01.
         fiscal_year_start_month: First month of the financial year (1 = January).
-        parent: Holding company that owns this one, if any.
+        parent: Holding company that owns this one, if any. Following
+            ``parent`` upwards from any company reaches the top of its group.
+        ownership_percentage: Share of this company that the parent owns,
+            e.g. 100.00 for a wholly owned werk-BV. Empty when unknown or
+            when there is no parent.
         address_line: Street and number, printed on invoices.
         postal_code: Postcode, printed on invoices.
         city: City, printed on invoices.
@@ -108,6 +113,14 @@ class Company(TenantModel):
     parent = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="subsidiaries"
     )
+    ownership_percentage = models.DecimalField(
+        "Ownership %",
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Share of this company owned by the parent company.",
+    )
     address_line = models.CharField("Address", max_length=200, blank=True, db_default="")
     postal_code = models.CharField(max_length=12, blank=True, db_default="")
     city = models.CharField(max_length=100, blank=True, db_default="")
@@ -122,6 +135,12 @@ class Company(TenantModel):
             models.UniqueConstraint(
                 fields=["account", "name"], name="company_unique_name_per_account"
             ),
+            models.CheckConstraint(
+                condition=Q(ownership_percentage__isnull=True)
+                | Q(ownership_percentage__gt=0, ownership_percentage__lte=100),
+                name="company_ownership_0_100",
+            ),
+            models.CheckConstraint(condition=~Q(parent=F("pk")), name="company_not_own_parent"),
         ]
 
     def __str__(self) -> str:
@@ -129,13 +148,41 @@ class Company(TenantModel):
         return self.name
 
     def clean(self) -> None:
-        """Check that a parent company belongs to the same account.
+        """Check the parent link: same account, and no loops in the group.
 
         Raises:
-            ValidationError: If the parent is in another account.
+            ValidationError: If the parent is in another account, is this
+                company itself or one of its subsidiaries, or an ownership
+                percentage is given without a parent.
         """
-        if self.parent_id and self.parent and self.parent.account_id != self.account_id:
+        if self.parent_id is None:
+            if self.ownership_percentage is not None:
+                raise ValidationError(
+                    {"ownership_percentage": "Choose a parent company first, or leave this empty."}
+                )
+            return
+        if self.parent and self.parent.account_id != self.account_id:
             raise ValidationError({"parent": "The parent company must be in the same account."})
+        if self.pk and (self.parent_id == self.pk or self.parent_id in self.descendant_ids()):
+            raise ValidationError(
+                {"parent": "A company can't be owned by itself or by one of its subsidiaries."}
+            )
+
+    def descendant_ids(self) -> set[int]:
+        """Ids of every company below this one in the group, at any depth.
+
+        Returns:
+            The ids of subsidiaries, their subsidiaries, and so on.
+        """
+        found: set[int] = set()
+        frontier = {self.pk}
+        while frontier:
+            children = set(
+                Company.objects.filter(parent_id__in=frontier).values_list("pk", flat=True)
+            )
+            frontier = children - found
+            found |= children
+        return found
 
 
 class AccountUser(TenantModel):

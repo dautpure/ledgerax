@@ -1,0 +1,131 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Group structure{% endblock %}
+{% block crumb %}Group structure{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.account.name }}</p>
+    <h1 class="page-title mt-1">Group structure</h1>
+    <p class="page-subtitle">Every company you can open, under the company that owns it. Hover or click a company for its figures.</p>
+  </div>
+  {% if may_link %}<a href="{% url 'web:company_link' tenant.company.pk %}" class="btn btn-secondary">{% icon 'network' 'size-4 text-neutral-500' %} Link {{ tenant.company.name }}</a>{% endif %}
+</div>
+
+<section aria-label="Group totals" class="card grid grid-cols-2 divide-neutral-100 sm:grid-cols-3 xl:grid-cols-5 xl:divide-x">
+  <div class="p-5">
+    <p class="kpi-label">Companies</p>
+    <p class="kpi-value">{{ totals.companies }}</p>
+    <p class="mt-1.5 text-xs text-neutral-500">{{ roots|length }} top-level</p>
+  </div>
+  <div class="p-5">
+    <p class="kpi-label">Receivable</p>
+    <p class="kpi-value {% if not totals.receivable %}is-empty{% endif %}">{{ totals.receivable|eur }}</p>
+    <p class="mt-1.5 text-xs text-neutral-500">Open, all companies</p>
+  </div>
+  <div class="p-5">
+    <p class="kpi-label">Payable</p>
+    <p class="kpi-value {% if not totals.payable %}is-empty{% endif %}">{{ totals.payable|eur }}</p>
+    <p class="mt-1.5 text-xs text-neutral-500">Open, all companies</p>
+  </div>
+  <div class="p-5">
+    <p class="kpi-label">VAT to pay · {{ quarter }}</p>
+    <p class="kpi-value {% if not totals.vat_payable %}is-empty{% endif %}">{{ totals.vat_payable|eur }}</p>
+    <p class="mt-1.5 text-xs text-neutral-500">Each company files its own return</p>
+  </div>
+  <div class="p-5">
+    <p class="kpi-label">Open items</p>
+    <p class="kpi-value {% if not totals.open_items %}is-empty{% endif %}">{{ totals.open_items }}</p>
+    <p class="mt-1.5 text-xs text-neutral-500">Overdue, due soon, drafts</p>
+  </div>
+</section>
+<p class="mt-2 text-xs text-neutral-500">Totals are simple sums of each company's own books, not consolidated: amounts between group companies are not eliminated.</p>
+
+<section class="card mt-6" aria-labelledby="tree-title">
+  <div class="card-header">
+    <h2 id="tree-title" class="card-title">Ownership tree</h2>
+    <span class="flex items-center gap-3 text-xs text-neutral-500">
+      <span class="flex items-center gap-1.5"><span class="org-share static translate-x-0 translate-y-0">100%</span> share owned by the parent</span>
+      <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm ring-2 ring-brand-600/40"></span> active company</span>
+    </span>
+  </div>
+  <div class="overflow-x-auto">
+    <div class="org-tree">
+      <ul>
+        {% for node in roots %}{% include "web/_group_node.html" %}{% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="card mt-6" aria-labelledby="list-title">
+  <div class="card-header"><h2 id="list-title" class="card-title">All companies</h2></div>
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Company</th><th>Owned by</th><th class="num">Share</th><th class="num">Receivable</th><th class="num">Payable</th><th class="num">VAT {{ quarter }}</th><th class="num">Open items</th></tr></thead>
+      <tbody>
+        {% for node in nodes %}{% with s=node.snapshot c=node.company %}
+        <tr>
+          <td><span class="flex items-center gap-2" style="padding-left: {% widthratio node.depth 1 20 %}px">{% if node.depth %}<span class="text-neutral-300">└</span>{% endif %}<span class="font-medium text-neutral-900">{{ c.name }}</span><span class="text-xs text-neutral-500">{{ c.get_legal_form_display }}</span></span></td>
+          <td class="text-neutral-600">{{ node.parent.name|default:"—" }}</td>
+          <td class="num">{% if node.parent %}{{ c.ownership_percentage|pct|default:"—" }}{% else %}—{% endif %}</td>
+          <td class="num">{{ s.receivable|eur }}</td>
+          <td class="num">{{ s.payable|eur }}</td>
+          <td class="num">{{ s.vat_payable|eur }}</td>
+          <td class="num">{% if s.open_items %}<span class="badge badge-warning">{{ s.open_items|length }}</span>{% else %}<span class="text-neutral-400">0</span>{% endif %}</td>
+        </tr>
+        {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{# One popup, filled from the matching <template> and positioned next to the company #}
+<div id="group-popup" class="popover" role="dialog" aria-label="Company figures" hidden></div>
+{% for node in nodes %}{% include "web/_group_card.html" with s=node.snapshot c=node.company node=node %}{% endfor %}
+
+<script>
+(() => {
+  const pop = document.getElementById("group-popup");
+  let current = null, pinned = false, hideTimer = null, quiet = false;
+  const place = (btn) => {
+    const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, m = 12;
+    let left = Math.min(Math.max(r.left + r.width / 2 - w / 2, m), window.innerWidth - w - m);
+    let top = r.bottom + 10;
+    if (top + h > window.innerHeight - m) top = r.top - h - 10 >= m ? r.top - h - 10 : Math.max(m, window.innerHeight - h - m);
+    pop.style.left = `${left}px`; pop.style.top = `${top}px`;
+  };
+  const open = (btn) => {
+    clearTimeout(hideTimer);
+    if (current === btn) return;
+    if (current) current.setAttribute("aria-expanded", "false");
+    pop.replaceChildren(document.getElementById(`card-${btn.dataset.company}`).content.cloneNode(true));
+    pop.setAttribute("aria-label", btn.dataset.name);
+    pop.hidden = false; current = btn; btn.setAttribute("aria-expanded", "true"); place(btn);
+  };
+  const close = () => {
+    clearTimeout(hideTimer); pinned = false; pop.hidden = true;
+    if (current) current.setAttribute("aria-expanded", "false");
+    current = null;
+  };
+  const later = () => { if (!pinned) hideTimer = setTimeout(close, 180); };
+  document.querySelectorAll("[data-company]").forEach((btn) => {
+    btn.addEventListener("mouseenter", () => { if (!pinned) open(btn); });
+    btn.addEventListener("mouseleave", later);
+    btn.addEventListener("focus", () => { if (!pinned && !quiet) open(btn); });
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (pinned && current === btn) { close(); return; }
+      pinned = false; open(btn); pinned = true;
+    });
+  });
+  pop.addEventListener("mouseenter", () => clearTimeout(hideTimer));
+  pop.addEventListener("mouseleave", later);
+  pop.addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", close);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && current) { const b = current; close(); quiet = true; b.focus(); quiet = false; } });
+  window.addEventListener("resize", () => current && place(current));
+  window.addEventListener("scroll", () => current && place(current), true);
+})();
+</script>
+{% endblock %}

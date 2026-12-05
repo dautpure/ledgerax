@@ -95,7 +95,7 @@
         <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">KvK number</dt><dd class="font-mono text-[13px] text-neutral-900">{{ tenant.company.kvk_number|default:"—" }}</dd></div>
         <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT number</dt><dd class="font-mono text-[13px] text-neutral-900">{{ tenant.company.vat_number|default:"—" }}</dd></div>
         <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Financial year starts</dt><dd class="text-neutral-900">Month {{ tenant.company.fiscal_year_start_month }}</dd></div>
-        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Parent company</dt><dd class="text-right text-neutral-900">{{ tenant.company.parent.name|default:"—" }}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Parent company</dt><dd class="text-right text-neutral-900"><a href="{% url 'web:group' %}" class="hover:text-brand-700">{{ tenant.company.parent.name|default:"—" }}{% if tenant.company.ownership_percentage %} ({{ tenant.company.ownership_percentage|pct }}){% endif %}</a></dd></div>
         <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Your role</dt><dd class="capitalize text-neutral-900">{{ tenant.role|cut:"_"|default:"—" }}</dd></div>
         <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Account</dt><dd class="text-right text-neutral-900">{{ tenant.account.name }}</dd></div>
       </dl>

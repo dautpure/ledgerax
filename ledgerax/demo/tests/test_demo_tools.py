@@ -105,7 +105,7 @@ def test_seed_covers_the_books_and_purge_removes_them():
 
     summary = seed_demo(1)
     assert summary.invoices and summary.bills and summary.expenses and summary.time_entries
-    for company in Company.objects.filter(account__is_demo=True, parent__isnull=False):
+    for company in Company.objects.filter(account__is_demo=True, legal_form=Company.LegalForm.BV):
         rows = trial_balance(company)
         assert sum(r.debit for r in rows) == sum(r.credit for r in rows) > 0
     assert Invoice.objects.filter(kind="credit_note").exists()

@@ -2,28 +2,24 @@
 
 from __future__ import annotations
 
-import datetime as dt
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.http import Http404, HttpRequest, HttpResponse
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from ledgerax.books.models import VatPeriod
-from ledgerax.books.reports import balance, vat_summary
 from ledgerax.core.models import AuditEvent
-from ledgerax.core.money import ZERO
-from ledgerax.purchases.services import payables_summary
 from ledgerax.sales.models import Invoice
-from ledgerax.sales.services import receivables_summary
 from ledgerax.tenancy.context import SESSION_KEY, resolve
 from ledgerax.tenancy.models import Company, Membership
 from ledgerax.web.access import company_view, shell
-from ledgerax.web.company_forms import CompanyDetailsForm
+from ledgerax.web.company_forms import CompanyDetailsForm, CompanyLinkForm
+from ledgerax.web.figures import key_figures
+from ledgerax.web.group import build_tree, totals
 from ledgerax.web.navigation import find_item
 from ledgerax.web.onboarding import greeting, setup_steps
 
@@ -48,29 +44,6 @@ def _shell(request: HttpRequest, template: str, context: dict, active: str) -> H
         The rendered response.
     """
     return shell(request, template, context, active)
-
-
-def key_figures(company: Company, today: dt.date) -> dict[str, object]:
-    """The dashboard's four headline figures, all read from the books.
-
-    Args:
-        company: The active company.
-        today: Local date, which picks the current VAT quarter.
-
-    Returns:
-        Bank balance, receivables, payables, and the VAT payable for the
-        current quarter with its period.
-    """
-    quarter = (today.month - 1) // 3 + 1
-    period = VatPeriod.objects.filter(company=company, year=today.year, quarter=quarter).first()
-    vat_payable = vat_summary(period)[1] if period else ZERO
-    return {
-        "bank": balance(company, "bank"),
-        "receivable": receivables_summary(company),
-        "payable": payables_summary(company),
-        "vat_period": period or VatPeriod(company=company, year=today.year, quarter=quarter),
-        "vat_payable": vat_payable,
-    }
 
 
 @login_required
@@ -210,4 +183,76 @@ def company_details(request: HttpRequest) -> HttpResponse:
         form.save()
         messages.success(request, "Company details saved.")
         return redirect("web:company")
-    return _shell(request, "web/company.html", {"form": form, "may_edit": may_edit}, "company")
+    context = {
+        "form": form,
+        "may_edit": may_edit,
+        "may_link": tenant.is_account_admin,
+        "subsidiaries": company.subsidiaries.filter(
+            pk__in=[c.pk for c in tenant.companies]
+        ).order_by("name"),
+    }
+    return _shell(request, "web/company.html", context, "company")
+
+
+@company_view("group")
+def group_structure(request: HttpRequest) -> HttpResponse:
+    """Show every company the user can open as a tree from the topmost parent.
+
+    Each company carries its key figures and open items, shown in a popup on
+    hover, focus or click.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        The group structure page.
+    """
+    tenant = request.tenant  # type: ignore[attr-defined]
+    today = timezone.localdate()
+    roots = build_tree(tenant.companies, today)
+    context = {
+        "roots": roots,
+        "nodes": [n for root in roots for n in root.walk()],
+        "totals": totals(roots),
+        "today": today,
+        "quarter": f"Q{(today.month - 1) // 3 + 1} {today.year}",
+        "may_link": tenant.is_account_admin,
+    }
+    return _shell(request, "web/group.html", context, "group")
+
+
+@company_view("group")
+def company_link(request: HttpRequest, pk: int) -> HttpResponse:
+    """Set or change the parent company and ownership share of a company.
+
+    Only account admins may change links, because they see every company in
+    the account; anyone else gets 403.
+
+    Args:
+        request: GET to show the form, POST to save it; ``next`` may name
+            ``company`` to return to the company details page.
+        pk: The company to link.
+
+    Returns:
+        The form page, or a redirect after saving.
+
+    Raises:
+        PermissionDenied: If the user is not an account admin.
+    """
+    tenant = request.tenant  # type: ignore[attr-defined]
+    if not tenant.is_account_admin:
+        raise PermissionDenied("Only account admins can change the group structure.")
+    company = get_object_or_404(Company, pk=pk, account=tenant.account)
+    form = CompanyLinkForm(request.POST or None, instance=company)
+    back = "web:company" if request.GET.get("next") == "company" else "web:group"
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        parent = company.parent.name if company.parent else "no parent (top of the group)"
+        messages.success(request, f"{company.name} is now linked to {parent}.")
+        return redirect(back)
+    return _shell(
+        request,
+        "web/company_link.html",
+        {"form": form, "company": company, "back": back},
+        "group",
+    )
