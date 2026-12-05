@@ -36,6 +36,17 @@ class LedgeraxUserManager(UserManager["User"]):
         user.save(using=self._db)
         return user
 
+    def get_by_natural_key(self, username: str | None) -> User:
+        """Find a user by e-mail address, ignoring letter case.
+
+        Args:
+            username: The e-mail address typed at sign-in.
+
+        Returns:
+            The matching user.
+        """
+        return self.get(email__iexact=(username or "").strip())
+
     def create_user(  # type: ignore[override]
         self, email: str, password: str | None = None, **extra: Any
     ) -> User:

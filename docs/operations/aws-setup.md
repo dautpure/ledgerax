@@ -61,9 +61,22 @@ Merge to `main`. The Deploy workflow builds the image, pushes it as
 `ledgerax:<git sha>` and runs `cdk deploy "Ledgerax-staging-*"`. The first
 deploy creates the VPC, RDS and the service, which takes about 20 minutes.
 
-Then create the first platform admin from your machine (or ECS Exec):
+Then create (or later reset) the first platform admin with a one-off task.
+Use a password of letters and digits only, so no shell quoting can alter it:
 
 ```bash
-aws ecs execute-command --cluster <cluster> --task <task> --container web \
-  --interactive --command "python manage.py createsuperuser --email you@example.com"
+C=$(aws ecs list-clusters --query "clusterArns[?contains(@,'Ledgerax-staging-App')]|[0]" --output text)
+SV=$(aws ecs list-services --cluster $C --query 'serviceArns[0]' --output text)
+NET=$(aws ecs describe-services --cluster $C --services $SV --query 'services[0].networkConfiguration' --output json)
+TD=$(aws ecs describe-services --cluster $C --services $SV --query 'services[0].taskDefinition' --output text)
+cat > /tmp/ov.json <<'JSON'
+{"containerOverrides":[{"name":"web",
+  "command":["python","manage.py","ensure_admin","--email","you@example.com"],
+  "environment":[{"name":"ADMIN_PASSWORD","value":"LettersAndDigits2026"}]}]}
+JSON
+aws ecs run-task --cluster $C --task-definition $TD --launch-type FARGATE \
+  --network-configuration "$NET" --overrides file:///tmp/ov.json --query 'tasks[0].taskArn' --output text
 ```
+
+Change the password from the admin console after signing in: the override is
+visible in the task's details.
