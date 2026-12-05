@@ -1,0 +1,53 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ company.name }}{% endblock %}
+{% block crumb %}{{ company.name }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500"><a href="{% url 'web:companies' %}" class="hover:text-neutral-700">Companies</a> · {{ company.get_legal_form_display }}</p>
+    <h1 class="page-title mt-1">{{ company.name }}</h1>
+  </div>
+  <div class="flex gap-2">
+    {% if not is_active %}
+    <form method="post" action="{% url 'web:switch_company' %}">{% csrf_token %}
+      <input type="hidden" name="company_id" value="{{ company.pk }}"><input type="hidden" name="next" value="{% url 'web:dashboard' %}">
+      <button class="btn btn-secondary">Open this company</button>
+    </form>
+    {% endif %}
+    {% if may_edit %}<a href="{% url 'web:company_edit' company.pk %}" class="btn btn-primary">Edit</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <section class="card lg:col-span-2">
+    <div class="card-header"><h2 class="card-title">Details</h2></div>
+    <dl class="divide-y divide-neutral-100 text-sm">
+      <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">KvK number</dt><dd class="font-mono text-neutral-900">{{ company.kvk_number|default:"—" }}</dd></div>
+      <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT number</dt><dd class="font-mono text-neutral-900">{{ company.vat_number|default:"—" }}</dd></div>
+      <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Financial year starts</dt><dd class="text-neutral-900">Month {{ company.fiscal_year_start_month }}</dd></div>
+      <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Address</dt><dd class="text-right text-neutral-900">{% if company.address_line %}{{ company.address_line }}<br>{{ company.postal_code }} {{ company.city }}{% else %}—{% endif %}</dd></div>
+      <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">E-mail on invoices</dt><dd class="text-neutral-900">{{ company.email|default:"—" }}</dd></div>
+      <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">IBAN</dt><dd class="font-mono text-neutral-900">{{ company.iban|default:"—" }}</dd></div>
+      <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Your role</dt><dd>{% if role == "admin" %}<span class="badge badge-sent">Customer admin</span>{% elif role %}<span class="badge badge-draft capitalize">{{ role|cut:"_" }}</span>{% else %}—{% endif %}</dd></div>
+    </dl>
+  </section>
+
+  <div class="space-y-6">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Group</h2>{% if may_link %}<a href="{% url 'web:company_link' company.pk %}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Change</a>{% endif %}</div>
+      <dl class="divide-y divide-neutral-100 text-sm">
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Owned by</dt><dd class="text-right text-neutral-900">{% if company.parent %}{{ company.parent.name }}{% if company.ownership_percentage %} ({{ company.ownership_percentage|pct }}){% endif %}{% else %}Top of the group{% endif %}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Owns</dt><dd class="text-right text-neutral-900">{% for s in subsidiaries %}<a href="{% url 'web:company_view' s.pk %}" class="hover:text-brand-700">{{ s.name }}</a>{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</dd></div>
+      </dl>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Who has access</h2>{% if tenant.is_account_admin %}<a href="{% url 'web:users' %}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Manage</a>{% endif %}</div>
+      <ul class="divide-y divide-neutral-100 text-sm">
+        {% for a in admins %}<li class="flex items-center justify-between gap-3 px-5 py-2.5"><span class="truncate">{{ a.user.display_name }}</span><span class="badge badge-sent">Customer admin</span></li>{% endfor %}
+        {% for m in people %}<li class="flex items-center justify-between gap-3 px-5 py-2.5"><span class="truncate">{{ m.user.display_name }}</span><span class="badge badge-draft">{{ m.get_role_display }}</span></li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

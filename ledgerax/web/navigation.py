@@ -21,6 +21,7 @@ class NavItem:
         phase: Roadmap phase that delivers the module; 0 means available now.
         url_name: Django URL name of the module's main screen; empty for
             modules that are not built yet.
+        admin_only: Shown only to customer admins.
     """
 
     label: str
@@ -28,6 +29,7 @@ class NavItem:
     icon: str
     phase: int = 0
     url_name: str = ""
+    admin_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -88,7 +90,9 @@ NAVIGATION: tuple[NavSection, ...] = (
     NavSection(
         "Settings",
         (
+            NavItem("Companies", "companies", "building", url_name="web:companies"),
             NavItem("Company details", "company", "settings", url_name="web:company"),
+            NavItem("Users & access", "users", "users", url_name="web:users", admin_only=True),
             NavItem("Tax rates", "tax-rates", "percent", url_name="books:tax_rates"),
             NavItem("Activity log", "activity", "shield", url_name="web:activity"),
         ),

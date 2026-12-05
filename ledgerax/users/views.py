@@ -14,6 +14,7 @@ from django.http import HttpRequest, HttpResponse, HttpResponseBase
 from django.shortcuts import redirect
 from django.views.decorators.http import require_POST
 
+from ledgerax.tenancy import impersonation
 from ledgerax.users.forms import EmailAuthenticationForm
 
 
@@ -41,12 +42,16 @@ def login_view(request: HttpRequest) -> HttpResponseBase:
 def logout_view(request: HttpRequest) -> HttpResponse:
     """Sign the user out (and out of Cognito when it is used).
 
+    A read-only "log in as" session is ended first, so the sign-out is
+    recorded for the real person.
+
     Args:
         request: The incoming POST request.
 
     Returns:
         A redirect to the sign-in page or the Cognito logout URL.
     """
+    impersonation.stop(request)
     if settings.LEDGERAX_AUTH_MODE == "cognito":
         from ledgerax.users.oidc import cognito_logout_url
 

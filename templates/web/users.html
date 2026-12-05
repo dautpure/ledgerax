@@ -1,0 +1,41 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Users &amp; access{% endblock %}
+{% block crumb %}Users &amp; access{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.account.name }}</p>
+    <h1 class="page-title mt-1">Users &amp; access</h1>
+    <p class="page-subtitle">Who can sign in to your account, and their role in each company. Customer admins see every company.</p>
+  </div>
+  {% if can_write %}<a href="{% url 'web:user_invite' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} Invite user</a>{% endif %}
+</div>
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>User</th><th>Access</th><th>Last sign-in</th><th class="num"></th></tr></thead>
+    <tbody>
+    {% for link, roles in rows %}
+      <tr>
+        <td><span class="font-medium text-neutral-900">{{ link.user.display_name }}</span>{% if link.user.display_name != link.user.email %}<span class="block text-xs text-neutral-500">{{ link.user.email }}</span>{% endif %}
+          {% if not link.user.has_usable_password and not link.user.cognito_sub %}<span class="badge badge-warning mt-1">Invited</span>{% endif %}</td>
+        <td>
+          {% if link.is_admin %}<span class="badge badge-sent">Customer admin: all companies</span>{% endif %}
+          {% for m in roles %}<span class="mt-1 mr-1 inline-flex badge badge-draft">{{ m.company.name }}: {{ m.get_role_display }}</span>{% empty %}{% if not link.is_admin %}<span class="text-sm text-neutral-500">No companies yet</span>{% endif %}{% endfor %}
+        </td>
+        <td class="text-neutral-600 tabular-nums">{{ link.user.last_login|date:"d-m-Y H:i"|default:"Never" }}</td>
+        <td class="num">
+          <div class="flex justify-end gap-2">
+            {% if can_write %}<a href="{% url 'web:user_edit' link.user_id %}" class="btn btn-secondary btn-sm">Edit</a>{% endif %}
+            {% if can_write and link.user_id != user.pk %}
+            <form method="post" action="{% url 'web:user_login_as' link.user_id %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" title="See Ledgerax as this user, read-only">Log in as</button></form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="mt-4 text-xs text-neutral-500">"Log in as" opens a read-only view of the app as that user. A banner shows while it lasts, and it is recorded in the activity log.</p>
+{% endblock %}

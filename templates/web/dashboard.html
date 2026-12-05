@@ -9,10 +9,10 @@
     <h1 class="page-title mt-1">{{ greeting }}{% if user.first_name %}, {{ user.first_name }}{% endif %}</h1>
     <p class="page-subtitle">Here is where {{ tenant.company.name|default:tenant.account.name }} stands today.</p>
   </div>
-  <div class="flex gap-2">
+  {% if can_write %}<div class="flex gap-2">
     <a href="{% url 'purchases:expense_create' %}" class="btn btn-secondary">{% icon 'receipt' 'size-4 text-neutral-500' %} Add expense</a>
     <a href="{% url 'sales:create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New invoice</a>
-  </div>
+  </div>{% endif %}
 </div>
 
 {% if not tenant.company %}

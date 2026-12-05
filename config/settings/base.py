@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "mozilla_django_oidc",
     "ledgerax.core",
     "ledgerax.users",
+    "ledgerax.plans",
     "ledgerax.tenancy",
     "ledgerax.crm",
     "ledgerax.books",
@@ -58,6 +59,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
+    "ledgerax.tenancy.impersonation.ImpersonationMiddleware",
     "ledgerax.tenancy.middleware.TenantContextMiddleware",
 ]
 
@@ -140,6 +142,27 @@ if LEDGERAX_AUTH_MODE == "cognito":
     OIDC_OP_JWKS_ENDPOINT = f"{COGNITO_ISSUER}/.well-known/jwks.json"
     OIDC_OP_LOGOUT_URL_METHOD = "ledgerax.users.oidc.cognito_logout_url"
     LOGIN_URL = "oidc_authentication_init"
+
+# --- Platform administration ---------------------------------------------
+#: URL prefix of the platform admin area (the Django admin console). Only
+#: platform admins (``is_staff``) can sign in there; they never see customer
+#: screens except during a read-only "log in as" session.
+PLATFORM_URL = "platform/"
+#: When True, platform admins may "log in as" any customer user, read-only,
+#: for support. Switch off at go-live with LEDGERAX_PLATFORM_LOGIN_AS=false.
+LEDGERAX_PLATFORM_LOGIN_AS = env.bool("LEDGERAX_PLATFORM_LOGIN_AS", default=True)
+
+# --- E-mail ---------------------------------------------------------------
+#: The backend that really sends mail. Console (log output) until Amazon SES
+#: is set up; every message goes through the redirecting wrapper below.
+LEDGERAX_EMAIL_BACKEND = env(
+    "LEDGERAX_EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend"
+)
+MAILERS = {"default": {"BACKEND": "ledgerax.core.mail.RedirectingEmailBackend"}}
+#: When set, every outgoing message goes to this address instead of its real
+#: recipients (staging). The original recipients are named in the subject.
+LEDGERAX_EMAIL_REDIRECT_TO = env("LEDGERAX_EMAIL_REDIRECT_TO", default="")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Ledgerax <no-reply@ledgerax.test>")
 
 # --- Demo data ------------------------------------------------------------
 #: When False, demo-data generation and deletion are refused everywhere.

@@ -9,7 +9,13 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from ledgerax.demo.services import DemoToolsDisabledError, demo_counts, purge_demo, seed_demo
+from ledgerax.demo.services import (
+    DEMO_PASSWORD,
+    DemoToolsDisabledError,
+    demo_counts,
+    purge_demo,
+    seed_demo,
+)
 
 
 def _require_enabled() -> None:
@@ -44,10 +50,10 @@ def demo_tools(request: HttpRequest) -> HttpResponse:
 @staff_member_required
 @require_POST
 def generate(request: HttpRequest) -> HttpResponse:
-    """Create demo accounts, optionally making the current user their admin.
+    """Create demo accounts, each with its own customer admin.
 
     Args:
-        request: POST with ``accounts`` (1-50) and optional ``add_me``.
+        request: POST with ``accounts`` (1-50).
 
     Returns:
         A redirect back to the demo tools page.
@@ -55,12 +61,14 @@ def generate(request: HttpRequest) -> HttpResponse:
     _require_enabled()
     try:
         n = int(request.POST.get("accounts", "3"))
-        summary = seed_demo(n, admin_user=request.user if request.POST.get("add_me") else None)  # type: ignore[arg-type]
+        summary = seed_demo(n)
     except (ValueError, DemoToolsDisabledError) as exc:
         messages.error(request, str(exc))
     else:
         messages.success(
-            request, f"Generated {summary}. Demo users sign in with password ledgerax-demo."
+            request,
+            f"Generated {summary}. Each account's admin@<name>.com and the other demo"
+            f" users sign in with password {DEMO_PASSWORD}.",
         )
     return redirect("demo:tools")
 

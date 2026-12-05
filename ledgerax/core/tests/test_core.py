@@ -116,3 +116,27 @@ def test_aws_database_settings(monkeypatch):
     db = runpy.run_path("config/settings/base.py")["DATABASES"]["default"]
     assert (db["HOST"], db["USER"], db["NAME"]) == ("db.internal", "ledgerax_app", "ledgerax")
     assert db["OPTIONS"]["sslmode"] == "require"
+
+
+def test_mail_redirect_readdresses_every_message(settings, mailoutbox):
+    from django.core.mail import EmailMessage
+
+    from ledgerax.core.mail import RedirectingEmailBackend
+
+    settings.LEDGERAX_EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    settings.LEDGERAX_EMAIL_REDIRECT_TO = "info@forcelocker.com"
+    msg = EmailMessage("Invoice 1", "Body", to=["klant@example.com"], cc=["x@example.com"])
+    assert RedirectingEmailBackend().send_messages([msg]) == 1
+    sent = mailoutbox[-1]
+    assert sent.to == ["info@forcelocker.com"] and sent.cc == []
+    assert sent.subject == "[to klant@example.com, x@example.com] Invoice 1"
+    assert sent.extra_headers["X-Ledgerax-Original-To"] == "klant@example.com, x@example.com"
+
+
+def test_staging_redirects_mail_to_platform_owner():
+    import importlib
+
+    import config.settings.staging as staging
+
+    importlib.reload(staging)
+    assert staging.LEDGERAX_EMAIL_REDIRECT_TO == "info@forcelocker.com"

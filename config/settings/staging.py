@@ -4,3 +4,5 @@ from .deployed import *
 
 LEDGERAX_ENV = "staging"
 LEDGERAX_DEMO_TOOLS_ENABLED = env.bool("LEDGERAX_DEMO_TOOLS_ENABLED", default=True)
+#: Staging never mails customers: everything goes to the platform owner.
+LEDGERAX_EMAIL_REDIRECT_TO = env("LEDGERAX_EMAIL_REDIRECT_TO", default="info@forcelocker.com")

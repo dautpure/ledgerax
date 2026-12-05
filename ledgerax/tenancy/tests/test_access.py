@@ -12,9 +12,10 @@ def test_member_sees_only_their_company(client, two_tenants):
     login(client, t["bob"])
     html = client.get("/").content.decode()
     assert "Acme Ops B.V." in html
-    # The holding is only shown as Acme Ops' parent, never as a company to open.
+    # The holding is only shown as Acme Ops' parent, never as a company to open;
+    # with a single company there is no switcher at all.
     assert f'name="company_id" value="{t["acme_hold"].pk}"' not in html
-    assert f'name="company_id" value="{t["acme_ops"].pk}"' in html
+    assert 'aria-label="Switch company"' not in html
     assert "Beta B.V." not in html
 
 

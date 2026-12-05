@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Companies{% endblock %}
+{% block crumb %}Companies{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.account.name }}</p>
+    <h1 class="page-title mt-1">Companies</h1>
+    <p class="page-subtitle">{% if tenant.is_account_admin %}Every company in your account. As customer admin you can open and edit all of them.{% else %}The companies you have a role in.{% endif %}</p>
+  </div>
+  {% if may_add %}<a href="{% url 'web:company_new' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New company</a>{% endif %}
+</div>
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Legal form</th><th>KvK</th><th>VAT number</th><th>Owned by</th><th>Your role</th></tr></thead>
+    <tbody>
+    {% for c, role in rows %}
+      <tr>
+        <td><a href="{% url 'web:company_view' c.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ c.name }}</a>{% if tenant.company and c.pk == tenant.company.pk %} <span class="badge badge-sent">Open</span>{% endif %}</td>
+        <td class="text-neutral-600">{{ c.get_legal_form_display }}</td>
+        <td class="font-mono text-xs text-neutral-600">{{ c.kvk_number|default:"—" }}</td>
+        <td class="font-mono text-xs text-neutral-600">{{ c.vat_number|default:"—" }}</td>
+        <td class="text-neutral-600">{% if c.parent %}{{ c.parent.name }}{% if c.ownership_percentage %} ({{ c.ownership_percentage|pct }}){% endif %}{% else %}—{% endif %}</td>
+        <td>{% if role == "admin" %}<span class="badge badge-sent">Customer admin</span>{% elif role %}<span class="badge badge-draft capitalize">{{ role|cut:"_" }}</span>{% else %}—{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6"><div class="empty"><span class="empty-icon">{% icon 'building' 'size-5' %}</span>
+        <p class="mt-4 text-sm font-semibold text-neutral-900">No companies yet</p>
+        {% if may_add %}<a href="{% url 'web:company_new' %}" class="btn btn-primary mt-4">Add your first company</a>{% endif %}
+      </div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

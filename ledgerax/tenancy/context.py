@@ -9,11 +9,28 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from django.http import HttpRequest
+
 from ledgerax.core.rls import tenant_context
 from ledgerax.tenancy.models import Account, AccountUser, Company, Membership
 from ledgerax.users.models import User
 
 SESSION_KEY = "active_company_id"
+#: Active company inside a read-only "log in as" session (kept separate).
+LOGIN_AS_SESSION_KEY = "ledgerax_login_as_company"
+
+
+def company_session_key(request: HttpRequest) -> str:
+    """Return the session key that holds the active company for this request.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        :data:`LOGIN_AS_SESSION_KEY` during a read-only session, else
+        :data:`SESSION_KEY`.
+    """
+    return LOGIN_AS_SESSION_KEY if getattr(request, "login_as", None) else SESSION_KEY
 
 
 @dataclass
@@ -23,9 +40,10 @@ class TenantContext:
     Attributes:
         account: The active account, or None if the user has no access yet.
         company: The active company, or None if the account has none.
-        role: The user's role in the active company; ``"admin"`` for an
-            account admin without a membership.
-        is_account_admin: True if the user administers the active account.
+        role: The user's role in the active company; ``"admin"`` for a
+            customer admin without a membership.
+        is_account_admin: True if the user is customer admin of the active
+            account.
         companies: Companies the user can switch to in the active account.
         accounts: All accounts the user belongs to.
     """
@@ -58,7 +76,9 @@ def companies_for(user: User, account: Account) -> list[Company]:
     return list(qs.order_by("name"))
 
 
-def resolve(user: User, requested_company_id: int | None) -> TenantContext:
+def resolve(
+    user: User, requested_company_id: int | None, *, account_id: int | None = None
+) -> TenantContext:
     """Resolve the tenant context for a user.
 
     Uses the requested company if the user may see it, otherwise the first
@@ -68,21 +88,23 @@ def resolve(user: User, requested_company_id: int | None) -> TenantContext:
     Args:
         user: The signed-in user.
         requested_company_id: Company id stored in the session, if any.
+        account_id: Only consider this account (a customer admin's read-only
+            session must never show the user's other customers).
 
     Returns:
         The resolved context (empty when the user has no account yet).
     """
     with tenant_context(None, user.pk):
-        links = list(
-            AccountUser.objects.filter(user=user)
-            .select_related("account")
-            .order_by("account__name")
-        )
+        link_qs = AccountUser.objects.filter(user=user)
+        if account_id is not None:
+            link_qs = link_qs.filter(account_id=account_id)
+        links = list(link_qs.select_related("account").order_by("account__name"))
         accounts = [link.account for link in links]
         preferred_account_id = None
         if requested_company_id:
             m = Membership.objects.filter(user=user, company_id=requested_company_id).first()
-            preferred_account_id = m.account_id if m else None
+            linked = {lk.account_id for lk in links}
+            preferred_account_id = m.account_id if m and m.account_id in linked else None
             if preferred_account_id is None:
                 # Account admins may open companies without a membership; the
                 # company row is only visible inside its account's context.

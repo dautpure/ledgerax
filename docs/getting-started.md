@@ -20,7 +20,7 @@ uv run python manage.py runserver
 ```
 
 Open <http://localhost:8000>, sign in, and switch between the demo companies
-from the top bar. The admin console is at `/admin/`.
+from the top bar. The platform area (admin console) is at `/platform/`.
 
 !!! warning "Never run the app as a database superuser"
     PostgreSQL superusers ignore row-level security. The local `ledgerax`

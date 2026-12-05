@@ -8,6 +8,12 @@
 
 ::: ledgerax.web.group
 
+::: ledgerax.web.company_views
+
+::: ledgerax.web.team
+
+::: ledgerax.web.team_views
+
 ::: ledgerax.web.company_forms
 
 ::: ledgerax.web.navigation

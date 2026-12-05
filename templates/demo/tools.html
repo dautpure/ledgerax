@@ -1,5 +1,5 @@
 {% extends "admin/base_site.html" %}
-{% block title %}Demo data | Ledgerax admin{% endblock %}
+{% block title %}Demo data | Ledgerax platform{% endblock %}
 {% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Demo data</div>{% endblock %}
 {% block content_title %}<h1>Demo data</h1>{% endblock %}
 {% block content %}
@@ -26,7 +26,7 @@
     <div class="lx-card-head"><div><h2>Generate</h2><p>Each account gets a holding and operating BVs, people with different roles, and about four months of invoices, time, bills and expenses in the operating BVs.</p></div></div>
     <div class="lx-body">
       <div class="lx-field"><label for="id_accounts">Accounts to create</label><input id="id_accounts" type="number" name="accounts" min="1" max="50" value="3" style="width:120px"></div>
-      <label class="lx-check"><input type="checkbox" name="add_me" value="1" checked> Add me as admin of each demo account, so I can open them in the app</label>
+      <p class="lx-desc">Each account gets a customer admin <code>admin@&lt;name&gt;group.com</code>. All demo users sign in with the password <code>ledgerax-demo</code>. To look inside as platform admin, use <a href="{% url 'platform_login_as' %}">Log in as</a> (read-only).</p>
     </div>
     <div class="lx-foot"><input type="submit" class="default" value="Generate demo data"></div>
   </form>

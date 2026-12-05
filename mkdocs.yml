@@ -49,11 +49,14 @@ nav:
       - Expenses: help/expenses.md
       - General ledger: help/general-ledger.md
       - Chart of accounts: help/chart-of-accounts.md
+      - Companies: help/companies.md
       - Company details: help/company-details.md
+      - Users and access: help/users-and-access.md
+      - Log in as (read-only): help/log-in-as.md
       - Tax rates: help/tax-rates.md
       - Switching company: help/switch-company.md
       - Activity log: help/activity-log.md
-      - Admin console: help/admin-console.md
+      - Platform admin: help/platform-admin.md
   - Design:
       - Gemini design refresh (2026): design/gemini-design-refresh.md
       - Gemini design brief (original): design/gemini-design-brief.md
@@ -68,5 +71,6 @@ nav:
       - Timesheets: reference/timesheets.md
       - Bills and expenses: reference/purchases.md
       - Demo data: reference/demo.md
+      - Pricing plans: reference/plans.md
       - Users and sign-in: reference/users.md
       - Web UI: reference/web.md

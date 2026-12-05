@@ -14,9 +14,9 @@ from django.views.decorators.http import require_POST
 
 from ledgerax.core.models import AuditEvent
 from ledgerax.sales.models import Invoice
-from ledgerax.tenancy.context import SESSION_KEY, resolve
+from ledgerax.tenancy.context import company_session_key, resolve
 from ledgerax.tenancy.models import Company, Membership
-from ledgerax.web.access import company_view, shell
+from ledgerax.web.access import can_write, company_view, shell
 from ledgerax.web.company_forms import CompanyDetailsForm, CompanyLinkForm
 from ledgerax.web.figures import key_figures
 from ledgerax.web.group import build_tree, totals
@@ -103,11 +103,16 @@ def switch_company(request: HttpRequest) -> HttpResponse:
         company_id = int(request.POST.get("company_id", ""))
     except ValueError:
         company_id = 0
-    ctx = resolve(request.user, company_id)  # type: ignore[arg-type]
+    login_as = getattr(request, "login_as", None)
+    ctx = resolve(
+        request.user,  # type: ignore[arg-type]
+        company_id,
+        account_id=login_as.account_id if login_as else None,
+    )
     if ctx.company is None or ctx.company.pk != company_id:
         messages.error(request, "You don't have access to that company.")
     else:
-        request.session[SESSION_KEY] = company_id
+        request.session[company_session_key(request)] = company_id
         messages.success(request, f"Switched to {ctx.company.name}.")
     nxt = request.POST.get("next") or ""
     if url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
@@ -174,7 +179,7 @@ def company_details(request: HttpRequest) -> HttpResponse:
     """
     company = request.company  # type: ignore[attr-defined]
     tenant = request.tenant  # type: ignore[attr-defined]
-    may_edit = tenant.role in {"owner", "admin"}
+    may_edit = tenant.role in {"owner", "admin"} and can_write(request)
     form = CompanyDetailsForm(request.POST or None, instance=company)
     if not may_edit:
         for field in form.fields.values():
@@ -186,7 +191,7 @@ def company_details(request: HttpRequest) -> HttpResponse:
     context = {
         "form": form,
         "may_edit": may_edit,
-        "may_link": tenant.is_account_admin,
+        "may_link": tenant.is_account_admin and can_write(request),
         "subsidiaries": company.subsidiaries.filter(
             pk__in=[c.pk for c in tenant.companies]
         ).order_by("name"),
@@ -216,7 +221,7 @@ def group_structure(request: HttpRequest) -> HttpResponse:
         "totals": totals(roots),
         "today": today,
         "quarter": f"Q{(today.month - 1) // 3 + 1} {today.year}",
-        "may_link": tenant.is_account_admin,
+        "may_link": tenant.is_account_admin and can_write(request),
     }
     return _shell(request, "web/group.html", context, "group")
 

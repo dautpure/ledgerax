@@ -6,26 +6,25 @@ from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 
-from ledgerax.demo.services import DemoToolsDisabledError, seed_demo
-from ledgerax.users.models import User
+from ledgerax.demo.services import DEMO_PASSWORD, DemoToolsDisabledError, seed_demo
 
 
 class Command(BaseCommand):
-    """Create demo accounts with Dutch sample companies, users and roles."""
+    """Create demo accounts with Dutch sample companies, users and roles.
+
+    Each account gets its own ``admin@<name>.com`` customer admin.
+    """
 
     help = "Create demo accounts (flagged is_demo) with companies, users and memberships."
 
     def add_arguments(self, parser: CommandParser) -> None:
-        """Define ``--accounts`` and ``--admin-email``.
+        """Define ``--accounts``.
 
         Args:
             parser: The argument parser.
         """
         parser.add_argument(
             "--accounts", type=int, default=3, help="How many demo accounts (1-50)."
-        )
-        parser.add_argument(
-            "--admin-email", help="Existing user to add as admin of each demo account."
         )
 
     def handle(self, *args: Any, **options: Any) -> None:
@@ -36,15 +35,10 @@ class Command(BaseCommand):
             **options: Parsed command-line options.
 
         Raises:
-            CommandError: If demo tools are disabled or the admin user is unknown.
+            CommandError: If demo tools are disabled or the count is out of range.
         """
-        admin_user = None
-        if options.get("admin_email"):
-            admin_user = User.objects.filter(email=options["admin_email"].lower()).first()
-            if admin_user is None:
-                raise CommandError(f"No user with e-mail {options['admin_email']}")
         try:
-            summary = seed_demo(options["accounts"], admin_user=admin_user)
+            summary = seed_demo(options["accounts"])
         except (DemoToolsDisabledError, ValueError) as exc:
             raise CommandError(str(exc)) from exc
-        self.stdout.write(self.style.SUCCESS(f"Created {summary}. Demo password: ledgerax-demo"))
+        self.stdout.write(self.style.SUCCESS(f"Created {summary}. Demo password: {DEMO_PASSWORD}"))

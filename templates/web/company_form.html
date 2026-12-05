@@ -1,0 +1,39 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{% if company %}Edit {{ company.name }}{% else %}New company{% endif %}{% endblock %}
+{% block crumb %}{% if company %}{{ company.name }}{% else %}New company{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6"><h1 class="page-title">{% if company %}Edit {{ company.name }}{% else %}New company{% endif %}</h1>
+  <p class="page-subtitle">Name, address, KvK and VAT numbers are printed on every invoice.</p></div>
+<form method="post" class="card max-w-3xl">{% csrf_token %}
+  <div class="card-body space-y-6">
+    {% include "web/_form_errors.html" %}
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-6">
+      {% include "web/_field.html" with field=form.name wrap="sm:col-span-4" %}
+      {% include "web/_field.html" with field=form.legal_form wrap="sm:col-span-2" %}
+      {% include "web/_field.html" with field=form.kvk_number wrap="sm:col-span-2" %}
+      {% include "web/_field.html" with field=form.vat_number wrap="sm:col-span-2" %}
+      {% include "web/_field.html" with field=form.fiscal_year_start_month wrap="sm:col-span-2" %}
+    </section>
+    <section class="grid grid-cols-1 gap-4 border-t border-neutral-100 pt-6 sm:grid-cols-6">
+      <p class="eyebrow sm:col-span-6">On invoices</p>
+      {% include "web/_field.html" with field=form.address_line wrap="sm:col-span-6" %}
+      {% include "web/_field.html" with field=form.postal_code wrap="sm:col-span-2" %}
+      {% include "web/_field.html" with field=form.city wrap="sm:col-span-4" %}
+      {% include "web/_field.html" with field=form.email wrap="sm:col-span-3" %}
+      {% include "web/_field.html" with field=form.iban wrap="sm:col-span-3" %}
+    </section>
+    {% if form.parent %}
+    <section class="grid grid-cols-1 gap-4 border-t border-neutral-100 pt-6 sm:grid-cols-6">
+      <p class="eyebrow sm:col-span-6">Group</p>
+      {% include "web/_field.html" with field=form.parent wrap="sm:col-span-4" %}
+      {% include "web/_field.html" with field=form.ownership_percentage wrap="sm:col-span-2" %}
+    </section>
+    {% endif %}
+  </div>
+  <div class="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <a href="{% if company %}{% url 'web:company_view' company.pk %}{% else %}{% url 'web:companies' %}{% endif %}" class="btn btn-secondary">Cancel</a>
+    <button class="btn btn-primary">{% if company %}Save{% else %}Add company{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

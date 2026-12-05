@@ -6,7 +6,8 @@
 * :class:`Company` is a legal entity (holding BV, werk-BV, eenmanszaak) with
   its own ledger, KvK number and VAT number. An account has many companies.
 * :class:`AccountUser` links a :class:`~ledgerax.users.models.User` to an
-  account. Account admins manage the account and see every company in it.
+  account. Customer admins (``is_admin``) manage the account and see every
+  company in it.
 * :class:`Membership` gives a user a role in one company: owner, member,
   accountant or read-only.
 """
@@ -30,16 +31,21 @@ class Account(models.Model):
         slug: URL-safe unique identifier.
         is_demo: True when created by the demo-data generator; only demo
             accounts (and everything under them) are removed by ``purge_demo``.
+        plan: The pricing plan the account is on, set by the platform admin.
         created_at: When the account was created.
     """
 
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=80, unique=True)
     is_demo = models.BooleanField(default=False, db_index=True)
+    plan = models.ForeignKey(
+        "plans.Plan", null=True, blank=True, on_delete=models.RESTRICT, related_name="+"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["name"]
+        verbose_name = "customer account"
 
     def __str__(self) -> str:
         """Return the account name."""

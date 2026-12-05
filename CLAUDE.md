@@ -24,6 +24,14 @@ PostgreSQL, Cognito) for Dutch freelancers and small companies. Roadmap:
   come from the Gemini design brief (`docs/design/gemini-design-brief.md`). Money right-aligned, `tabular-nums`,
   formatted with the `eur` filter (`€ 1.250,00`). No third-party CDNs (GDPR); assets are self-hosted.
 
+## Roles
+
+- **Platform admin** (`is_staff`, e.g. info@forcelocker.com) works only under `/platform/` (the Django admin) and
+  is never linked to a customer account; customer screens redirect there.
+- **Customer admin** (`AccountUser.is_admin`) sees every company in their account; **users** see only companies
+  with a `Membership`. "Log in as" is read-only and audited; `LEDGERAX_PLATFORM_LOGIN_AS` turns off the platform one.
+- Staging sends all mail to `LEDGERAX_EMAIL_REDIRECT_TO` (`ledgerax.core.mail`).
+
 ## Commands
 
 ```bash
@@ -39,14 +47,16 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
 - `config/settings/{base,dev,test,deployed,staging,prod}.py`
 - `ledgerax/core`: RLS helpers, audit log, health check, `migrate_locked`
 - `ledgerax/users`: e-mail `User`, Cognito OIDC backend
-- `ledgerax/tenancy`: `Account`, `Company`, `AccountUser`, `Membership`, tenant middleware
+- `ledgerax/tenancy`: `Account`, `Company`, `AccountUser`, `Membership`, tenant middleware, customer admins
+  (`admins.py`, one `admin@<name>.com` per account) and read-only "log in as" (`impersonation.py`)
+- `ledgerax/plans`: pricing plans and features (platform tables, no RLS)
 - `ledgerax/demo`: factories, `seed_demo` / `purge_demo`, admin buttons
 - `ledgerax/books`: chart of accounts, VAT codes and quarters, per-company `TaxRate`s (`books/tax.py`; lines copy
   the percentage when saved), `post_entry` (the only way to write to the ledger), reports
 - `ledgerax/catalog`: products and services (`Item`) with default price, tax rate and account for line prefill
 - `ledgerax/crm`: customers and suppliers; `ledgerax/sales`: invoices and credit notes; `ledgerax/timesheets`: time to invoice;
   `ledgerax/purchases`: bills and expenses. Module screens use `ledgerax.web.access.company_view`
-- `ledgerax/web`: app shell, dashboard, navigation, company details
+- `ledgerax/web`: app shell, dashboard, navigation, company details, Companies screen, Users & access
 - `infra/`: CDK (Python) stacks; `.github/workflows/`: CI, deploy, rollback
 
 ## Workflow
