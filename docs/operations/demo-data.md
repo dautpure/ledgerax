@@ -5,6 +5,11 @@ For development and staging only. Production settings hard-disable it.
 * **Platform area**: `/platform/` → *Development tools* → *Demo data*.
   *Generate* creates demo accounts. *Delete all demo data* removes them. To
   look inside one, use *Support → Log in as* (read-only).
+  Both buttons run in the background (`ledgerax/demo/jobs.py`) because
+  generating takes longer than the 30 seconds a web request may run on
+  staging. The page shows *Working on it* and refreshes every 5 seconds until
+  the job ends, then shows what it did or why it failed. One job runs at a
+  time; a job cut off by a deploy stops blocking the buttons after 15 minutes.
 * **Command line**: `python manage.py seed_demo --accounts 3` and
   `python manage.py purge_demo`.
 

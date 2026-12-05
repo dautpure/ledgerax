@@ -178,6 +178,9 @@ LEDGERAX_SITE_URL = env("LEDGERAX_SITE_URL", default="").rstrip("/")
 #: When False, demo-data generation and deletion are refused everywhere.
 #: Always False in production (see prod.py).
 LEDGERAX_DEMO_TOOLS_ENABLED = env.bool("LEDGERAX_DEMO_TOOLS_ENABLED", default=False)
+#: Run the admin console's Generate / Delete buttons in a background thread,
+#: because they take longer than a web request may (gunicorn: 30 seconds).
+LEDGERAX_DEMO_IN_BACKGROUND = env.bool("LEDGERAX_DEMO_IN_BACKGROUND", default=True)
 
 #: S3 bucket for documents (Object Lock, 7-year retention). Used from phase 2.
 DOCUMENTS_BUCKET = env("DOCUMENTS_BUCKET", default="")
