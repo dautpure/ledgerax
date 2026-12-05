@@ -9,7 +9,7 @@ every figure on screen is read back from posted journal lines.
 | Model | Purpose |
 |---|---|
 | `LedgerAccount` | Chart of accounts per company. `system_key` marks accounts the software relies on (`bank`, `receivables`, `payables`, `vat_high`, `vat_low`, `vat_reverse`, `vat_input`, `dga_current`, ...). |
-| `VatPeriod` | A VAT quarter per company: open, filed or locked. |
+| `VatPeriod` | A VAT quarter per company: open, locked (finalised) or filed, with the frozen figures and settlement entry. |
 | `JournalEntry` | A balanced posting with a gap-free number (`JE2026-0001`), date, source module and VAT quarter. |
 | `JournalLine` | One debit or credit on one account, with optional VAT code and contact. |
 | `NumberSequence` | Gap-free counters for journal, invoice and credit-note numbers. |
@@ -40,7 +40,19 @@ users never share a number and a rolled-back transaction returns its number.
 they are reverse-charged, and the VAT return box they feed. Revenue and cost
 lines carry the code (turnover per box); lines on the VAT accounts carry it
 too (VAT per box). `reports.vat_summary` adds up a quarter from the ledger
-alone, which the phase 3 VAT return will build on.
+alone; `ledgerax.books.vat_return` turns that into the return form (whole
+euros, rounded in the taxpayer's favour), finalises a quarter (settlement
+entry to `vat_settlement`, rounding to `rounding`, status `locked`) and builds
+the ICP listing and the combined return of a VAT unity.
+
+### Locked quarters and late postings
+
+`post_entry` never refuses a date. An entry **with VAT lines** dated in a
+locked or filed quarter is linked to the next open quarter
+(`posting.next_open_period`), which is how Dutch late corrections up to
+EUR 1,000 work; the return page lists them and warns above that amount
+(suppletie). Entries without VAT lines keep the quarter of their date, since
+the return only adds up VAT-coded lines. Returns are finalised in order.
 
 ### Tax rates
 
@@ -73,10 +85,13 @@ total, not per line.
 |---|---|---|
 | Invoice | Receivables (total) | Revenue per line; VAT payable per rate |
 | Credit note | mirror image of an invoice | |
-| Invoice payment | Bank | Receivables |
+| Invoice payment (bank link) | Bank | Receivables |
 | Bill | Cost per line; input VAT | Payables (amount to pay) |
 | Bill, EU reverse charge | Cost; input VAT | Payables; VAT payable (reverse charge) |
-| Bill payment | Payables | Bank |
+| Bill payment (bank link) | Payables | Bank |
+| VAT return finalised | VAT accounts (to zero) | VAT settlement; rounding |
+| VAT payment (bank link) | VAT settlement | Bank |
+| Bank line booked to an account | that account / Bank | Bank / that account |
 | Expense | Cost; input VAT | Bank, cash or director's current account |
 | Expense void | mirror image (reversal) | |
 
@@ -85,7 +100,10 @@ total, not per line.
 `TimeEntry.invoice_line → InvoiceLine.invoice → Invoice.vat_period` links
 every billed hour to the invoice and VAT quarter it ended up in. Invoices,
 bills and expenses also keep their `journal_entry` (and `payment_entry`),
-so each screen links to the postings behind it.
+so each screen links to the postings behind it. Bank links
+(`ledgerax.bank.models.BankMatch`) tie each bank line to the invoice, bill,
+expense, VAT quarter or account it paid and to the posting the link made;
+removing a link reverses that posting.
 
 ## Deleting
 

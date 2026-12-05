@@ -110,6 +110,23 @@ def balance(company: Company, system_key: str, end: dt.date | None = None) -> De
     return agg["d"] - agg["c"]
 
 
+def balance_of(account: LedgerAccount, end: dt.date | None = None) -> Decimal:
+    """Debit-minus-credit balance of one ledger account.
+
+    Args:
+        account: The account.
+        end: Balance at the end of this date (None = all postings).
+
+    Returns:
+        The balance; zero when the account has no postings.
+    """
+    qs = JournalLine.objects.filter(ledger_account=account)
+    if end:
+        qs = qs.filter(entry__date__lte=end)
+    agg = qs.aggregate(d=_SUM_ZERO[0], c=_SUM_ZERO[1])
+    return agg["d"] - agg["c"]
+
+
 def account_ledger(
     account: LedgerAccount, start: dt.date | None = None, end: dt.date | None = None
 ) -> tuple[Decimal, list[tuple[JournalLine, Decimal]]]:

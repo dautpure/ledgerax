@@ -75,5 +75,5 @@ def test_anonymous_is_redirected_to_login(client, db):
 
 def test_coming_soon_pages(client, two_tenants):
     login(client, two_tenants["alice"])
-    assert "phase 3" in client.get("/coming-soon/vat/").content.decode()
+    assert "phase 4" in client.get("/coming-soon/compliance/").content.decode()
     assert client.get("/coming-soon/nope/").status_code == 404

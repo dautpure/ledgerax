@@ -1,0 +1,33 @@
+{% load ui %}
+<section class="card">
+  <div class="card-header"><h2 class="card-title">{% icon 'bank' 'size-4 text-neutral-500 inline' %} Bank</h2>{% if bank.open_amount %}<span class="text-xs text-neutral-500">Open <span class="font-medium tabular-nums text-neutral-900">{{ bank.open_amount|eur }}</span></span>{% elif bank.links %}<span class="badge badge-paid">Linked</span>{% endif %}</div>
+  {% if bank.links %}
+  <ul class="divide-y divide-neutral-100 text-sm">
+    {% for m in bank.links %}
+    <li class="flex items-center justify-between gap-3 px-5 py-2.5">
+      <a href="{% url 'bank:transaction' m.transaction_id %}" class="min-w-0 text-brand-600 hover:text-brand-700"><span class="tabular-nums">{{ m.transaction.date|date:"d-m-Y" }}</span> · <span class="truncate">{{ m.transaction.counterparty_name|default:m.transaction.bank_account.name }}</span>{% if m.is_auto %} {% icon 'sparkles' 'size-3 inline text-brand-500' %}{% endif %}</a>
+      <span class="flex items-center gap-2"><span class="tabular-nums">{{ m.amount|eur }}</span>{% if can_write %}<form method="post" action="{% url 'bank:unlink' m.pk %}" onsubmit="return confirm('Remove this link? Its posting is reversed.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-sm px-2" title="Remove link">✕</button></form>{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if can_write and bank.can_match %}
+  <form method="post" action="{% url 'bank:match_document' bank.kind bank.doc.pk %}" class="border-t border-neutral-100 px-5 py-3">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="btn btn-primary btn-sm w-full">{% icon 'sparkles' 'size-4' %} Find bank payment</button>
+    <p class="mt-2 text-xs text-neutral-500">Links the one bank line that fits for certain. Nothing is linked if there is doubt.</p>
+  </form>
+  {% endif %}
+  {% if can_write and bank.candidates %}
+  <div class="border-t border-neutral-100 px-5 py-2.5 text-xs font-medium text-neutral-500">Possible bank lines</div>
+  <ul class="divide-y divide-neutral-100 text-sm">
+    {% for tx, score, reason in bank.candidates %}
+    <li class="flex items-center justify-between gap-3 px-5 py-2.5">
+      <div class="min-w-0"><a href="{% url 'bank:transaction' tx.pk %}" class="block truncate text-neutral-900 hover:text-brand-700"><span class="tabular-nums">{{ tx.date|date:"d-m-Y" }}</span> · {{ tx.counterparty_name|default:"—" }}</a><p class="text-xs text-neutral-500">{{ reason|capfirst }} · <span class="tabular-nums">{{ tx.amount|eur }}</span></p></div>
+      <form method="post" action="{% url 'bank:link' tx.pk %}">{% csrf_token %}<input type="hidden" name="kind" value="{{ bank.kind }}"><input type="hidden" name="doc" value="{{ bank.doc.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-secondary btn-sm">Link</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif not bank.links and bank.open_amount %}
+  <p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">No uploaded bank line fits yet. <a href="{% url 'bank:upload' %}" class="font-medium text-brand-600 hover:text-brand-700">Upload a statement</a>.</p>
+  {% endif %}
+</section>

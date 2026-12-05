@@ -2,8 +2,9 @@
 
 Called by :func:`ledgerax.demo.services.seed_demo` for every demo company, so a
 demo account shows realistic phase 2 screens: open and overdue invoices, a
-credit note, unbilled time, approved and paid bills, expenses paid privately,
-and the ledger postings and VAT quarters behind all of them.
+credit note, unbilled time, approved bills, expenses paid privately, and the
+ledger postings and VAT quarters behind all of them. Payments come from the
+demo bank statement in :mod:`ledgerax.demo.bank_demo`.
 """
 
 from __future__ import annotations
@@ -21,9 +22,9 @@ from ledgerax.catalog.services import add_suggested_items
 from ledgerax.crm.models import Contact, ContactPerson
 from ledgerax.demo.factories import fake
 from ledgerax.purchases.models import Bill, BillLine, Expense
-from ledgerax.purchases.services import approve_bill, pay_bill, post_expense
+from ledgerax.purchases.services import approve_bill, post_expense
 from ledgerax.sales.models import Invoice, InvoiceLine
-from ledgerax.sales.services import create_credit_note, finalise, record_payment
+from ledgerax.sales.services import create_credit_note, finalise
 from ledgerax.tenancy.models import Company
 from ledgerax.timesheets.models import TimeEntry
 from ledgerax.timesheets.services import invoice_time
@@ -245,11 +246,8 @@ def seed_company_books(company: Company, owner: User, today: dt.date | None = No
                 continue
             draft.issue_date = month_end + dt.timedelta(days=1)
             draft.save(update_fields=["issue_date"])
-            invoice = finalise(draft, owner)
+            finalise(draft, owner)
             counts.invoices += 1
-            paid_on = invoice.issue_date + dt.timedelta(days=fake.random_int(7, 40))
-            if invoice.due_date and paid_on < today - dt.timedelta(days=5):
-                record_payment(invoice, paid_on, owner)
 
     # A fixed-price invoice that is overdue, and one that was credited in full.
     for contact, days_ago, price in ((customers[2], 50, "2400.00"), (customers[4], 35, "1800.00")):
@@ -309,8 +307,6 @@ def seed_company_books(company: Company, owner: User, today: dt.date | None = No
             )
             approve_bill(bill, owner)
             counts.bills += 1
-            if month_end < today - dt.timedelta(days=30):
-                pay_bill(bill, bill.bill_date + dt.timedelta(days=12), owner)
 
     for i, (merchant, text, code, vat, gross, paid_from) in enumerate(EXPENSES):
         post_expense(

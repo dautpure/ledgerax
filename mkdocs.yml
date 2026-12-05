@@ -47,6 +47,9 @@ nav:
       - Timesheets: help/timesheets.md
       - Bills: help/bills.md
       - Expenses: help/expenses.md
+      - Bank and reconciliation: help/bank.md
+      - VAT returns: help/vat-returns.md
+      - VAT unity (btw-eenheid): help/vat-unity.md
       - General ledger: help/general-ledger.md
       - Chart of accounts: help/chart-of-accounts.md
       - Companies: help/companies.md
@@ -70,6 +73,7 @@ nav:
       - Invoices: reference/sales.md
       - Timesheets: reference/timesheets.md
       - Bills and expenses: reference/purchases.md
+      - Bank and VAT returns: reference/bank.md
       - Demo data: reference/demo.md
       - Pricing plans: reference/plans.md
       - Users and sign-in: reference/users.md

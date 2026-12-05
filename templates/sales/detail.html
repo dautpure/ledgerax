@@ -51,22 +51,23 @@
   </div>
 
   <div class="space-y-6">
-    {% if invoice.status == "open" and can_write %}
-    <section class="card">
-      <div class="card-header"><h2 class="card-title">{% if invoice.is_credit_note %}Record refund{% else %}Record payment{% endif %}</h2></div>
+    {% if bank %}{% include "bank/_doc_bank.html" %}{% endif %}
+    {% if invoice.status == "open" and can_write and not bank.links %}
+    <details class="card group">
+      <summary class="card-header cursor-pointer list-none"><h2 class="card-title">{% if invoice.is_credit_note %}Refunded another way{% else %}Paid another way{% endif %}</h2><span class="text-xs text-neutral-500 group-open:hidden">Cash or offset</span></summary>
       <form method="post" action="{% url 'sales:pay' invoice.pk %}" class="flex items-end gap-2 px-5 py-4">{% csrf_token %}
         <div><label class="label" for="id_date">Date received</label>{{ payment_form.date }}</div>
-        <button class="btn btn-primary btn-sm">Mark paid</button>
+        <button class="btn btn-secondary btn-sm">Mark paid</button>
       </form>
-      <p class="px-5 pb-4 text-xs text-neutral-500">Books {{ invoice.total|eur }} from accounts receivable to the bank. Bank matching arrives in phase 3.</p>
-    </section>
+      <p class="px-5 pb-4 text-xs text-neutral-500">Books {{ invoice.total|eur }} to the bank ledger account without a bank line. Use this only when no bank statement will show the payment.</p>
+    </details>
     {% endif %}
     <section class="card">
       <div class="card-header"><h2 class="card-title">In the books</h2></div>
       <dl class="divide-y divide-neutral-100 text-sm">
         <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT quarter</dt><dd>{% if invoice.vat_period %}<a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'books:vat_period' invoice.vat_period.year invoice.vat_period.quarter %}">{{ invoice.vat_period }}</a>{% else %}<span class="text-neutral-400">When finalised</span>{% endif %}</dd></div>
         <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Ledger posting</dt><dd>{% if invoice.journal_entry %}<a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' invoice.journal_entry_id %}">{{ invoice.journal_entry.number }}</a>{% else %}—{% endif %}</dd></div>
-        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Payment</dt><dd>{% if invoice.payment_entry %}<a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' invoice.payment_entry_id %}">{{ invoice.payment_entry.number }}</a> · {{ invoice.paid_on|date:"d-m-Y" }}{% else %}—{% endif %}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Payment</dt><dd>{% if invoice.payment_entry %}<a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' invoice.payment_entry_id %}">{{ invoice.payment_entry.number }}</a> · {{ invoice.paid_on|date:"d-m-Y" }}{% elif invoice.paid_on %}Via bank · {{ invoice.paid_on|date:"d-m-Y" }}{% else %}—{% endif %}</dd></div>
         {% if invoice.credited_invoice %}<div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Credits invoice</dt><dd><a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'sales:detail' invoice.credited_invoice_id %}">{{ invoice.credited_invoice.number }}</a></dd></div>{% endif %}
         {% for cn in credit_notes %}<div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Credit note</dt><dd><a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'sales:detail' cn.pk %}">{{ cn.number|default:"Draft" }}</a></dd></div>{% endfor %}
         {% if time_entries %}<div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Billed time</dt><dd><a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'timesheets:list' %}?invoice={{ invoice.pk }}">{{ time_entries }} entr{{ time_entries|pluralize:"y,ies" }}</a></dd></div>{% endif %}

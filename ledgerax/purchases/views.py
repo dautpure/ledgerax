@@ -11,6 +11,7 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 
+from ledgerax.bank.services import document_box
 from ledgerax.books.chart import ensure_chart
 from ledgerax.books.posting import PostingError
 from ledgerax.books.tax import account_rate_map, contact_rate_map
@@ -170,6 +171,7 @@ def bill_detail(request: HttpRequest, pk: int) -> HttpResponse:
         "bill": bill,
         "lines": bill.lines.select_related("expense_account"),
         "payment_form": PaymentForm(initial={"date": dt.date.today()}),
+        "bank": None if bill.is_draft else document_box(bill),
     }
     return shell(request, "purchases/bill_detail.html", context, "bills")
 
@@ -322,7 +324,9 @@ def expense_detail(request: HttpRequest, pk: int) -> HttpResponse:
         Expense.objects.filter(company=request.company).select_related("expense_account"),  # type: ignore[attr-defined]
         pk=pk,
     )
-    return shell(request, "purchases/expense_detail.html", {"expense": expense}, "expenses")
+    bank = document_box(expense) if expense.paid_from == Expense.PaidFrom.BANK else None
+    context = {"expense": expense, "bank": bank}
+    return shell(request, "purchases/expense_detail.html", context, "expenses")
 
 
 @company_view("expenses")

@@ -208,6 +208,7 @@
   .flash-warning { @apply border-transparent [&>svg]:text-amber-600; }
   .flash-info { @apply border-transparent [&>svg]:text-brand-600; }
   .alert-error { @apply flex items-start gap-2.5 rounded-lg bg-danger-bg px-3.5 py-3 text-sm text-danger-text ring-1 ring-red-200/70 ring-inset; }
+  .alert-info { @apply flex items-start gap-2.5 rounded-lg bg-info-bg px-3.5 py-3 text-sm text-info-text ring-1 ring-brand-200/70 ring-inset; }
 
   /* Empty states */
   .empty { @apply flex flex-col items-center justify-center px-6 py-10 text-center; }

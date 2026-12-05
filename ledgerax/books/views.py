@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from ledgerax.books import reports
 from ledgerax.books.chart import ensure_chart
 from ledgerax.books.forms import EntryForm, EntryLineFormSet, LedgerAccountForm, TaxRateForm
-from ledgerax.books.models import JournalEntry, LedgerAccount, TaxRate, VatPeriod
+from ledgerax.books.models import JournalEntry, LedgerAccount, TaxRate
 from ledgerax.books.posting import Line, PostingError, post_entry, reverse_entry
 from ledgerax.books.tax import ensure_tax_rates
 from ledgerax.web.access import company_view, shell
@@ -304,48 +304,6 @@ def trial_balance(request: HttpRequest) -> HttpResponse:
         "result": result,
     }
     return shell(request, "books/trial_balance.html", context, "ledger")
-
-
-@company_view("ledger")
-def vat_period(request: HttpRequest, year: int, quarter: int) -> HttpResponse:
-    """VAT quarter overview: boxes of the return and the documents in it.
-
-    The full VAT return with filing arrives in phase 3; this page already
-    shows the figures and the documents that make them up.
-
-    Args:
-        request: The current request.
-        year: Calendar year.
-        quarter: 1 to 4.
-
-    Returns:
-        The VAT period page.
-    """
-    company = request.company  # type: ignore[attr-defined]
-    period = VatPeriod.objects.filter(company=company, year=year, quarter=quarter).first()
-    if period is None:
-        period = VatPeriod(company=company, year=year, quarter=max(1, min(4, quarter)))
-        boxes: list[reports.VatBox] = []
-        payable = reports.ZERO
-    else:
-        boxes, payable = reports.vat_summary(period)
-    from ledgerax.purchases.models import Bill, Expense
-    from ledgerax.sales.models import Invoice
-
-    context = {
-        "period": period,
-        "boxes": boxes,
-        "payable": payable,
-        "invoices": Invoice.objects.filter(vat_period=period).select_related("contact")
-        if period.pk
-        else [],
-        "bills": Bill.objects.filter(vat_period=period).select_related("contact")
-        if period.pk
-        else [],
-        "expenses": Expense.objects.filter(vat_period=period) if period.pk else [],
-        "periods": VatPeriod.objects.filter(company=company)[:12],
-    }
-    return shell(request, "books/vat_period.html", context, "ledger")
 
 
 def _tax_rates(request: HttpRequest) -> QuerySet[TaxRate]:

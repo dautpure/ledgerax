@@ -187,11 +187,26 @@ class VatPeriod(TenantModel):
     Every posted entry with VAT is linked to the period of its date, which
     links timesheets, invoices and bills to the VAT return they belong to.
 
+    The lifecycle is *open* (VAT postings land here), *locked* (the return
+    was finalised: figures frozen, VAT moved to the settlement account, later
+    VAT postings go to the next open quarter) and *filed* (the user submitted
+    the return to the Belastingdienst).
+
     Attributes:
         company: The company filing the return.
         year: Calendar year.
         quarter: 1 to 4.
-        status: Open periods accept postings; filed and locked ones don't.
+        status: Open, locked (finalised) or filed.
+        figures: Snapshot of the finalised return: the boxes in whole euros as
+            filed, ``{"boxes": [...], "payable": "123"}``.
+        payable: VAT to pay (negative = refund) in whole euros, as finalised.
+        settlement_entry: Posting that moved the quarter's VAT balances to the
+            VAT settlement account.
+        finalised_at: When the return was finalised.
+        finalised_by: Who finalised it.
+        filed_at: When the user marked it as submitted.
+        filed_by: Who marked it as submitted.
+        filing_reference: Optional reference from the Belastingdienst receipt.
     """
 
     class Status(models.TextChoices):
@@ -199,12 +214,26 @@ class VatPeriod(TenantModel):
 
         OPEN = "open", "Open"
         FILED = "filed", "Filed"
-        LOCKED = "locked", "Locked"
+        LOCKED = "locked", "Finalised"
 
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="vat_periods")
     year = models.PositiveSmallIntegerField()
     quarter = models.PositiveSmallIntegerField()
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    figures = models.JSONField(null=True, blank=True, default=dict)
+    payable = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    settlement_entry = models.OneToOneField(
+        "JournalEntry", null=True, blank=True, on_delete=models.RESTRICT, related_name="+"
+    )
+    finalised_at = models.DateTimeField(null=True, blank=True)
+    finalised_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    filed_at = models.DateTimeField(null=True, blank=True)
+    filed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    filing_reference = models.CharField(max_length=60, blank=True, db_default="")
 
     class Meta:
         ordering = ["company", "-year", "-quarter"]
@@ -239,8 +268,66 @@ class VatPeriod(TenantModel):
 
     @property
     def is_open(self) -> bool:
-        """True if postings may still be added."""
+        """True while VAT postings are still reported in this quarter."""
         return self.status == self.Status.OPEN
+
+    @property
+    def is_final(self) -> bool:
+        """True once the return was finalised (locked or filed)."""
+        return self.status != self.Status.OPEN
+
+    @property
+    def has_ended(self) -> bool:
+        """True once the last day of the quarter is over."""
+        return self.end < dt.date.today()
+
+
+class VatUnity(TenantModel):
+    """A fiscal unity for VAT (btw-eenheid): companies that file one combined return.
+
+    Each member keeps its own books and VAT quarters; the combined return
+    adds them up. The representative company files and pays.
+
+    Attributes:
+        name: Name of the unity, e.g. "Dautpure Holding B.V. c.s.".
+        vat_number: The unity's own VAT number from the Belastingdienst.
+        representative: Member that files the return and pays the VAT.
+        created_at: When the unity was set up.
+    """
+
+    name = models.CharField(max_length=200)
+    vat_number = models.CharField("VAT number", max_length=14, blank=True)
+    representative = models.ForeignKey(
+        Company, on_delete=models.RESTRICT, related_name="represented_vat_unities"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name_plural = "VAT unities"
+
+    def __str__(self) -> str:
+        """Return the name."""
+        return self.name
+
+
+class VatUnityMember(TenantModel):
+    """Membership of a company in a :class:`VatUnity`. A company joins at most one.
+
+    Attributes:
+        unity: The fiscal unity.
+        company: The member company.
+    """
+
+    unity = models.ForeignKey(VatUnity, on_delete=models.CASCADE, related_name="members")
+    company = models.OneToOneField(Company, on_delete=models.CASCADE, related_name="vat_unity_link")
+
+    class Meta:
+        ordering = ["company__name"]
+
+    def __str__(self) -> str:
+        """Return "company in unity"."""
+        return f"{self.company} in {self.unity}"
 
 
 class JournalEntry(TenantModel):
@@ -268,6 +355,8 @@ class JournalEntry(TenantModel):
         BILL = "bill", "Purchase bill"
         EXPENSE = "expense", "Expense"
         PAYMENT = "payment", "Payment"
+        BANK = "bank", "Bank transaction"
+        VAT = "vat", "VAT return"
         REVERSAL = "reversal", "Reversal"
         OPENING = "opening", "Opening balance"
 

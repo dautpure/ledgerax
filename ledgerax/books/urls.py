@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from ledgerax.books import views
+from ledgerax.books import vat_views, views
 
 app_name = "books"
 
@@ -12,7 +12,29 @@ urlpatterns = [
     path("ledger/entries/<int:pk>/", views.entry_detail, name="entry"),
     path("ledger/entries/<int:pk>/reverse/", views.entry_reverse, name="entry_reverse"),
     path("ledger/trial-balance/", views.trial_balance, name="trial_balance"),
-    path("ledger/vat/<int:year>/q<int:quarter>/", views.vat_period, name="vat_period"),
+    path("vat/", vat_views.vat_returns, name="vat_returns"),
+    path("vat/<int:year>/q<int:quarter>/", vat_views.vat_period, name="vat_period"),
+    path("vat/<int:year>/q<int:quarter>/finalise/", vat_views.vat_finalise, name="vat_finalise"),
+    path("vat/<int:year>/q<int:quarter>/reopen/", vat_views.vat_reopen, name="vat_reopen"),
+    path("vat/<int:year>/q<int:quarter>/filed/", vat_views.vat_file, name="vat_file"),
+    path("vat/unity/", vat_views.vat_unities, name="vat_unities"),
+    path("vat/unity/new/", vat_views.vat_unity_create, name="vat_unity_create"),
+    path("vat/unity/<int:pk>/edit/", vat_views.vat_unity_edit, name="vat_unity_edit"),
+    path(
+        "vat/unity/<int:pk>/<int:year>/q<int:quarter>/",
+        vat_views.vat_unity_return,
+        name="vat_unity_return",
+    ),
+    path(
+        "vat/unity/<int:pk>/<int:year>/q<int:quarter>/finalise/",
+        vat_views.vat_unity_finalise,
+        name="vat_unity_finalise",
+    ),
+    path(
+        "vat/unity/<int:pk>/<int:year>/q<int:quarter>/filed/",
+        vat_views.vat_unity_file,
+        name="vat_unity_file",
+    ),
     path("accounts/", views.accounts, name="accounts"),
     path("accounts/new/", views.account_create, name="account_create"),
     path("accounts/<int:pk>/", views.account_detail, name="account_detail"),

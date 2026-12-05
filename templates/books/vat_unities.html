@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}VAT unity{% endblock %}
+{% block crumb %}VAT unity{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.account.name }}</p>
+    <h1 class="page-title mt-1">VAT unity (btw-eenheid)</h1>
+    <p class="page-subtitle">Companies the Belastingdienst treats as one VAT taxpayer file one combined return. Each company keeps its own books; Ledgerax adds the quarters up and the representative files and pays.</p>
+  </div>
+  {% if may_edit %}<a href="{% url 'books:vat_unity_create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New VAT unity</a>{% endif %}
+</div>
+{% include "books/_vat_tabs.html" with tab="unity" %}
+<div class="space-y-4">
+  {% for u in unities %}
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{{ u.name }}</h2><p class="font-mono text-xs text-neutral-500">{{ u.vat_number|default:"No VAT number yet" }}</p></div>
+      <div class="flex gap-2"><a href="{% url 'books:vat_unity_return' u.pk year quarter %}" class="btn btn-primary btn-sm">Combined return</a>{% if may_edit %}<a href="{% url 'books:vat_unity_edit' u.pk %}" class="btn btn-secondary btn-sm">Edit</a>{% endif %}</div></div>
+    <ul class="divide-y divide-neutral-100 text-sm">
+      {% for m in u.members.all %}<li class="flex items-center justify-between px-5 py-2.5"><span class="text-neutral-900">{{ m.company.name }}</span>{% if m.company_id == u.representative_id %}<span class="badge badge-sent">Representative: files and pays</span>{% endif %}</li>{% endfor %}
+    </ul>
+  </section>
+  {% empty %}
+  <div class="card"><div class="empty"><span class="empty-icon">{% icon 'network' 'size-5' %}</span><p class="mt-4 text-sm font-semibold text-neutral-900">No VAT unity</p><p class="mt-1 max-w-md text-sm text-neutral-500">Only set one up if the Belastingdienst granted a fiscal unity for VAT, for example a holding with its werk-BV. Each company then stops filing its own return.</p></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

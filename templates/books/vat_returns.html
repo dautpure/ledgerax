@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}VAT returns{% endblock %}
+{% block crumb %}VAT returns{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+  <h1 class="page-title mt-1">VAT returns</h1>
+  <p class="page-subtitle">One return per quarter, due by the end of the following month. Finalise a quarter after it ends: its figures are frozen and the quarter is locked. Then enter the figures in Mijn Belastingdienst Zakelijk and mark the return filed.</p>
+</div>
+{% include "books/_vat_tabs.html" with tab="returns" %}
+{% if unity %}
+<div class="alert-info mb-6">{% icon 'network' 'size-4 mt-0.5 shrink-0' %}<div>{{ tenant.company.name }} is part of the VAT unity <strong>{{ unity }}</strong>. Its quarters are finalised together on the <a class="font-medium underline" href="{% url 'books:vat_unities' %}">combined return</a>.</div></div>
+{% endif %}
+<section class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Quarter</th><th>Period</th><th>Due</th><th>Status</th><th class="num">To pay / reclaim</th><th>Payment</th></tr></thead>
+    <tbody>
+      {% for r in rows %}{% with p=r.period %}
+      <tr class="cursor-pointer hover:bg-neutral-50" onclick="window.location='{% url 'books:vat_period' p.year p.quarter %}'">
+        <td><a href="{% url 'books:vat_period' p.year p.quarter %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ p }}</a></td>
+        <td class="tabular-nums text-neutral-600">{{ p.start|date:"d-m" }} – {{ p.end|date:"d-m-Y" }}</td>
+        <td class="tabular-nums {% if p.is_open and p.due_date < today %}font-medium text-danger-text{% else %}text-neutral-600{% endif %}">{{ p.due_date|date:"d-m-Y" }}</td>
+        <td>{% if p.is_open %}{% if p.has_ended %}<span class="badge badge-warning">Ready to finalise</span>{% else %}<span class="badge badge-sent">Running</span>{% endif %}{% else %}<span class="badge {{ p.status|status_badge }}">{{ p.get_status_display }}</span>{% endif %}</td>
+        <td class="num font-medium">{% if r.amount is not None %}{{ r.amount|eur }}{% if p.is_open %} <span class="text-xs font-normal text-neutral-500">so far</span>{% endif %}{% else %}—{% endif %}</td>
+        <td>{% if r.open is None %}<span class="text-neutral-400">—</span>{% elif r.open %}<span class="badge badge-warning">Open {{ r.open|eur }}</span>{% else %}<span class="badge badge-paid">Settled</span>{% endif %}</td>
+      </tr>
+      {% endwith %}{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

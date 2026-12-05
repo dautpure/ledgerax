@@ -1,0 +1,31 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Bank accounts{% endblock %}
+{% block crumb %}Bank accounts{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Bank accounts</h1>
+    <p class="page-subtitle">Each bank account books to its own ledger account. The first one uses 1100 Bank.</p>
+  </div>
+  {% if can_write %}<a href="{% url 'bank:account_create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New bank account</a>{% endif %}
+</div>
+{% include "bank/_tabs.html" with tab="accounts" %}
+<section class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Name</th><th>IBAN</th><th>Ledger account</th><th class="w-28">Status</th><th class="w-16"></th></tr></thead>
+    <tbody>
+      {% for a in accounts %}
+      <tr class="{% if not a.is_active %}opacity-50{% endif %}">
+        <td class="font-medium text-neutral-900">{{ a.name }}</td>
+        <td class="font-mono text-[13px] text-neutral-600">{{ a.iban|default:"—" }}</td>
+        <td class="text-neutral-600">{{ a.ledger_account }}</td>
+        <td>{% if a.is_active %}<span class="badge badge-paid">Active</span>{% else %}<span class="badge badge-draft">Inactive</span>{% endif %}</td>
+        <td>{% if can_write %}<a href="{% url 'bank:account_edit' a.pk %}" class="btn btn-ghost btn-sm">Edit</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

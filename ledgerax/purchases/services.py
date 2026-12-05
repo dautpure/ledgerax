@@ -258,6 +258,8 @@ def void_expense(expense: Expense, user: User | None = None) -> Expense:
     """
     if expense.journal_entry is None or expense.is_void:
         raise PostingError("Only posted expenses that are not void can be voided.")
+    if expense.bank_matches.exists():  # type: ignore[attr-defined]
+        raise PostingError("This expense is linked to a bank line. Remove that link first.")
     with transaction.atomic():
         expense.reversal_entry = reverse_entry(expense.journal_entry, user=user)
         expense.save(update_fields=["reversal_entry"])

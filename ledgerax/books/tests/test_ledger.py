@@ -162,12 +162,28 @@ def test_reversal(books):
         reverse_entry(entry)
 
 
-def test_filed_period_refuses_postings(books):
+def test_closed_period_keeps_plain_postings_and_moves_vat_to_next_open_quarter(books):
     company = books["company"]
     entry = _simple(company)
-    VatPeriod.objects.filter(pk=entry.vat_period_id).update(status=VatPeriod.Status.FILED)
-    with pytest.raises(PostingError, match="filed"):
-        _simple(company)
+    period = entry.vat_period
+    VatPeriod.objects.filter(pk=period.pk).update(status=VatPeriod.Status.FILED)
+    # No VAT lines: stays in the quarter of its date.
+    assert _simple(company).vat_period_id == period.pk
+    # VAT lines: reported in the next open quarter (a late correction).
+    late = post_entry(
+        company,
+        entry.date,
+        "Late invoice",
+        [
+            Line(system_account(company, "receivables"), debit=D("121")),
+            Line(system_account(company, "revenue"), credit=D("100"), vat_code="S21"),
+            Line(system_account(company, "vat_high"), credit=D("21"), vat_code="S21"),
+        ],
+    )
+    nxt = late.vat_period
+    assert nxt is not None
+    assert nxt.is_open and (nxt.year, nxt.quarter) > (period.year, period.quarter)
+    assert late.date == entry.date
 
 
 def test_number_sequence_is_per_company_and_key(books):

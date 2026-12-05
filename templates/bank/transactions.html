@@ -1,0 +1,76 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Bank & reconciliation{% endblock %}
+{% block crumb %}Bank & reconciliation{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Bank & reconciliation</h1>
+    <p class="page-subtitle">Upload your bank's CSV statement, then link each line to the invoice, bill, expense or VAT return it pays. Nothing is matched until you press a Match button, and lines you linked yourself are never changed.</p>
+  </div>
+  {% if can_write %}
+  <div class="flex gap-2">
+    <a href="{% url 'bank:upload' %}" class="btn btn-secondary">{% icon 'inbox' 'size-4 text-neutral-500' %} Upload statement</a>
+    <form method="post" action="{% url 'bank:match_all' %}">{% csrf_token %}<button class="btn btn-primary" {% if not todo_total %}disabled{% endif %}>{% icon 'sparkles' 'size-4' %} Match all</button></form>
+  </div>
+  {% endif %}
+</div>
+{% include "bank/_tabs.html" with tab="lines" %}
+
+<div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  {% for c in cards %}
+  <a href="?status={{ status }}&account={{ c.account.pk }}" class="card card-body block hover:ring-brand-200 {% if account_id == c.account.pk|stringformat:'s' %}ring-2 ring-brand-300{% endif %}">
+    <div class="flex items-start justify-between gap-3">
+      <div><p class="text-sm font-semibold text-neutral-900">{{ c.account.name }}</p><p class="font-mono text-xs text-neutral-500">{{ c.account.iban|default:"No IBAN yet" }}</p></div>
+      {% if c.todo %}<span class="badge badge-warning">{{ c.todo }} to match</span>{% else %}<span class="badge badge-paid">All matched</span>{% endif %}
+    </div>
+    <dl class="mt-4 grid grid-cols-2 gap-2 text-sm">
+      <div><dt class="text-xs text-neutral-500">In the books ({{ c.account.ledger_account.code }})</dt><dd class="font-semibold tabular-nums">{{ c.ledger|eur }}</dd></div>
+      <div><dt class="text-xs text-neutral-500">Imported lines total</dt><dd class="font-semibold tabular-nums">{{ c.statement|eur }}</dd></div>
+    </dl>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <nav class="flex gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Filter by status">
+    {% for value, label in tabs %}
+    <a href="?status={{ value }}{% if account_id %}&account={{ account_id }}{% endif %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if status == value %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <form method="get" class="flex items-center gap-2">
+    <input type="hidden" name="status" value="{{ status }}">{% if account_id %}<input type="hidden" name="account" value="{{ account_id }}">{% endif %}
+    <input type="search" name="q" value="{{ q }}" placeholder="Name, description or reference" class="input h-9 w-64">
+  </form>
+</div>
+
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th class="w-28">Date</th><th>Counterparty and description</th><th>Linked to</th><th class="w-36">Status</th><th class="num w-36">Amount</th></tr></thead>
+    <tbody>
+      {% for tx in page %}
+      <tr class="cursor-pointer hover:bg-neutral-50" onclick="window.location='{% url 'bank:transaction' tx.pk %}'">
+        <td class="whitespace-nowrap tabular-nums text-neutral-600">{{ tx.date|date:"d-m-Y" }}</td>
+        <td><a href="{% url 'bank:transaction' tx.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ tx.counterparty_name|default:"—" }}</a><p class="max-w-xl truncate text-xs text-neutral-500">{{ tx.description }}</p></td>
+        <td class="text-[13px]">{% for m in tx.matches.all %}<span class="mr-2 inline-flex items-center gap-1">{% if m.is_auto %}{% icon 'sparkles' 'size-3 text-brand-500' %}{% endif %}{% include "bank/_link_target.html" %}</span>{% empty %}<span class="text-neutral-400">—</span>{% endfor %}</td>
+        <td><span class="badge {{ tx.status|status_badge }}">{{ tx.get_status_display }}</span></td>
+        <td class="num font-medium {% if tx.amount < 0 %}text-neutral-900{% else %}text-success-text{% endif %}">{{ tx.amount|eur }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5"><div class="empty"><span class="empty-icon">{% icon 'bank' 'size-5' %}</span>
+        <p class="mt-4 text-sm font-semibold text-neutral-900">{% if status == "todo" %}Nothing to match{% else %}No bank lines yet{% endif %}</p>
+        <p class="mt-1 text-sm text-neutral-500">Download a CSV statement in your bank's online banking and upload it here.</p>
+        {% if can_write %}<a href="{% url 'bank:upload' %}" class="btn btn-secondary mt-4">Upload statement</a>{% endif %}
+      </div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if page.has_other_pages %}
+  <div class="flex items-center justify-between border-t border-neutral-100 px-5 py-3 text-sm text-neutral-600">
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    <div class="flex gap-2">{% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="?status={{ status }}&account={{ account_id }}&q={{ q }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}{% if page.has_next %}<a class="btn btn-secondary btn-sm" href="?status={{ status }}&account={{ account_id }}&q={{ q }}&page={{ page.next_page_number }}">Next</a>{% endif %}</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

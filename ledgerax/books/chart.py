@@ -85,6 +85,7 @@ DEFAULT_CHART: tuple[AccountTemplate, ...] = (
     AccountTemplate(
         "8900", "Management fees (managementvergoeding)", T.REVENUE, vat=VatCode.SALES_HIGH
     ),
+    AccountTemplate("8990", "Rounding differences (afrondingsverschillen)", T.REVENUE, "rounding"),
     AccountTemplate("9000", "Interest income and expense", T.REVENUE),
 )
 

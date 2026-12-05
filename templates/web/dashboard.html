@@ -28,7 +28,7 @@
   <div class="p-5">
     <div class="flex items-center justify-between"><p class="kpi-label">Bank balance</p><span class="kpi-icon">{% icon 'bank' 'size-4' %}</span></div>
     <p class="kpi-value {% if not figures.bank %}is-empty{% endif %}">{{ figures.bank|eur }}</p>
-    <p class="mt-1.5 text-xs text-neutral-500">Per the ledger · bank feeds in phase 3</p>
+    <p class="mt-1.5 text-xs text-neutral-500">Per the ledger · <a href="{% url 'bank:transactions' %}" class="font-medium text-brand-600 hover:text-brand-700">reconcile</a></p>
   </div>
   <div class="p-5">
     <div class="flex items-center justify-between"><p class="kpi-label">Receivable</p><span class="kpi-icon">{% icon 'document' 'size-4' %}</span></div>

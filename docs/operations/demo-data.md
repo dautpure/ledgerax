@@ -23,4 +23,10 @@ invoice, monthly bills (the latest still open) and expenses paid by bank, cash
 or privately. All of it is posted to the ledger, so the dashboard, the trial
 balance and the VAT quarters show real figures.
 
+`ledgerax/demo/bank_demo.py` then finalises the VAT quarters that have
+ended, imports an ING-style bank statement with the customer receipts,
+supplier payments, expenses, bank charges and the VAT payment, and presses
+*Match all* once. A few lines stay unmatched on purpose. The holding and the
+first operating B.V. form a VAT unity.
+
 As later modules arrive, each adds its own demo data to the generator.

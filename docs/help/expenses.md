@@ -16,4 +16,8 @@ ticket, lunch with a client, a monitor.
 Made a mistake? Open the expense and **Void** it: a reversal is posted and
 the expense is shown as void. Then enter it again correctly.
 
+An expense paid from the company bank account can be linked to its bank
+line (**Find bank payment** on the expense, or from the bank line); that
+link books nothing new, because the expense already did.
+
 Receipt photos and automatic reading of receipts come in a later phase.
