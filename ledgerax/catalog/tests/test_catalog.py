@@ -65,6 +65,7 @@ def test_suggested_items_use_the_company_rates_once(books):
     books_item = Item.objects.get(company=company, name="Books and e-books")
     assert books_item.sales_tax_rate == default_tax_rate(company, "S9")
     lunch = Item.objects.get(company=company, name="Business lunch")
+    assert lunch.purchase_tax_rate is not None and lunch.expense_account is not None
     assert lunch.purchase_tax_rate.treatment == "P9" and lunch.expense_account.code == "4410"
     assert str(books_item.pk) in sales_picker_data(company)
     assert str(lunch.pk) in purchase_picker_data(company)

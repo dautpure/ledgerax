@@ -84,6 +84,7 @@ def test_custom_rate_posts_to_other_rates_and_box_1c(books):
     inv = finalise(_invoice(books, custom, price="200.00"))
     assert inv.vat_total == D("26.00")
     assert balance(company, "vat_other") == D("-26.00")
+    assert inv.vat_period is not None
     boxes = {b.box: b for b in vat_summary(inv.vat_period)[0]}
     assert boxes["1c"].turnover == D("200.00") and boxes["1c"].vat == D("26.00")
     assert inv.lines.get().vat_label == "13% special"
