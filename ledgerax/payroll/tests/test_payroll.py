@@ -328,3 +328,18 @@ def test_screens_add_cents_correctly(client, group):
     slip_page = c.get(reverse("payroll:payslip", args=[slip.pk])).content.decode()
     credits = f"{slip.tax_credits:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     assert credits in slip_page
+
+
+def test_saving_forms_returns_to_the_same_page(client, group, agreement):
+    """After Save, the salary check and the fee review reload themselves (no 404)."""
+    hold, d = group["hold"], group["dga"]
+    c = _login(client, group["alice"], hold)
+    url = reverse("payroll:salary_check", args=[2026, d.pk])
+    r = c.post(url, {"comparable_salary": "59000", "comparable_description": "Survey"})
+    assert r.status_code == 302 and r["Location"] == url
+    assert c.get(r["Location"]).status_code == 200
+    assert d.salary_checks.get(year=2026).comparable_salary == D("59000")
+    url = reverse("payroll:review", args=[agreement.pk, 2026])
+    r = c.post(url, {"market_hourly_rate": "125", "market_source": "x", "functions": "y",
+                     "conclusion": "z", "reviewed_on": "2026-12-01"})  # fmt: skip
+    assert r.status_code == 302 and r["Location"] == url

@@ -638,7 +638,7 @@ def salary_check(request: HttpRequest, pk: int, year: int) -> HttpResponse:
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Saved.")
-        return redirect("payroll:salary_check", pk, year)
+        return redirect("payroll:salary_check", year=year, pk=pk)
     context = {"form": form, "o": dga.evaluate(check), "e": employee, "year": year}
     return shell(request, "payroll/salary_check.html", context, "payroll")
 
