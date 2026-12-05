@@ -5,15 +5,16 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, QuerySet, Sum
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from ledgerax.bank import services
+from ledgerax.bank import samples, services
 from ledgerax.bank.csv_import import TEMPLATE_HEADER, StatementError
 from ledgerax.bank.forms import BankAccountForm, BankRuleForm, LedgerLinkForm, UploadForm
 from ledgerax.bank.models import BankAccount, BankImport, BankMatch, BankRule, BankTransaction
@@ -432,7 +433,83 @@ def upload(request: HttpRequest) -> HttpResponse:
     uploads = BankImport.objects.filter(company=company).select_related(
         "bank_account", "created_by"
     )[:20]
-    return shell(request, "bank/upload.html", {"form": form, "uploads": uploads}, "bank")
+    ctx = {
+        "form": form,
+        "uploads": uploads,
+        "samples_enabled": samples_enabled(),
+        "sample_banks": samples.BANKS,
+    }
+    return shell(request, "bank/upload.html", ctx, "bank")
+
+
+def samples_enabled() -> bool:
+    """Tell whether sample statements may be downloaded here (demo tools on, never production).
+
+    Returns:
+        True on development and staging.
+    """
+    return bool(settings.LEDGERAX_DEMO_TOOLS_ENABLED) and settings.LEDGERAX_ENV != "prod"
+
+
+def _sample_account(request: HttpRequest) -> BankAccount | None:
+    """The bank account chosen for a sample download, if any.
+
+    Args:
+        request: GET with an optional ``account`` id.
+
+    Returns:
+        The account, or None.
+    """
+    pk = request.GET.get("account", "")
+    if not pk.isdigit():
+        return None
+    return BankAccount.objects.filter(company=request.company, pk=int(pk)).first()  # type: ignore[attr-defined]
+
+
+@company_view("bank")
+def sample_csv(request: HttpRequest, bank: str) -> HttpResponse:
+    """Download a sample statement in one bank's layout that pays the company's open items.
+
+    Args:
+        request: GET with an optional ``account`` id (its IBAN goes into the file).
+        bank: Bank key from :data:`ledgerax.bank.samples.BANKS`.
+
+    Returns:
+        A CSV file.
+
+    Raises:
+        Http404: If sample files are off here or the bank is unknown.
+    """
+    if not samples_enabled() or bank not in samples.BANKS:
+        raise Http404
+    company = request.company  # type: ignore[attr-defined]
+    data = samples.sample_file(company, bank, _sample_account(request))
+    response = HttpResponse(data, content_type="text/csv")
+    response["Content-Disposition"] = f'attachment; filename="{samples.file_name(bank, company)}"'
+    return response
+
+
+@company_view("bank")
+def sample_zip(request: HttpRequest) -> HttpResponse:
+    """Download all five sample statements as one zip file.
+
+    Args:
+        request: GET with an optional ``account`` id.
+
+    Returns:
+        A zip file.
+
+    Raises:
+        Http404: If sample files are off here.
+    """
+    if not samples_enabled():
+        raise Http404
+    company = request.company  # type: ignore[attr-defined]
+    data = samples.sample_zip(company, _sample_account(request))
+    name = samples.file_name("all", company).replace(".csv", ".zip")
+    response = HttpResponse(data, content_type="application/zip")
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
+    return response
 
 
 @company_view("bank")

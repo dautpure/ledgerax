@@ -6,6 +6,8 @@
 
 ::: ledgerax.bank.services
 
+::: ledgerax.bank.samples
+
 ::: ledgerax.bank.views
 
 ::: ledgerax.books.vat_return

@@ -10,7 +10,8 @@
 </div>
 {% include "bank/_tabs.html" with tab="upload" %}
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
-  <form method="post" enctype="multipart/form-data" class="card lg:col-span-2 self-start">{% csrf_token %}
+  <div class="space-y-6 lg:col-span-2 self-start">
+  <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
     <div class="card-body space-y-4">
       {% include "web/_form_errors.html" %}
       {% include "web/_field.html" with field=form.bank_account %}
@@ -19,6 +20,22 @@
     </div>
     <div class="flex justify-end border-t border-neutral-100 px-5 py-3.5">{% if can_write %}<button class="btn btn-primary">{% icon 'inbox' 'size-4' %} Upload</button>{% endif %}</div>
   </form>
+  {% if samples_enabled %}
+  <form method="get" class="card" action="{% url 'bank:sample_zip' %}">
+    <div class="card-header"><h2 class="card-title">Sample statements</h2><span class="badge badge-warning">Test only</span></div>
+    <div class="card-body space-y-3">
+      <p class="text-sm text-neutral-600">Download CSV files that pay what {{ tenant.company.name }} has open now: invoices, credit notes, bills, bank expenses and finalised VAT quarters, plus bank charges and a few lines you have to book yourself. Each open item is in one file only, so you can upload all five.</p>
+      <label class="block text-sm font-medium text-neutral-700" for="sample-account">For bank account</label>
+      <select id="sample-account" name="account" class="input">{% for a in form.fields.bank_account.queryset %}<option value="{{ a.pk }}">{{ a.name }}{% if a.iban %} ({{ a.iban }}){% endif %}</option>{% endfor %}</select>
+      <div class="flex flex-wrap gap-2">
+        {% for key, label in sample_banks.items %}<button class="btn btn-secondary btn-sm" formaction="{% url 'bank:sample_csv' key %}">{{ label }}</button>{% endfor %}
+        <button class="btn btn-primary btn-sm">All five (zip)</button>
+      </div>
+      <p class="text-xs text-neutral-500">Not shown in production.</p>
+    </div>
+  </form>
+  {% endif %}
+  </div>
   <section class="card overflow-hidden lg:col-span-3 self-start">
     <div class="card-header"><h2 class="card-title">Earlier uploads</h2></div>
     <table class="table">
