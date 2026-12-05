@@ -103,3 +103,16 @@ def test_healthz_ignores_host_header(client):
 
 def test_other_urls_still_validate_host(client):
     assert client.get("/login/", HTTP_HOST="evil.example").status_code == 400
+
+
+def test_aws_database_settings(monkeypatch):
+    """On AWS, DB_HOST/DB_USER/DB_PASSWORD (from ECS + Secrets Manager) configure the DB."""
+    import runpy
+
+    monkeypatch.setenv("DB_HOST", "db.internal")
+    monkeypatch.setenv("DB_NAME", "ledgerax")
+    monkeypatch.setenv("DB_USER", "ledgerax_app")
+    monkeypatch.setenv("DB_PASSWORD", "pw")
+    db = runpy.run_path("config/settings/base.py")["DATABASES"]["default"]
+    assert (db["HOST"], db["USER"], db["NAME"]) == ("db.internal", "ledgerax_app", "ledgerax")
+    assert db["OPTIONS"]["sslmode"] == "require"

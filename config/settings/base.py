@@ -74,11 +74,26 @@ TEMPLATES = [
     },
 ]
 
-DATABASES = {
-    "default": env.db(
-        "DATABASE_URL", default="postgres://ledgerax:ledgerax@localhost:5432/ledgerax"
-    ),
-}
+if env("DB_HOST", default=""):
+    # On AWS the host comes from CDK and the credentials from Secrets Manager
+    # (injected by ECS as DB_USER / DB_PASSWORD).
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "HOST": env("DB_HOST"),
+            "PORT": env("DB_PORT", default="5432"),
+            "NAME": env("DB_NAME", default="ledgerax"),
+            "USER": env("DB_USER"),
+            "PASSWORD": env("DB_PASSWORD"),
+            "OPTIONS": {"sslmode": env("DB_SSLMODE", default="require")},
+        }
+    }
+else:
+    DATABASES = {
+        "default": env.db(
+            "DATABASE_URL", default="postgres://ledgerax:ledgerax@localhost:5432/ledgerax"
+        ),
+    }
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
 DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
