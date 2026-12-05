@@ -56,6 +56,13 @@ nav:
       - Annual accounts: help/annual-accounts.md
       - Corporate tax (Vpb): help/corporate-tax.md
       - Dividends: help/dividends.md
+      - Employees: help/employees.md
+      - Payroll: help/payroll.md
+      - Salary statements (jaaropgave): help/jaaropgave.md
+      - Staff perks budget (WKR): help/wkr.md
+      - DGA customary salary: help/customary-salary.md
+      - Management fee: help/management-fee.md
+      - Payroll documents: help/payroll-documents.md
       - General ledger: help/general-ledger.md
       - Chart of accounts: help/chart-of-accounts.md
       - Companies: help/companies.md
@@ -83,6 +90,7 @@ nav:
       - Bills and expenses: reference/purchases.md
       - Bank and VAT returns: reference/bank.md
       - Corporate tax and dividends: reference/corporate.md
+      - Payroll and management fee: reference/payroll.md
       - Compliance calendar: reference/compliance.md
       - Demo data: reference/demo.md
       - Pricing plans: reference/plans.md

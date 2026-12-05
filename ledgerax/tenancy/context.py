@@ -33,6 +33,10 @@ def company_session_key(request: HttpRequest) -> str:
     return LOGIN_AS_SESSION_KEY if getattr(request, "login_as", None) else SESSION_KEY
 
 
+#: Roles that may see salaries and payroll screens.
+PAYROLL_ROLES = frozenset({"owner", "accountant", "admin"})
+
+
 @dataclass
 class TenantContext:
     """What the current request is scoped to.
@@ -54,6 +58,11 @@ class TenantContext:
     is_account_admin: bool = False
     companies: list[Company] = field(default_factory=list)
     accounts: list[Account] = field(default_factory=list)
+
+    @property
+    def sees_payroll(self) -> bool:
+        """True for owners, accountants and customer admins, who may see salaries."""
+        return self.role in PAYROLL_ROLES
 
 
 def companies_for(user: User, account: Account) -> list[Company]:

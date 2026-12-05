@@ -1,0 +1,59 @@
+{% extends "payroll/_print_base.html" %}
+{% load ui %}
+{% block title %}Payslips {{ month_name }} {{ run.year }} · {{ company.name }}{% endblock %}
+{% block back %}{% url 'payroll:run' run.year run.month %}{% endblock %}
+{% block content %}
+{% for s in slips %}
+<section class="{% if not forloop.first %}page-break border-t border-neutral-200 pt-10 print:border-0 print:pt-0{% endif %}">
+  <div class="flex justify-between gap-6">
+    <div>{% include "payroll/_company_block.html" %}{% if profile.payroll_tax_number %}<p class="text-neutral-500">Payroll tax number {{ profile.payroll_tax_number }}</p>{% endif %}</div>
+    <div class="text-right"><p class="text-xl font-semibold text-neutral-900">Payslip</p><p class="text-neutral-500">Loonstrook {{ month_name }} {{ run.year }}</p><p class="text-neutral-500">Paid on {{ run.pay_date|date:"j F Y" }}</p></div>
+  </div>
+  <div class="mt-6 grid grid-cols-2 gap-6 rounded-lg bg-neutral-50 p-4 print:bg-white print:ring-1 print:ring-neutral-200">
+    <div><p class="font-semibold text-neutral-900">{{ s.employee.name }}</p>{% if s.employee.address %}<p>{{ s.employee.address }}</p><p>{{ s.employee.postal_code }} {{ s.employee.city }}</p>{% endif %}</div>
+    <dl class="grid grid-cols-2 gap-x-3 text-[12px]">
+      <dt class="text-neutral-500">Personnel no.</dt><dd>{{ s.employee.number }}</dd>
+      <dt class="text-neutral-500">Job</dt><dd>{{ s.employee.job_title|default:"—" }}</dd>
+      <dt class="text-neutral-500">Employed since</dt><dd>{{ s.employee.start_date|date:"d-m-Y" }}</dd>
+      <dt class="text-neutral-500">Hours per week</dt><dd>{{ s.employee.hours_per_week|floatformat:"-2" }}</dd>
+      <dt class="text-neutral-500">Tax credit applied</dt><dd>{% if s.tax_credit %}Yes{% else %}No{% endif %}</dd>
+      <dt class="text-neutral-500">Days paid</dt><dd>{{ s.days_worked }} of {{ s.days_in_month }}</dd>
+    </dl>
+  </div>
+  <table class="mt-6 w-full text-[12.5px]">
+    <thead><tr class="border-b border-neutral-300 text-left text-neutral-500"><th class="py-1.5">Description</th><th class="py-1.5 text-right">Taxable</th><th class="py-1.5 text-right">Deduction</th><th class="py-1.5 text-right">Paid</th></tr></thead>
+    <tbody class="tabular-nums">
+      <tr class="border-b border-neutral-100"><td class="py-1">Salary (salaris)</td><td class="text-right">{{ s.salary|eur }}</td><td></td><td class="text-right">{{ s.salary|eur }}</td></tr>
+      {% if s.bonus %}<tr class="border-b border-neutral-100"><td class="py-1">Bonus / one-off pay</td><td class="text-right">{{ s.bonus|eur }}</td><td></td><td class="text-right">{{ s.bonus|eur }}</td></tr>{% endif %}
+      {% if s.holiday_paid %}<tr class="border-b border-neutral-100"><td class="py-1">Holiday allowance (vakantiegeld)</td><td class="text-right">{{ s.holiday_paid|eur }}</td><td></td><td class="text-right">{{ s.holiday_paid|eur }}</td></tr>{% endif %}
+      {% if s.car_addition %}<tr class="border-b border-neutral-100"><td class="py-1">Company car addition (bijtelling)</td><td class="text-right">{{ s.car_addition|eur }}</td><td></td><td></td></tr>{% endif %}
+      {% if s.pension_employee %}<tr class="border-b border-neutral-100"><td class="py-1">Pension contribution</td><td class="text-right">− {{ s.pension_employee|eur }}</td><td class="text-right">{{ s.pension_employee|eur }}</td><td></td></tr>{% endif %}
+      {% if s.ruling_allowance %}<tr class="border-b border-neutral-100"><td class="py-1">30% ruling, tax-free part</td><td class="text-right">− {{ s.ruling_allowance|eur }}</td><td></td><td></td></tr>{% endif %}
+      <tr class="border-b border-neutral-300 font-medium"><td class="py-1">Wage for wage tax (loon voor de loonheffingen)</td><td class="text-right">{{ s.taxable_wage|eur }}</td><td></td><td></td></tr>
+      <tr class="border-b border-neutral-100"><td class="py-1">Wage tax (loonheffing){% if s.special_tax %}, of which special rate {{ s.special_tax|eur }}{% endif %}</td><td></td><td class="text-right">{{ s.wage_tax|eur }}</td><td></td></tr>
+      {% if s.car_contribution %}<tr class="border-b border-neutral-100"><td class="py-1">Own contribution company car</td><td></td><td class="text-right">{{ s.car_contribution|eur }}</td><td></td></tr>{% endif %}
+      {% if s.travel_allowance %}<tr class="border-b border-neutral-100"><td class="py-1">Travel allowance, {{ s.travel_km|floatformat:"-1" }} km (tax-free)</td><td></td><td></td><td class="text-right">{{ s.travel_allowance|eur }}</td></tr>{% endif %}
+      {% if s.home_allowance %}<tr class="border-b border-neutral-100"><td class="py-1">Working from home, {{ s.home_days }} days (tax-free)</td><td></td><td></td><td class="text-right">{{ s.home_allowance|eur }}</td></tr>{% endif %}
+      {% if s.other_allowance %}<tr class="border-b border-neutral-100"><td class="py-1">Expense reimbursements (tax-free)</td><td></td><td></td><td class="text-right">{{ s.other_allowance|eur }}</td></tr>{% endif %}
+      {% if s.wkr_perks %}<tr class="border-b border-neutral-100"><td class="py-1">Allowances under the WKR (tax-free)</td><td></td><td></td><td class="text-right">{{ s.wkr_perks|eur }}</td></tr>{% endif %}
+      <tr class="text-[14px] font-semibold text-neutral-900"><td class="py-2">Net pay{% if s.employee.iban %} to {{ s.employee.iban }}{% endif %}</td><td></td><td></td><td class="text-right">{{ s.net_pay|eur }}</td></tr>
+    </tbody>
+  </table>
+  <div class="mt-6 grid grid-cols-2 gap-6 text-[12px]">
+    <dl class="grid grid-cols-2 gap-x-3"><dt class="col-span-2 font-medium text-neutral-900">Employer pays on top</dt>
+      <dt class="text-neutral-500">WW premium (AWf)</dt><dd class="text-right tabular-nums">{{ s.awf|eur }}</dd>
+      <dt class="text-neutral-500">WIA premium (Aof)</dt><dd class="text-right tabular-nums">{{ s.aof|eur }}</dd>
+      <dt class="text-neutral-500">Whk premium</dt><dd class="text-right tabular-nums">{{ s.whk|eur }}</dd>
+      <dt class="text-neutral-500">Zvw levy</dt><dd class="text-right tabular-nums">{{ s.zvw|eur }}</dd>
+      {% if s.pension_employer %}<dt class="text-neutral-500">Employer pension</dt><dd class="text-right tabular-nums">{{ s.pension_employer|eur }}</dd>{% endif %}
+    </dl>
+    <dl class="grid grid-cols-2 gap-x-3"><dt class="col-span-2 font-medium text-neutral-900">Premium wages</dt>
+      <dt class="text-neutral-500">Employee insurances (SV)</dt><dd class="text-right tabular-nums">{{ s.sv_wage|eur }}</dd>
+      <dt class="text-neutral-500">Zvw</dt><dd class="text-right tabular-nums">{{ s.zvw_wage|eur }}</dd>
+      <dt class="text-neutral-500">Holiday allowance earned</dt><dd class="text-right tabular-nums">{{ s.holiday_accrual|eur }}</dd>
+    </dl>
+  </div>
+  {% if s.notes %}<p class="mt-4 text-neutral-600">{{ s.notes }}</p>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

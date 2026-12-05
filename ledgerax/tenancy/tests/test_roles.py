@@ -373,7 +373,7 @@ def test_every_screen_opens_in_a_read_only_session(client, books, platform_admin
             url = reverse(item.url_name) if item.url_name else f"/coming-soon/{item.slug}/"
             resp = client.get(url, follow=True)
             assert resp.status_code in {200, 403}, url
-            if item.url_name and not item.admin_only:
+            if item.url_name and not item.admin_only and not item.payroll_only:
                 assert resp.status_code == 200, url
             if resp.status_code == 200:
                 assert "Read-only session" in resp.content.decode(), url

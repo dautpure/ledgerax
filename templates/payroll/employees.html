@@ -1,0 +1,37 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Employees{% endblock %}
+{% block crumb %}Employees{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Employees</h1>
+    <p class="page-subtitle">Everyone on this company's payroll, including a director-shareholder (DGA). A DGA employed here who works for a group company is linked to it, and the management fee covers the cost.</p>
+  </div>
+  {% if can_write %}<a href="{% url 'payroll:employee_create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New employee</a>{% endif %}
+</div>
+<section class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Role</th><th>Employed</th><th class="num">Monthly salary</th><th class="num">Per year incl. holiday allowance</th><th></th></tr></thead>
+    <tbody>
+    {% for e in staff %}
+      <tr>
+        <td><a class="font-medium text-neutral-900 hover:text-brand-700" href="{% url 'payroll:employee' e.pk %}">{{ e.name }}</a><span class="block text-xs text-neutral-500">#{{ e.number }}{% if e.job_title %} · {{ e.job_title }}{% endif %}</span></td>
+        <td class="text-sm">{% if e.is_dga %}<span class="badge badge-sent">DGA</span>{% elif e.is_director %}<span class="badge badge-sent">Director</span>{% else %}Employee{% endif %}{% if e.works_at %}<span class="block text-xs text-neutral-500">Works for {{ e.works_at.name }}</span>{% endif %}</td>
+        <td class="text-sm tabular-nums text-neutral-600">{{ e.start_date|date:"d-m-Y" }}{% if e.end_date %} to {{ e.end_date|date:"d-m-Y" }}{% endif %}</td>
+        <td class="num">{{ e.monthly_salary|eur }}</td>
+        <td class="num font-medium">{{ e.yearly|eur }}</td>
+        <td class="text-right"><a href="{% url 'payroll:employment' e.pk %}" class="btn btn-ghost btn-sm">{% icon 'document' 'size-4' %} Agreement</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="py-8 text-center text-sm text-neutral-500">No employees yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% if seconded %}
+<section class="card mt-6 overflow-hidden">
+  <div class="card-header"><h2 class="card-title">Working here, employed by a group company</h2></div>
+  <ul class="divide-y divide-neutral-100 text-sm">{% for e in seconded %}<li class="px-5 py-2.5">{{ e.name }} <span class="text-neutral-500">· employed by {{ e.company.name }}; paid for through the <a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:agreements' %}">management fee</a></span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -58,6 +58,10 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
   `ledgerax/purchases`: bills and expenses; `ledgerax/bank`: CSV statement import, bank links (`BankMatch`) and
   the Match buttons (never automatic, never overwrite a link). VAT returns, locking and btw-eenheid live in
   `books/vat_return.py`. Module screens use `ledgerax.web.access.company_view`
+- `ledgerax/payroll`: employees, pay runs and payslips (`calc.py`, rates per year in `rates.py`), wage tax return
+  figures (prepared, never filed), jaaropgave, WKR, DGA customary salary (`dga.py`) and the group management fee
+  (`fees.py`: draft invoice in the provider, draft bill in the client; no VAT inside a VAT unity, code `SFE`).
+  Payroll screens are open only to owners, accountants and customer admins (`TenantContext.sees_payroll`)
 - `ledgerax/web`: app shell, dashboard, navigation, company details, Companies screen, Users & access
 - `infra/`: CDK (Python) stacks; `.github/workflows/`: CI, deploy, rollback
 

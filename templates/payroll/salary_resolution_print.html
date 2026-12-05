@@ -1,0 +1,19 @@
+{% extends "payroll/_print_base.html" %}
+{% load ui %}
+{% block title %}Resolution director's salary {{ year }} · {{ company.name }}{% endblock %}
+{% block back %}{% url 'payroll:salary_check' year e.pk %}{% endblock %}
+{% block hint %}A template: have your adviser check it fits your articles of association. Set the resolution date on the salary check.{% endblock %}
+{% block content %}
+<section>
+  <p class="text-xl font-semibold text-neutral-900">Written resolution of the shareholders</p>
+  <p class="text-neutral-500">Besluit van de algemene vergadering buiten vergadering (art. 2:238 BW): bezoldiging bestuurder</p>
+  <p class="mt-6">The undersigned, being all shareholders of <strong>{{ company.name }}</strong>{% if company.city %}, based in {{ company.city }}{% endif %}{% if company.kvk_number %}, KvK {{ company.kvk_number }}{% endif %} (the "Company"), resolve outside a meeting:</p>
+  <ol class="mt-4 list-decimal space-y-2 pl-6">
+    <li>to set the remuneration of the director, <strong>{{ e.name }}</strong>, from 1 January {{ year }} at a gross salary of <strong class="tabular-nums">{{ e.monthly_salary|eur }}</strong> per month, plus {{ e.holiday_pct|floatformat:"-2" }}% holiday allowance, being <span class="tabular-nums">{{ o.planned|eur }}</span> a year;</li>
+    <li>that this salary {% if o.ok %}meets{% else %}is set with regard to{% endif %} the customary salary rule for {{ year }} (minimum {{ o.required|eur }}: {{ o.basis|lower }}), as substantiated in the accompanying note;</li>
+    {% if e.works_at %}<li>that the director also performs the management of {{ e.works_at.name }}, for which the Company charges a management fee, and that this salary covers that work;</li>{% endif %}
+    <li>that each shareholder votes in favour of this resolution.</li>
+  </ol>
+  <div class="mt-12 grid grid-cols-2 gap-10">{% for s in shareholders %}<div><p class="border-t border-neutral-300 pt-1">{{ s.name }}{% if s.holding %}, represented by its director{% endif %}</p><p class="text-neutral-500">Date: {{ date|date:"j F Y" }}</p></div>{% empty %}<div><p class="border-t border-neutral-300 pt-1">Shareholder</p><p class="text-neutral-500">Date: {{ date|date:"j F Y" }}</p></div>{% endfor %}</div>
+</section>
+{% endblock %}

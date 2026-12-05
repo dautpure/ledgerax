@@ -1,0 +1,36 @@
+{% extends "payroll/_print_base.html" %}
+{% load ui %}
+{% block title %}{% if e.is_director %}Director agreement{% else %}Employment agreement{% endif %} {{ e.name }}{% endblock %}
+{% block back %}{% url 'payroll:employee' e.pk %}{% endblock %}
+{% block hint %}A template filled in from your data: have your adviser check it before signing.{% endblock %}
+{% block content %}
+<section>
+  <p class="text-xl font-semibold text-neutral-900">{% if e.is_director %}Director's employment agreement{% else %}Employment agreement{% endif %}</p>
+  <p class="text-neutral-500">{% if e.is_director %}Arbeidsovereenkomst statutair bestuurder{% else %}Arbeidsovereenkomst{% endif %}</p>
+  <p class="mt-6">The undersigned:</p>
+  <ol class="mt-2 list-decimal space-y-2 pl-6">
+    <li><strong>{{ company.name }}</strong>{% if company.city %}, based in {{ company.city }}{% endif %}{% if company.kvk_number %}, KvK {{ company.kvk_number }}{% endif %}{% if e.is_dga %}, represented by its general meeting{% endif %} (the "Employer"); and</li>
+    <li><strong>{{ e.name }}</strong>{% if e.address %}, living at {{ e.address }}, {{ e.postal_code }} {{ e.city }}{% endif %}{% if e.birth_date %}, born on {{ e.birth_date|date:"j F Y" }}{% endif %} (the "{% if e.is_director %}Director{% else %}Employee{% endif %}"),</li>
+  </ol>
+  <p class="mt-4">agree as follows:</p>
+  <ol class="mt-4 list-decimal space-y-3 pl-6">
+    <li><strong>Position.</strong> The {% if e.is_director %}Director is appointed as statutory director (bestuurder) of the Employer and{% else %}Employee{% endif %} works as {{ e.job_title|default:"employee" }}{% if e.is_director %}. The articles of association, the law and resolutions of the general meeting apply to the Director's duties and powers{% endif %}.</li>
+    {% if e.works_at %}<li><strong>Work for the group.</strong> The {% if e.is_director %}Director{% else %}Employee{% endif %} carries out the work largely for {{ e.works_at.name }}, a group company, under the management agreement between the Employer and {{ e.works_at.name }}{% if agreement %} dated {{ agreement.start_date|date:"j F Y" }}{% endif %}. The employment remains with the Employer, which pays the salary and charges a management fee for the work.</li>{% endif %}
+    <li><strong>Start and duration.</strong> The agreement starts on {{ e.start_date|date:"j F Y" }} and is entered into {% if e.contract_type == "permanent" %}for an indefinite period{% else %}for a fixed period{% if e.end_date %} until {{ e.end_date|date:"j F Y" }}{% endif %}{% endif %}.</li>
+    <li><strong>Working hours.</strong> {{ e.hours_per_week|floatformat:"-2" }} hours per week.</li>
+    <li><strong>Salary.</strong> A gross salary of {{ e.monthly_salary|eur }} per month, paid monthly by the end of the month. {% if e.is_dga %}The general meeting reviews the salary each year, taking into account the customary salary rule (art. 12a Wet op de loonbelasting 1964).{% endif %}</li>
+    <li><strong>Holiday allowance.</strong> {{ e.holiday_pct|floatformat:"-2" }}% of the salary, {% if e.holiday_monthly %}paid every month{% else %}paid once a year in May, or on leaving{% endif %}. Statutory holiday: {{ holidays|floatformat:"-1" }} hours a year (four times the weekly hours).</li>
+    {% if e.pension_employee_pct or e.pension_employer_pct %}<li><strong>Pension.</strong> The Employee takes part in the Employer's pension scheme. The Employer pays {{ e.pension_employer_pct|floatformat:"-2" }}% and the Employee {{ e.pension_employee_pct|floatformat:"-2" }}% of the salary above the franchise.</li>{% endif %}
+    {% if e.car_list_price %}<li><strong>Company car.</strong> The Employer provides a car with a list price of {{ e.car_list_price|eur }} that may also be used privately. The taxable addition is included in the payroll{% if e.car_contribution %}; the Employee pays {{ e.car_contribution|eur }} a month for private use{% endif %}.</li>{% endif %}
+    {% if e.travel_km or e.home_days %}<li><strong>Allowances.</strong> Travel costs are reimbursed at the tax-free rate per kilometre and working-from-home days at the tax-free daily rate.</li>{% endif %}
+    {% if e.ruling_30 %}<li><strong>30% ruling.</strong> The parties apply the 30% ruling{% if e.ruling_end %} until {{ e.ruling_end|date:"j F Y" }}{% endif %}; part of the salary is paid as a tax-free allowance for extraterritorial costs.</li>{% endif %}
+    <li><strong>Confidentiality.</strong> The {% if e.is_director %}Director{% else %}Employee{% endif %} keeps confidential everything learnt about the business of the Employer and its group, during and after the employment.</li>
+    <li><strong>Notice.</strong> Notice is given in writing at the end of a month, observing the statutory notice periods{% if e.is_director %}. Dismissal as director is decided by the general meeting{% endif %}.</li>
+    <li><strong>Applicable law.</strong> Dutch law applies.</li>
+  </ol>
+  <div class="mt-12 grid grid-cols-2 gap-10">
+    <div><p class="border-t border-neutral-300 pt-1">{{ company.name }}</p><p class="text-neutral-500">Place and date:</p></div>
+    <div><p class="border-t border-neutral-300 pt-1">{{ e.name }}</p><p class="text-neutral-500">Place and date:</p></div>
+  </div>
+</section>
+{% endblock %}

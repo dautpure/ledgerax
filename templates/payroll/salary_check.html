@@ -1,0 +1,50 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Customary salary {{ e.name }} {{ year }}{% endblock %}
+{% block crumb %}Customary salary {{ e.name }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <a href="{% url 'payroll:salary_checks' year %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">Customary salary {{ year }}</a>
+    <h1 class="page-title mt-1">{{ e.name }}: customary salary {{ year }}</h1>
+    <p class="page-subtitle">{% if e.works_at %}Employed by {{ e.company.name }} and working for {{ e.works_at.name }}: the rule looks at the work for both, so the salary paid here must cover it.{% else %}Employed by {{ e.company.name }}.{% endif %}</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="{% url 'payroll:salary_check_print' year e.pk %}" class="btn btn-secondary">{% icon 'document' 'size-4' %} Substantiation</a>
+    <a href="{% url 'payroll:salary_resolution' year e.pk %}" class="btn btn-secondary">{% icon 'document' 'size-4' %} Shareholders' resolution</a>
+  </div>
+</div>
+{% if not o.rates_known %}<p class="alert-warning mb-4">Ledgerax does not have the {{ year }} norm amount yet and uses the latest year it knows.</p>{% endif %}
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <section class="card h-fit lg:col-span-2">
+    <div class="card-body">
+      <p class="eyebrow">Minimum salary {{ year }}</p>
+      <p class="mt-1 text-2xl font-semibold tabular-nums text-neutral-900">{{ o.required|eur }}</p>
+      <p class="mt-1 text-xs text-neutral-500">{{ o.basis }}</p>
+      <dl class="mt-4 grid grid-cols-2 gap-y-1.5 text-sm">
+        <dt class="text-neutral-500">Norm amount</dt><dd class="text-right tabular-nums">{{ o.norm|eur }}</dd>
+        <dt class="text-neutral-500">Most comparable salary</dt><dd class="text-right tabular-nums">{% if o.comparable is not None %}{{ o.comparable|eur }}{% else %}—{% endif %}</dd>
+        <dt class="text-neutral-500">Highest other employee</dt><dd class="text-right tabular-nums">{{ o.highest_other|eur }}</dd>
+        {% if o.highest_other_name %}<dt class="col-span-2 -mt-1 text-xs text-neutral-400">{{ o.highest_other_name }}</dt>{% endif %}
+        <dt class="border-t border-neutral-100 pt-1.5 text-neutral-500">Contract salary incl. holiday allowance</dt><dd class="border-t border-neutral-100 pt-1.5 text-right font-medium tabular-nums">{{ o.planned|eur }}</dd>
+        <dt class="text-neutral-500">Paid so far (booked)</dt><dd class="text-right tabular-nums">{{ o.paid|eur }}</dd>
+      </dl>
+      <p class="mt-4">{% if o.ok %}<span class="badge badge-paid">The salary meets the rule</span>{% else %}<span class="badge badge-overdue">{{ o.shortfall|eur }} a year short</span>{% endif %}</p>
+      {% if not o.ok %}<p class="mt-2 text-xs text-neutral-600">Raise the monthly salary on the <a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:employee' e.pk %}">employee</a>, or record why a lower comparable salary applies.</p>{% endif %}
+    </div>
+  </section>
+  <form method="post" class="card lg:col-span-3">{% csrf_token %}
+    <div class="card-header"><h2 class="card-title">Your substantiation</h2></div>
+    <div class="card-body grid grid-cols-1 gap-4">
+      {% include "web/_form_errors.html" %}
+      {% include "web/_field.html" with field=form.comparable_salary %}
+      {% include "web/_field.html" with field=form.comparable_description %}
+      {% include "web/_field.html" with field=form.lower_justified %}
+      {% include "web/_field.html" with field=form.justification %}
+      {% include "web/_field.html" with field=form.resolution_date %}
+      {% include "web/_field.html" with field=form.notes %}
+    </div>
+    {% if can_write %}<div class="flex justify-end border-t border-neutral-100 px-5 py-3.5"><button class="btn btn-primary">Save</button></div>{% endif %}
+  </form>
+</div>
+{% endblock %}

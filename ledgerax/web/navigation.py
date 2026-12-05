@@ -22,6 +22,8 @@ class NavItem:
         url_name: Django URL name of the module's main screen; empty for
             modules that are not built yet.
         admin_only: Shown only to customer admins.
+        payroll_only: Shown only to users who may see salaries (owners,
+            accountants and customer admins).
     """
 
     label: str
@@ -30,6 +32,7 @@ class NavItem:
     phase: int = 0
     url_name: str = ""
     admin_only: bool = False
+    payroll_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -94,7 +97,17 @@ NAVIGATION: tuple[NavSection, ...] = (
         "Team",
         (
             NavItem("Timesheets", "timesheets", "clock", url_name="timesheets:list"),
-            NavItem("Payroll", "payroll", "wallet", 5),
+            NavItem(
+                "Employees", "employees", "users", url_name="payroll:employees", payroll_only=True
+            ),
+            NavItem("Payroll", "payroll", "wallet", url_name="payroll:index", payroll_only=True),
+            NavItem(
+                "Management fee",
+                "management-fee",
+                "network",
+                url_name="payroll:agreements",
+                payroll_only=True,
+            ),
         ),
     ),
     NavSection(

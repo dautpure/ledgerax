@@ -1,0 +1,31 @@
+{% extends "payroll/_print_base.html" %}
+{% load ui %}
+{% block title %}Wage tax return {{ month_name }} {{ run.year }} · {{ company.name }}{% endblock %}
+{% block back %}{% url 'payroll:run' run.year run.month %}{% endblock %}
+{% block hint %}Ledgerax does not file this return. Copy the figures into your payroll tax software or the Belastingdienst's portal by {{ due|date:"j F Y" }}.{% endblock %}
+{% block content %}
+<section>
+  <div class="flex justify-between gap-6">
+    <div>{% include "payroll/_company_block.html" %}<p class="text-neutral-500">Payroll tax number {{ profile.payroll_tax_number|default:"(not set)" }}</p></div>
+    <div class="text-right"><p class="text-xl font-semibold text-neutral-900">Wage tax return figures</p><p class="text-neutral-500">Aangifte loonheffingen, tijdvak {{ month_name }} {{ run.year }}</p><p class="text-neutral-500">File and pay by {{ due|date:"j F Y" }}</p></div>
+  </div>
+  {% if not run.is_booked %}<p class="mt-4 rounded bg-warning-bg px-3 py-2 text-warning-text">Draft: the month is not booked yet.</p>{% endif %}
+  <h2 class="mt-8 font-semibold text-neutral-900">Per employee (inkomstenverhouding)</h2>
+  <table class="mt-2 w-full text-[11.5px]">
+    <thead><tr class="border-b border-neutral-300 text-left text-neutral-500"><th class="py-1">Employee</th><th class="py-1">BSN</th><th class="py-1 text-right">Wage for wage tax</th><th class="py-1 text-right">Wage tax withheld</th><th class="py-1 text-center">Tax credit</th><th class="py-1 text-right">Premium wage SV</th><th class="py-1 text-right">Zvw wage</th><th class="py-1 text-center">Insured WW/WIA</th></tr></thead>
+    <tbody class="tabular-nums">{% for s in slips %}<tr class="border-b border-neutral-100"><td class="py-1">{{ s.employee.name }}</td><td>{{ s.employee.bsn|default:"—" }}</td><td class="text-right">{{ s.taxable_wage|eur }}</td><td class="text-right">{{ s.wage_tax|eur }}</td><td class="text-center">{% if s.tax_credit %}Yes{% else %}No{% endif %}</td><td class="text-right">{{ s.sv_wage|eur }}</td><td class="text-right">{{ s.zvw_wage|eur }}</td><td class="text-center">{% if s.insured %}Yes{% else %}No{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  <h2 class="mt-8 font-semibold text-neutral-900">Totals (collectieve aangifte)</h2>
+  <table class="mt-2 w-full max-w-md text-[12.5px]"><tbody class="tabular-nums">
+    <tr class="border-b border-neutral-100"><td class="py-1">Total wage for wage tax</td><td class="text-right">{{ t.taxable_wage|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Wage tax / national insurance withheld</td><td class="text-right">{{ t.wage_tax|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Premium wage employee insurances</td><td class="text-right">{{ t.sv_wage|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">WW premium (AWf)</td><td class="text-right">{{ t.awf|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">WIA premium (Aof)</td><td class="text-right">{{ t.aof|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Whk premium</td><td class="text-right">{{ t.whk|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Wage for the Zvw</td><td class="text-right">{{ t.zvw_wage|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Zvw employer levy</td><td class="text-right">{{ t.zvw|eur }}</td></tr>
+    <tr class="text-[14px] font-semibold text-neutral-900"><td class="py-2">To pay</td><td class="text-right">{{ t.to_pay|eur }}</td></tr>
+  </tbody></table>
+</section>
+{% endblock %}

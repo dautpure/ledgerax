@@ -1,0 +1,60 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Payslip {{ slip.employee.name }}{% endblock %}
+{% block crumb %}Payslip {{ slip.employee.name }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <a href="{% url 'payroll:run' run.year run.month %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">{{ run }}</a>
+    <h1 class="page-title mt-1">Payslip {{ slip.employee.name }}</h1>
+    <p class="page-subtitle">Add this month's one-off items. To use a figure from elsewhere (for example your accountant's payroll), type it over the calculated one; leave a box empty to let Ledgerax calculate it.</p>
+  </div>
+  <a href="{% url 'payroll:payslips' run.year run.month %}?slip={{ slip.pk }}" class="btn btn-secondary">{% icon 'document' 'size-4' %} Print payslip</a>
+</div>
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+<form method="post" class="space-y-6 lg:col-span-3">{% csrf_token %}
+  {% include "web/_form_errors.html" %}
+  <section class="card"><div class="card-header"><h2 class="card-title">This month</h2></div>
+    <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {% include "web/_field.html" with field=form.bonus %}
+      {% include "web/_field.html" with field=form.other_allowance %}
+      {% include "web/_field.html" with field=form.travel_km %}
+      {% include "web/_field.html" with field=form.home_days %}
+      {% include "web/_field.html" with field=form.wkr_perks %}
+      {% include "web/_field.html" with field=form.notes %}
+    </div>
+  </section>
+  <section class="card"><div class="card-header"><h2 class="card-title">Type over a figure</h2><span class="text-xs text-neutral-500">Grey = calculated</span></div>
+    <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {% for f in form.override_fields %}{% include "web/_field.html" with field=f %}{% endfor %}
+    </div>
+  </section>
+  {% if can_write and not run.is_booked %}<div class="flex justify-end gap-2"><a href="{% url 'payroll:run' run.year run.month %}" class="btn btn-secondary">Cancel</a><button class="btn btn-primary">Save and recalculate</button></div>{% endif %}
+</form>
+<section class="card h-fit lg:col-span-2">
+  <div class="card-header"><h2 class="card-title">Calculation</h2></div>
+  <dl class="card-body grid grid-cols-2 gap-y-1.5 text-sm">
+    <dt class="text-neutral-500">Salary{% if slip.days_worked < slip.days_in_month %} ({{ slip.days_worked }}/{{ slip.days_in_month }} days){% endif %}</dt><dd class="text-right tabular-nums">{{ slip.salary|eur }}</dd>
+    {% if slip.bonus %}<dt class="text-neutral-500">Bonus</dt><dd class="text-right tabular-nums">{{ slip.bonus|eur }}</dd>{% endif %}
+    {% if slip.holiday_paid %}<dt class="text-neutral-500">Holiday allowance</dt><dd class="text-right tabular-nums">{{ slip.holiday_paid|eur }}</dd>{% endif %}
+    {% if slip.car_addition %}<dt class="text-neutral-500">Company car addition</dt><dd class="text-right tabular-nums">{{ slip.car_addition|eur }}</dd>{% endif %}
+    {% if slip.pension_employee %}<dt class="text-neutral-500">Employee pension</dt><dd class="text-right tabular-nums">− {{ slip.pension_employee|eur }}</dd>{% endif %}
+    {% if slip.ruling_allowance %}<dt class="text-neutral-500">30% ruling, tax-free</dt><dd class="text-right tabular-nums">− {{ slip.ruling_allowance|eur }}</dd>{% endif %}
+    <dt class="border-t border-neutral-100 pt-1.5 font-medium">Taxable wage</dt><dd class="border-t border-neutral-100 pt-1.5 text-right font-medium tabular-nums">{{ slip.taxable_wage|eur }}</dd>
+    <dt class="text-neutral-500">Wage tax{% if slip.special_tax %} (of which one-off {{ slip.special_tax|eur }}){% endif %}</dt><dd class="text-right tabular-nums">− {{ slip.wage_tax|eur }}</dd>
+    {% if slip.tax_credit %}<dt class="text-xs text-neutral-400">Tax credits included</dt><dd class="text-right text-xs tabular-nums text-neutral-500">{{ slip.general_credit|add:slip.labour_credit|eur }}</dd>{% endif %}
+    {% if slip.tax_free_total %}<dt class="text-neutral-500">Tax-free allowances</dt><dd class="text-right tabular-nums">{{ slip.tax_free_total|eur }}</dd>{% endif %}
+    {% if slip.car_contribution %}<dt class="text-neutral-500">Own car contribution</dt><dd class="text-right tabular-nums">− {{ slip.car_contribution|eur }}</dd>{% endif %}
+    <dt class="border-t border-neutral-100 pt-1.5 font-semibold">Net pay</dt><dd class="border-t border-neutral-100 pt-1.5 text-right font-semibold tabular-nums">{{ slip.net_pay|eur }}</dd>
+    <dt class="mt-3 text-neutral-500">WW premium</dt><dd class="mt-3 text-right tabular-nums">{{ slip.awf|eur }}</dd>
+    <dt class="text-neutral-500">WIA premium</dt><dd class="text-right tabular-nums">{{ slip.aof|eur }}</dd>
+    <dt class="text-neutral-500">Whk premium</dt><dd class="text-right tabular-nums">{{ slip.whk|eur }}</dd>
+    <dt class="text-neutral-500">Zvw levy</dt><dd class="text-right tabular-nums">{{ slip.zvw|eur }}</dd>
+    <dt class="text-neutral-500">Holiday allowance earned</dt><dd class="text-right tabular-nums">{{ slip.holiday_accrual|eur }}</dd>
+    {% if slip.pension_employer %}<dt class="text-neutral-500">Employer pension</dt><dd class="text-right tabular-nums">{{ slip.pension_employer|eur }}</dd>{% endif %}
+    <dt class="border-t border-neutral-100 pt-1.5 font-medium">Cost to the employer</dt><dd class="border-t border-neutral-100 pt-1.5 text-right font-medium tabular-nums">{{ slip.employer_cost|eur }}</dd>
+  </dl>
+  {% if not slip.insured %}<p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">{% if slip.employee.is_dga %}A DGA with a substantial interest is not insured for WW and WIA, so no premiums for those.{% else %}Past state pension age: no WW and WIA premiums, lower first tax bracket.{% endif %}</p>{% endif %}
+</section>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "payroll/_print_base.html" %}
+{% load ui %}
+{% block title %}Customary salary {{ year }} {{ e.name }}{% endblock %}
+{% block back %}{% url 'payroll:salary_check' year e.pk %}{% endblock %}
+{% block content %}
+<section>
+  <p class="text-xl font-semibold text-neutral-900">Substantiation of the director-shareholder's salary {{ year }}</p>
+  <p class="text-neutral-500">Onderbouwing gebruikelijk loon (art. 12a Wet op de loonbelasting 1964)</p>
+  <dl class="mt-6 grid grid-cols-[12rem_1fr] gap-y-1">
+    <dt class="text-neutral-500">Employer</dt><dd>{{ company.name }}{% if company.kvk_number %} (KvK {{ company.kvk_number }}){% endif %}</dd>
+    <dt class="text-neutral-500">Director-shareholder</dt><dd>{{ e.name }}{% if e.job_title %}, {{ e.job_title }}{% endif %}</dd>
+    <dt class="text-neutral-500">Hours per week</dt><dd>{{ e.hours_per_week|floatformat:"-2" }}</dd>
+    {% if e.works_at %}<dt class="text-neutral-500">Works for</dt><dd>{{ e.works_at.name }}{% if agreement %}, under the management agreement of {{ agreement.start_date|date:"j F Y" }}{% endif %}</dd>{% endif %}
+  </dl>
+  <h2 class="mt-8 font-semibold text-neutral-900">1. The rule</h2>
+  <p class="mt-1">The salary must be at least the highest of: the salary in the most comparable employment, the highest salary of the other employees of the company and of connected companies, and the norm amount of {{ o.norm|eur }} for {{ year }}. If the most comparable salary is shown to be lower than the norm amount, the higher of that salary and the highest other employee's salary applies.{% if e.works_at %} Work done for {{ e.works_at.name }}, in which the director-shareholder holds an indirect substantial interest, is taken into account; the salary paid by {{ company.name }} covers that work.{% endif %}</p>
+  <h2 class="mt-6 font-semibold text-neutral-900">2. The figures</h2>
+  <table class="mt-2 w-full max-w-xl"><tbody class="tabular-nums">
+    <tr class="border-b border-neutral-100"><td class="py-1">Norm amount {{ year }}</td><td class="text-right">{{ o.norm|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Most comparable salary</td><td class="text-right">{% if o.comparable is not None %}{{ o.comparable|eur }}{% else %}not determined{% endif %}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Highest salary of another employee in the group{% if o.highest_other_name %} ({{ o.highest_other_name }}){% endif %}</td><td class="text-right">{{ o.highest_other|eur }}</td></tr>
+    <tr class="border-b border-neutral-300 font-semibold"><td class="py-1">Minimum salary: {{ o.basis|lower }}</td><td class="text-right">{{ o.required|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Agreed salary ({{ e.monthly_salary|eur }} a month, plus {{ e.holiday_pct|floatformat:"-2" }}% holiday allowance)</td><td class="text-right">{{ o.planned|eur }}</td></tr>
+  </tbody></table>
+  {% if o.check.comparable_description %}<h2 class="mt-6 font-semibold text-neutral-900">3. Comparable employment</h2><p class="mt-1 whitespace-pre-line">{{ o.check.comparable_description }}</p>{% endif %}
+  {% if o.check.lower_justified and o.check.justification %}<h2 class="mt-6 font-semibold text-neutral-900">4. Why a lower amount applies</h2><p class="mt-1 whitespace-pre-line">{{ o.check.justification }}</p>{% endif %}
+  <h2 class="mt-6 font-semibold text-neutral-900">Conclusion</h2>
+  <p class="mt-1">{% if o.ok %}The agreed salary of {{ o.planned|eur }} meets the customary salary rule for {{ year }}.{% else %}The agreed salary is {{ o.shortfall|eur }} below the minimum of {{ o.required|eur }}; the salary will be adjusted, or the lower amount is substantiated above.{% endif %}{% if o.check.resolution_date %} The general meeting set the salary on {{ o.check.resolution_date|date:"j F Y" }}.{% endif %}</p>
+  {% if o.check.notes %}<p class="mt-4 whitespace-pre-line text-neutral-600">{{ o.check.notes }}</p>{% endif %}
+  <div class="mt-12 grid grid-cols-2 gap-10"><div><p class="border-t border-neutral-300 pt-1">{{ e.name }}, on behalf of {{ company.name }}</p><p class="text-neutral-500">Date:</p></div></div>
+</section>
+{% endblock %}

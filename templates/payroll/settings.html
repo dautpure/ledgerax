@@ -1,0 +1,22 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Payroll settings{% endblock %}
+{% block crumb %}Payroll settings{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="page-title">Payroll settings</h1>
+  <p class="page-subtitle">{{ tenant.company.name }} as an employer. Premium rates come from the official yearly figures; the Whk premium is your own, from the Belastingdienst's yearly notice.</p>
+</div>
+<form method="post" class="card max-w-2xl">{% csrf_token %}
+  <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="sm:col-span-2">{% include "web/_form_errors.html" %}</div>
+    {% include "web/_field.html" with field=form.payroll_tax_number %}
+    {% include "web/_field.html" with field=form.whk_rate %}
+    {% include "web/_field.html" with field=form.pay_day %}
+    {% include "web/_field.html" with field=form.holiday_pay_month %}
+    {% include "web/_field.html" with field=form.large_employer wrap="sm:col-span-2" %}
+  </div>
+  <div class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">{{ rates.year }} figures used: WW premium {{ rates.awf_low }}% (permanent) or {{ rates.awf_high }}%, WIA premium {{ rates.aof_small }}% (small) or {{ rates.aof_large }}% (large), average Whk {{ rates.whk_default }}%, Zvw levy {{ rates.zvw_employer }}%, up to {{ rates.max_premium_wage|eur }} a year.</div>
+  <div class="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3.5"><a href="{% url 'payroll:index' %}" class="btn btn-secondary">Cancel</a><button class="btn btn-primary">Save</button></div>
+</form>
+{% endblock %}

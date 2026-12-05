@@ -1,0 +1,82 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Payroll {{ month_name }} {{ run.year }}{% endblock %}
+{% block crumb %}Payroll {{ month_name }} {{ run.year }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="flex items-center gap-2"><span class="badge {% if run.is_booked %}badge-paid{% else %}badge-draft{% endif %}">{{ run.get_status_display }}</span><a href="{% url 'payroll:index' %}?year={{ run.year }}" class="text-[13px] text-neutral-500 hover:text-neutral-800">Payroll {{ run.year }}</a></p>
+    <h1 class="page-title mt-2">Payroll {{ month_name }} {{ run.year }}</h1>
+    <p class="page-subtitle">{{ tenant.company.name }} · paid on {{ run.pay_date|date:"j F Y" }} · wage tax return due {{ due|date:"j F Y" }}</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="{% url 'payroll:payslips' run.year run.month %}" class="btn btn-secondary">{% icon 'document' 'size-4' %} Payslips</a>
+    <a href="{% url 'payroll:wage_return' run.year run.month %}" class="btn btn-secondary">{% icon 'receipt' 'size-4' %} Wage tax return figures</a>
+    {% if not run.is_booked and can_write %}<form method="post" action="{% url 'payroll:run_prepare' run.year run.month %}">{% csrf_token %}<button class="btn btn-secondary">Recalculate</button></form>{% endif %}
+  </div>
+</div>
+{% if not rates_known %}<p class="alert-warning mb-4">Ledgerax does not have the official {{ run.year }} figures yet and uses the latest year it knows.</p>{% endif %}
+
+<section class="card overflow-hidden">
+  <div class="card-header"><h2 class="card-title">Payslips</h2><span class="text-xs text-neutral-500">Click a payslip to add a bonus or allowances, or to type over a figure</span></div>
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Employee</th><th class="num">Gross</th><th class="num">Taxable wage</th><th class="num">Wage tax</th><th class="num">Tax-free</th><th class="num">Net pay</th><th class="num">Employer premiums</th><th class="num">Cost</th></tr></thead>
+    <tbody>
+    {% for s in slips %}
+      <tr class="cursor-pointer hover:bg-neutral-50" onclick="window.location='{% url 'payroll:payslip' s.pk %}'">
+        <td><a class="font-medium text-neutral-900 hover:text-brand-700" href="{% url 'payroll:payslip' s.pk %}">{{ s.employee.name }}</a>
+          <span class="block text-xs text-neutral-500">{% if s.employee.is_dga %}DGA, not insured for WW/WIA{% elif s.aow_age %}State pension age{% else %}Insured{% endif %}{% if s.days_worked < s.days_in_month %} · {{ s.days_worked }} of {{ s.days_in_month }} days{% endif %}{% if s.overrides %} · <span class="text-warning-text">figures typed in</span>{% endif %}</span></td>
+        <td class="num">{{ s.gross_total|eur }}</td>
+        <td class="num">{{ s.taxable_wage|eur }}</td>
+        <td class="num">{{ s.wage_tax|eur }}</td>
+        <td class="num">{{ s.tax_free_total|eur }}</td>
+        <td class="num font-medium">{{ s.net_pay|eur }}</td>
+        <td class="num">{{ s.employer_premiums|eur }}</td>
+        <td class="num">{{ s.employer_cost|eur }}</td>
+      </tr>
+    {% empty %}<tr><td colspan="8" class="py-8 text-center text-sm text-neutral-500">Nobody is employed this month.</td></tr>{% endfor %}
+    </tbody>
+    {% if slips %}<tfoot><tr class="font-semibold"><td>Total</td><td class="num">{{ t.gross|eur }}</td><td class="num">{{ t.taxable_wage|eur }}</td><td class="num">{{ t.wage_tax|eur }}</td><td class="num">{{ t.tax_free|eur }}</td><td class="num">{{ t.net_pay|eur }}</td><td class="num">{{ t.premiums|eur }}</td><td class="num">{{ t.employer_cost|eur }}</td></tr></tfoot>{% endif %}
+  </table>
+  </div>
+</section>
+
+<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">To pay</h2></div>
+    <dl class="card-body grid grid-cols-2 gap-y-1.5 text-sm">
+      <dt class="text-neutral-500">Net salaries</dt><dd class="text-right tabular-nums">{{ t.net_pay|eur }}</dd>
+      <dt class="text-neutral-500">Wage tax return</dt><dd class="text-right tabular-nums">{{ t.to_pay|eur }}</dd>
+      <dt class="text-xs text-neutral-400">of which wage tax</dt><dd class="text-right text-xs tabular-nums text-neutral-500">{{ t.wage_tax|eur }}</dd>
+      <dt class="text-xs text-neutral-400">of which premiums and Zvw</dt><dd class="text-right text-xs tabular-nums text-neutral-500">{{ t.premiums|eur }}</dd>
+      {% if t.pension_employee or t.pension_employer %}<dt class="text-neutral-500">Pension fund</dt><dd class="text-right tabular-nums">{{ t.pension_employee|add:t.pension_employer|eur }}</dd>{% endif %}
+    </dl>
+  </section>
+  {% if can_write %}
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">Pay date</h2></div>
+    <form method="post" class="card-body space-y-3">{% csrf_token %}
+      {% include "web/_field.html" with field=form.pay_date %}
+      {% include "web/_field.html" with field=form.notes %}
+      {% if not run.is_booked %}<button class="btn btn-secondary btn-sm">Save</button>{% endif %}
+    </form>
+  </section>
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">Next step</h2></div>
+    <div class="card-body space-y-3 text-sm text-neutral-700">
+      {% if run.is_booked %}
+        <p>Booked in <a class="font-mono text-brand-600 hover:text-brand-700" href="{% url 'books:entry' run.entry_id %}">{{ run.entry.number }}</a>. Pay the net salaries, copy the wage tax return figures into your payroll tax software by {{ due|date:"j F" }}, and link both payments on the bank screen (accounts 1830 and 1820).</p>
+        <form method="post" action="{% url 'payroll:run_undo' run.year run.month %}" onsubmit="return confirm('Undo the booking of this month?')">{% csrf_token %}<button class="btn btn-secondary w-full">Undo booking</button></form>
+      {% elif problems %}
+        <ul class="list-disc space-y-1 pl-5 text-neutral-600">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>
+      {% else %}
+        <p>Check the payslips, then book the month. It posts salaries, holiday allowance, premiums and pension, dated {{ run.pay_date|date:"j M Y" }}. You can undo it.</p>
+        <form method="post" action="{% url 'payroll:run_book' run.year run.month %}">{% csrf_token %}<button class="btn btn-primary w-full">Book payroll</button></form>
+      {% endif %}
+      {% if not run.is_booked %}<form method="post" action="{% url 'payroll:run_delete' run.year run.month %}" onsubmit="return confirm('Delete this draft month?')">{% csrf_token %}<button class="btn btn-ghost btn-sm text-danger-text">Delete draft</button></form>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

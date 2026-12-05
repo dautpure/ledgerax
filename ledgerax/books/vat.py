@@ -25,6 +25,7 @@ class VatCode(models.TextChoices):
     SALES_EU = "SEU", "Intra-EU supply, reverse charge (ICP)"
     SALES_EXPORT = "SEX", "Export outside the EU"
     SALES_EXEMPT = "SVR", "Exempt (vrijgesteld)"
+    SALES_UNITY = "SFE", "Within a VAT unity, no VAT (fiscale eenheid btw)"
     # Purchases
     PURCHASE_HIGH = "P21", "21% input VAT"
     PURCHASE_LOW = "P9", "9% input VAT"
@@ -61,6 +62,7 @@ class VatRule:
 
 
 _RC_NOTE = "VAT reverse-charged (btw verlegd)."
+_UNITY_NOTE = "No VAT: supply within a VAT unity (fiscale eenheid btw)."
 _EU_NOTE = "VAT reverse-charged, intra-Community supply (art. 196 VAT Directive)."
 
 RULES: dict[str, VatRule] = {
@@ -74,6 +76,7 @@ RULES: dict[str, VatRule] = {
         VatRule(VatCode.SALES_EU, Decimal(0), "sales", True, "3b", _EU_NOTE),
         VatRule(VatCode.SALES_EXPORT, Decimal(0), "sales", box="3a"),
         VatRule(VatCode.SALES_EXEMPT, Decimal(0), "sales", invoice_note="VAT exempt."),
+        VatRule(VatCode.SALES_UNITY, Decimal(0), "sales", invoice_note=_UNITY_NOTE),
         VatRule(VatCode.PURCHASE_HIGH, Decimal(21), "purchase", box="5b"),
         VatRule(VatCode.PURCHASE_LOW, Decimal(9), "purchase", box="5b"),
         VatRule(VatCode.PURCHASE_NONE, Decimal(0), "purchase"),

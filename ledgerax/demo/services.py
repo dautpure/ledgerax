@@ -32,6 +32,8 @@ from ledgerax.demo.factories import (
     UserFactory,
     fake,
 )
+from ledgerax.demo.payroll_demo import seed_company_payroll
+from ledgerax.payroll.models import Employee
 from ledgerax.plans.models import Plan
 from ledgerax.purchases.models import Bill, Expense
 from ledgerax.sales.models import Invoice
@@ -61,6 +63,7 @@ class DemoSummary:
         expenses: Expenses.
         items: Products and services.
         bank_lines: Imported bank statement lines.
+        employees: Employees on the payroll.
     """
 
     accounts: int = 0
@@ -74,6 +77,7 @@ class DemoSummary:
     expenses: int = 0
     items: int = 0
     bank_lines: int = 0
+    employees: int = 0
 
     def __str__(self) -> str:
         """Return a one-line summary for messages and logs."""
@@ -82,7 +86,7 @@ class DemoSummary:
             f"{self.users} users, {self.memberships} memberships, "
             f"{self.invoices} invoices, {self.bills} bills, {self.expenses} expenses, "
             f"{self.time_entries} time entries, {self.items} items, "
-            f"{self.bank_lines} bank lines"
+            f"{self.bank_lines} bank lines, {self.employees} employees"
         )
 
     def __add__(self, other: DemoSummary) -> DemoSummary:
@@ -142,7 +146,9 @@ def _seed_account() -> DemoSummary:
     finalised VAT quarters (see :mod:`ledgerax.demo.bank_demo`). The holding
     and the first operating BV form a VAT unity (btw-eenheid). Shareholders,
     compliance calendars, Vpb estimates and a draft dividend come from
-    :mod:`ledgerax.demo.compliance_demo`.
+    :mod:`ledgerax.demo.compliance_demo`; the payroll, with the owner as DGA
+    employed by the holding and a management fee paid by the first werk-BV,
+    from :mod:`ledgerax.demo.payroll_demo`.
 
     The users are an owner of every company, who is also the customer admin,
     an accountant, a member of one operating BV and a read-only viewer of the
@@ -225,18 +231,21 @@ def _seed_account() -> DemoSummary:
     for company in operating:
         bank_lines += seed_company_bank(company, owner)  # type: ignore[arg-type]
     seed_company_compliance(holding, companies, operating, owner)  # type: ignore[arg-type]
+    employees = seed_company_payroll(holding, werk_bvs[0], owner)  # type: ignore[arg-type]
+    account_id: int = holding.account_id  # type: ignore[attr-defined]
     return DemoSummary(
         accounts=1,
         companies=len(companies),
         users=5,
         memberships=memberships,
-        contacts=books.contacts,
+        contacts=Contact.objects.filter(account_id=account_id).count(),
         time_entries=books.time_entries,
-        invoices=books.invoices,
-        bills=books.bills,
+        invoices=Invoice.objects.filter(account_id=account_id).count(),
+        bills=Bill.objects.filter(account_id=account_id).count(),
         expenses=books.expenses,
         items=books.items,
         bank_lines=bank_lines,
+        employees=employees,
     )
 
 
@@ -288,6 +297,7 @@ def demo_counts() -> DemoSummary:
             expenses=Expense.objects.filter(account__in=demo_accounts).count(),
             items=Item.objects.filter(account__in=demo_accounts).count(),
             bank_lines=BankTransaction.objects.filter(account__in=demo_accounts).count(),
+            employees=Employee.objects.filter(account__in=demo_accounts).count(),
         )
 
 

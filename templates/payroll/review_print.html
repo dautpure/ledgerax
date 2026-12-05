@@ -1,0 +1,35 @@
+{% extends "payroll/_print_base.html" %}
+{% load ui %}
+{% block title %}Arm's-length review {{ year }} · {{ a.company.name }}{% endblock %}
+{% block back %}{% url 'payroll:review' a.pk year %}{% endblock %}
+{% block content %}
+<section>
+  <p class="text-xl font-semibold text-neutral-900">Arm's-length review of the management fee {{ year }}</p>
+  <p class="text-neutral-500">Toets zakelijkheid managementvergoeding (art. 8b Wet Vpb)</p>
+  <dl class="mt-6 grid grid-cols-[12rem_1fr] gap-y-1">
+    <dt class="text-neutral-500">Manager</dt><dd>{{ a.company.name }}</dd>
+    <dt class="text-neutral-500">Company</dt><dd>{{ a.client.name }}</dd>
+    <dt class="text-neutral-500">Agreement</dt><dd>from {{ a.start_date|date:"j F Y" }}, {{ a.get_fee_basis_display|lower }}</dd>
+    {% if a.director %}<dt class="text-neutral-500">Director</dt><dd>{{ a.director.name }}, {{ a.hours_per_week|floatformat:"-2" }} hours a week</dd>{% endif %}
+  </dl>
+  <h2 class="mt-8 font-semibold text-neutral-900">1. Figures</h2>
+  <table class="mt-2 w-full max-w-xl"><tbody class="tabular-nums">
+    <tr class="border-b border-neutral-100"><td class="py-1">Fee {{ year }}{% if o.fee_projected %} (projected){% endif %}</td><td class="text-right">{{ o.fee|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Cost of the director to the manager{% if not o.cost.actual %} (projected){% endif %}</td><td class="text-right">{{ o.cost.total|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Margin</td><td class="text-right">{{ o.margin|eur }} ({{ o.margin_pct }}%)</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Hours per year</td><td class="text-right">{{ o.hours|floatformat:0 }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Fee per hour</td><td class="text-right">{{ o.hourly|eur }}</td></tr>
+    {% if o.review.market_hourly_rate %}<tr class="border-b border-neutral-100"><td class="py-1">Market rate per hour</td><td class="text-right">{{ o.review.market_hourly_rate|eur }}</td></tr>{% endif %}
+  </tbody></table>
+  {% if o.review.market_source %}<h2 class="mt-6 font-semibold text-neutral-900">2. Market comparison</h2><p class="mt-1 whitespace-pre-line">{{ o.review.market_source }}</p>{% endif %}
+  {% if o.review.functions %}<h2 class="mt-6 font-semibold text-neutral-900">3. Functions, assets and risks</h2><p class="mt-1 whitespace-pre-line">{{ o.review.functions }}</p>{% endif %}
+  <h2 class="mt-6 font-semibold text-neutral-900">Findings</h2>
+  <ul class="mt-1 list-disc space-y-1 pl-6">{% for f in o.findings %}<li>{{ f }}</li>{% endfor %}</ul>
+  <h2 class="mt-6 font-semibold text-neutral-900">Conclusion</h2>
+  <p class="mt-1 whitespace-pre-line">{{ o.review.conclusion|default:"(not written yet)" }}</p>
+  <div class="mt-12 grid grid-cols-2 gap-10">
+    <div><p class="border-t border-neutral-300 pt-1">{{ a.company.name }}</p><p class="text-neutral-500">Date: {{ o.review.reviewed_on|date:"j F Y"|default:"" }}</p></div>
+    <div><p class="border-t border-neutral-300 pt-1">{{ a.client.name }}</p><p class="text-neutral-500">Date: {{ o.review.reviewed_on|date:"j F Y"|default:"" }}</p></div>
+  </div>
+</section>
+{% endblock %}

@@ -67,10 +67,31 @@ DEFAULT_CHART: tuple[AccountTemplate, ...] = (
     AccountTemplate(
         "1810", "Dividend tax payable (dividendbelasting)", T.LIABILITY, "dividend_tax"
     ),
+    AccountTemplate(
+        "1820", "Wage tax and premiums payable (loonheffingen)", T.LIABILITY, "wage_tax"
+    ),
+    AccountTemplate("1830", "Net wages payable (netto lonen)", T.LIABILITY, "net_wages"),
+    AccountTemplate(
+        "1840", "Holiday allowance reserved (vakantiegeld)", T.LIABILITY, "holiday_reserve"
+    ),
+    AccountTemplate("1850", "Pension premiums payable", T.LIABILITY, "pension_payable"),
     AccountTemplate("1900", "Accrued liabilities", T.LIABILITY),
-    AccountTemplate("4000", "Salaries and wages", T.EXPENSE),
+    AccountTemplate("4000", "Salaries and wages", T.EXPENSE, "salaries"),
+    AccountTemplate("4010", "Employer premiums (sociale lasten)", T.EXPENSE, "social_charges"),
+    AccountTemplate("4020", "Holiday allowance (vakantiegeld)", T.EXPENSE, "holiday_pay"),
+    AccountTemplate("4030", "Pension costs (pensioenlasten)", T.EXPENSE, "pension_costs"),
+    AccountTemplate(
+        "4040", "Tax-free allowances and staff perks (WKR)", T.EXPENSE, "staff_allowances"
+    ),
+    AccountTemplate(
+        "4050",
+        "Management fees paid (managementvergoeding)",
+        T.EXPENSE,
+        "management_fee_expense",
+        VatCode.PURCHASE_HIGH,
+    ),
     AccountTemplate("4100", "Rent and housing", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
-    AccountTemplate("4200", "Car and travel costs", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
+    AccountTemplate("4200", "Car and travel costs", T.EXPENSE, "car_costs", VatCode.PURCHASE_HIGH),
     AccountTemplate("4300", "Office costs", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
     AccountTemplate("4310", "Software and subscriptions", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
     AccountTemplate("4320", "Telephone and internet", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
@@ -89,7 +110,11 @@ DEFAULT_CHART: tuple[AccountTemplate, ...] = (
     AccountTemplate("8100", "Revenue, EU customers", T.REVENUE, vat=VatCode.SALES_EU),
     AccountTemplate("8200", "Revenue, outside the EU", T.REVENUE, vat=VatCode.SALES_EXPORT),
     AccountTemplate(
-        "8900", "Management fees (managementvergoeding)", T.REVENUE, vat=VatCode.SALES_HIGH
+        "8900",
+        "Management fees (managementvergoeding)",
+        T.REVENUE,
+        "management_fee",
+        VatCode.SALES_HIGH,
     ),
     AccountTemplate("8990", "Rounding differences (afrondingsverschillen)", T.REVENUE, "rounding"),
     AccountTemplate("9000", "Interest income and expense", T.REVENUE),
@@ -111,6 +136,7 @@ REVENUE_BY_VAT = {
     VatCode.SALES_ZERO: "8020",
     VatCode.SALES_REVERSE_NL: "8020",
     VatCode.SALES_EXEMPT: "8020",
+    VatCode.SALES_UNITY: "8020",
     VatCode.SALES_EU: "8100",
     VatCode.SALES_EXPORT: "8200",
 }

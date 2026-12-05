@@ -26,6 +26,7 @@ DEFAULT_NAMES: dict[str, str] = {
     "SEU": "EU business, reverse charge (ICP)",
     "SEX": "Export outside the EU",
     "SVR": "Exempt (vrijgesteld)",
+    "SFE": "Within VAT unity (no VAT)",
     "P21": "21% input VAT",
     "P9": "9% input VAT",
     "P0": "No VAT",
