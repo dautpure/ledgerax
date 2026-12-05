@@ -39,6 +39,7 @@ class AppStack(Stack):
         *,
         env_cfg: EnvConfig,
         vpc: ec2.IVpc,
+        task_subnets: ec2.SubnetSelection,
         data: DataStack,
         ecr_account: str,
         image_tag: str,
@@ -145,7 +146,10 @@ class AppStack(Stack):
             task_definition=task,
             desired_count=env_cfg.desired_count,
             public_load_balancer=True,
-            task_subnets=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PRIVATE_WITH_EGRESS),
+            task_subnets=task_subnets,
+            # STAGING ONLY (tasks_in_public_subnets): a public IP replaces the NAT
+            # gateway. Inbound is still only the load balancer's security group.
+            assign_public_ip=task_subnets.subnet_type == ec2.SubnetType.PUBLIC,
             certificate=certificate,
             protocol=elbv2.ApplicationProtocol.HTTPS
             if certificate
@@ -184,7 +188,9 @@ class AppStack(Stack):
 
         site_url = f"{scheme}://{host}"
         web.add_environment("LEDGERAX_SITE_URL", site_url)
-        self._daily_jobs(cluster, image, web_env, web_secrets, log_group, data, str(host), site_url)
+        self._daily_jobs(
+            cluster, image, web_env, web_secrets, log_group, data, task_subnets, str(host), site_url
+        )
 
         CfnOutput(self, "AppUrl", value=f"{scheme}://{host}")
         CfnOutput(self, "ImageTag", value=image_tag)
@@ -197,6 +203,7 @@ class AppStack(Stack):
         secrets: dict[str, ecs.Secret],
         log_group: logs.LogGroup,
         data: DataStack,
+        task_subnets: ec2.SubnetSelection,
         host: str,
         site_url: str,
     ) -> None:
@@ -209,6 +216,8 @@ class AppStack(Stack):
             secrets: The web container's secrets (app database login).
             log_group: Where the job logs.
             data: The data stack (database security group).
+            task_subnets: Where the task runs; in public subnets it gets a
+                public IP (staging only).
             host: Public host name, for Django's allowed hosts.
             site_url: Public address, for links in the e-mails.
         """
@@ -248,7 +257,7 @@ class AppStack(Stack):
                 task_definition=task
             ),
             schedule=appscaling.Schedule.cron(minute="0", hour="6"),
-            subnet_selection=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PRIVATE_WITH_EGRESS),
+            subnet_selection=task_subnets,
             security_groups=[sg],
         )
 

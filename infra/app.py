@@ -54,6 +54,7 @@ for name, env_cfg in cfg.environments.items():
         f"Ledgerax-{name}-App",
         env_cfg=env_cfg,
         vpc=network.vpc,
+        task_subnets=network.task_subnets,
         data=data,
         ecr_account=cfg.ecr_account,
         image_tag=image_tag,

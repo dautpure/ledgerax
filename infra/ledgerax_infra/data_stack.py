@@ -47,7 +47,9 @@ class DataStack(Stack):
             engine=rds.DatabaseInstanceEngine.postgres(version=rds.PostgresEngineVersion.VER_16),
             instance_type=ec2.InstanceType(env_cfg.db_instance),
             vpc=vpc,
-            vpc_subnets=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PRIVATE_ISOLATED),
+            # By name, not type: on staging without NAT the "app" subnets are also
+            # isolated, and the database must stay in exactly the "data" subnets.
+            vpc_subnets=ec2.SubnetSelection(subnet_group_name="data"),
             security_groups=[self.db_security_group],
             database_name=DB_NAME,
             credentials=rds.Credentials.from_generated_secret("ledgerax_owner"),

@@ -36,6 +36,7 @@ nav:
       - AWS setup (one-time): operations/aws-setup.md
       - Deploy and rollback: operations/deploy-and-rollback.md
       - Demo data: operations/demo-data.md
+      - Staging without NAT (staging only): operations/staging-without-nat.md
   - User help:
       - Signing in: help/sign-in.md
       - Signing up: help/sign-up.md

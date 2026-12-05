@@ -24,7 +24,8 @@ class EnvConfig:
         certificate_arn: ACM certificate for ``domain`` (same region).
         auth_mode: ``cognito`` (needs domain + certificate) or ``local``.
         multi_az: Run RDS in two availability zones.
-        nat_gateways: NAT gateways for outbound traffic (1 saves cost).
+        nat_gateways: NAT gateways for outbound traffic (1 saves cost; 0 only
+            together with ``tasks_in_public_subnets``, staging only).
         db_instance: RDS instance type, e.g. ``t4g.micro``.
         desired_count: Number of web tasks.
         cpu: Fargate CPU units per task.
@@ -32,6 +33,12 @@ class EnvConfig:
         object_lock_mode: S3 Object Lock mode for documents: ``GOVERNANCE``
             (admins can override; staging) or ``COMPLIANCE`` (nobody can; prod).
         demo_tools: Whether demo-data tools are enabled (never in prod).
+        tasks_in_public_subnets: STAGING ONLY, NEVER FOR PRODUCTION. Run the
+            Fargate tasks in the public subnets with a public IP so staging
+            needs no NAT gateway (about $35 a month saved). The tasks still
+            accept traffic only from the load balancer and the database stays
+            in the isolated subnets, but production keeps its tasks in private
+            subnets behind NAT. ``load`` refuses this setting for ``prod``.
     """
 
     name: str
@@ -48,6 +55,7 @@ class EnvConfig:
     memory: int
     object_lock_mode: str
     demo_tools: bool
+    tasks_in_public_subnets: bool = False
 
     @property
     def https(self) -> bool:
@@ -90,7 +98,8 @@ def load(raw: dict[str, Any]) -> LedgeraxConfig:
         The parsed configuration.
 
     Raises:
-        ValueError: If prod enables demo tools or Cognito lacks a domain.
+        ValueError: If prod enables demo tools or public-subnet tasks, or an
+            environment has no NAT gateway while its tasks are in private subnets.
     """
     envs: dict[str, EnvConfig] = {}
     for name, e in raw["environments"].items():
@@ -98,10 +107,19 @@ def load(raw: dict[str, Any]) -> LedgeraxConfig:
         cfg = EnvConfig(
             name=name,
             region=e.get("region", raw["region"]),
-            **{k: v for k, v in e.items() if k != "region"},
+            # Keys starting with "_" are notes for humans (JSON has no comments).
+            **{k: v for k, v in e.items() if k != "region" and not k.startswith("_")},
         )
         if name == "prod" and cfg.demo_tools:
             raise ValueError("demo_tools must be false in prod")
+        if name == "prod" and cfg.tasks_in_public_subnets:
+            # Staging-only cost saving. Production keeps private subnets + NAT.
+            raise ValueError("tasks_in_public_subnets is for staging only, never prod")
+        if cfg.nat_gateways == 0 and not cfg.tasks_in_public_subnets:
+            raise ValueError(
+                f"{name}: nat_gateways=0 needs tasks_in_public_subnets=true "
+                "(tasks in private subnets cannot reach ECR or Secrets Manager)"
+            )
         if cfg.auth_mode == "cognito" and not cfg.https:
             # Cognito only accepts HTTPS callback URLs.
             cfg = EnvConfig(**{**cfg.__dict__, "auth_mode": "local"})
