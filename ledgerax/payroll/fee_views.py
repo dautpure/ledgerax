@@ -319,7 +319,7 @@ def review(request: HttpRequest, pk: int, year: int) -> HttpResponse:
             saved.reviewed_by = request.user  # type: ignore[assignment]
             saved.save()
             messages.success(request, "Review saved.")
-            return redirect("payroll:review", pk, year)
+            return redirect("payroll:review", pk=pk, year=year)
     context = {"a": agreement, "year": year, "form": form, "o": fees.evaluate_review(row)}
     return shell_page(request, "payroll/review.html", context)
 
