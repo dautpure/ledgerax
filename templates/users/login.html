@@ -29,7 +29,7 @@
       </form>
     </div>
     <p class="mt-6 flex items-center justify-center gap-1.5 text-xs text-neutral-400">
-      {% icon 'lock' 'size-3.5' %} Encrypted connection · Data stored in the EU
+      {% if request.is_secure %}{% icon 'lock' 'size-3.5' %} Encrypted connection · {% endif %}Data stored in the EU
     </p>
     {% if ledgerax_env != "prod" %}<p class="mt-2 text-center text-xs text-neutral-400">Environment: {{ ledgerax_env }}</p>{% endif %}
   </div>
