@@ -1,0 +1,38 @@
+{% load ui %}
+<template id="card-{{ c.pk }}">
+  <div class="flex items-start gap-3 border-b border-neutral-100 px-4 py-3.5">
+    <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-600 text-xs font-semibold text-white">{{ c.name|initials }}</span>
+    <div class="min-w-0 flex-1">
+      <p class="truncate text-sm font-semibold text-neutral-900">{{ c.name }}</p>
+      <p class="truncate text-xs text-neutral-500">{{ c.get_legal_form_display }}{% if c.kvk_number %} · KvK {{ c.kvk_number }}{% endif %}</p>
+      {% if node.parent %}<p class="mt-1 text-xs text-neutral-600">Owned {% if c.ownership_percentage %}<span class="font-semibold tabular-nums">{{ c.ownership_percentage|pct }}</span> {% endif %}by {{ node.parent.name }}</p>{% elif c.parent_id %}<p class="mt-1 text-xs text-neutral-600">Owned by a company you can't open</p>{% else %}<p class="mt-1 text-xs text-neutral-600">Top of the group</p>{% endif %}
+    </div>
+  </div>
+  <dl class="grid grid-cols-2 gap-px bg-neutral-100 text-xs">
+    <div class="bg-white px-4 py-3"><dt class="text-neutral-500">Receivable</dt><dd class="mt-0.5 text-[15px] font-semibold text-neutral-900 tabular-nums">{{ s.receivable|eur }}</dd><dd class="{% if s.receivable_overdue %}font-medium text-danger-text{% else %}text-neutral-500{% endif %}">{{ s.receivable_overdue|eur }} overdue</dd></div>
+    <div class="bg-white px-4 py-3"><dt class="text-neutral-500">Payable</dt><dd class="mt-0.5 text-[15px] font-semibold text-neutral-900 tabular-nums">{{ s.payable|eur }}</dd><dd class="{% if s.payable_overdue %}font-medium text-warning-text{% else %}text-neutral-500{% endif %}">{{ s.payable_overdue|eur }} overdue</dd></div>
+    <div class="bg-white px-4 py-3"><dt class="text-neutral-500">VAT to pay · {{ s.vat_period }}</dt><dd class="mt-0.5 text-[15px] font-semibold text-neutral-900 tabular-nums">{{ s.vat_payable|eur }}</dd><dd class="text-neutral-500">{{ s.vat_period.get_status_display }}, due {{ s.vat_period.due_date|date:"j M Y" }}</dd></div>
+    <div class="bg-white px-4 py-3"><dt class="text-neutral-500">Bank balance</dt><dd class="mt-0.5 text-[15px] font-semibold text-neutral-900 tabular-nums">{{ s.bank|eur }}</dd><dd class="text-neutral-500">{% if s.unbilled_hours %}{{ s.unbilled_amount|eur }} unbilled{% else %}Per the ledger{% endif %}</dd></div>
+  </dl>
+  <div class="border-t border-neutral-100 px-4 py-3">
+    <p class="eyebrow">Open items</p>
+    <ul class="mt-2 space-y-1.5">
+      {% for item in s.open_items %}
+      <li class="flex items-start gap-2 text-[13px] text-neutral-700"><span class="mt-1.5 size-1.5 shrink-0 rounded-full {% if item.tone == 'danger' %}bg-red-500{% elif item.tone == 'warning' %}bg-amber-500{% else %}bg-brand-500{% endif %}"></span>{{ item.text }}</li>
+      {% empty %}
+      <li class="flex items-center gap-2 text-[13px] text-neutral-500">{% icon 'check' 'size-3.5 text-emerald-600' %} Nothing needs attention</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="flex items-center justify-end gap-2 border-t border-neutral-100 bg-neutral-50/60 px-4 py-2.5 rounded-b-xl">
+    {% if may_link %}<a href="{% url 'web:company_link' c.pk %}" class="btn btn-ghost btn-sm">Change link</a>{% endif %}
+    {% if c.pk != tenant.company.pk %}
+    <form method="post" action="{% url 'web:switch_company' %}">{% csrf_token %}
+      <input type="hidden" name="company_id" value="{{ c.pk }}"><input type="hidden" name="next" value="{% url 'web:dashboard' %}">
+      <button class="btn btn-primary btn-sm">Open company</button>
+    </form>
+    {% else %}
+    <a href="{% url 'web:dashboard' %}" class="btn btn-primary btn-sm">Open dashboard</a>
+    {% endif %}
+  </div>
+</template>

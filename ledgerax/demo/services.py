@@ -9,6 +9,7 @@ is hard-wired to false in production settings.
 from __future__ import annotations
 
 from dataclasses import astuple, dataclass
+from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
@@ -94,10 +95,12 @@ def ensure_enabled() -> None:
 
 
 def _seed_account(admin_user: User | None) -> DemoSummary:
-    """Create one demo account: a holding with one or two operating BVs and four users.
+    """Create one demo account: a three-level group of companies and four users.
 
-    Each operating BV also gets about four months of books (see
-    :mod:`ledgerax.demo.books_demo`).
+    The group is a holding at the top that owns one or two operating BVs
+    (100%) and an intermediate holding (100%), which in turn owns 51% of a
+    venture BV. Each operating BV and the venture also get about four months
+    of books (see :mod:`ledgerax.demo.books_demo`).
 
     Args:
         admin_user: Optional real user to add as account admin, so a developer
@@ -112,14 +115,33 @@ def _seed_account(admin_user: User | None) -> DemoSummary:
         account=account, name=f"{surname} Holding B.V.", legal_form=Company.LegalForm.HOLDING_BV
     )
     werk_bvs = [
-        CompanyFactory(account=account, parent=holding, name=f"{surname} {label} B.V.")
+        CompanyFactory(
+            account=account,
+            parent=holding,
+            ownership_percentage=Decimal(100),
+            name=f"{surname} {label} B.V.",
+        )
         for label in fake.random_elements(
             ["Consulting", "Digital", "Engineering", "Advies", "Solutions", "Labs"],
             length=fake.random_int(1, 2),
             unique=True,
         )
     ]
-    companies = [holding, *werk_bvs]
+    participations = CompanyFactory(
+        account=account,
+        parent=holding,
+        ownership_percentage=Decimal(100),
+        name=f"{surname} Participaties B.V.",
+        legal_form=Company.LegalForm.HOLDING_BV,
+    )
+    venture = CompanyFactory(
+        account=account,
+        parent=participations,
+        ownership_percentage=Decimal(51),
+        name=f"{surname} Ventures B.V.",
+    )
+    operating = [*werk_bvs, venture]
+    companies = [holding, participations, *operating]
     owner = UserFactory(last_name=surname)
     member = UserFactory()
     accountant = UserFactory()
@@ -138,7 +160,7 @@ def _seed_account(admin_user: User | None) -> DemoSummary:
     if admin_user is not None:
         AccountUser.objects.create(account=account, user=admin_user, is_admin=True)  # type: ignore[misc]
     books = BooksCounts()
-    for company in werk_bvs:
+    for company in operating:
         c = seed_company_books(company, owner)  # type: ignore[arg-type]
         books = BooksCounts(*(getattr(books, f) + getattr(c, f) for f in vars(books)))
     return DemoSummary(

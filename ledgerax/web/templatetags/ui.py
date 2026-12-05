@@ -41,6 +41,7 @@ ICONS: dict[str, str] = {
     "help": '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 2.3M12 16.5h.01"/>',
     "trending": '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
     "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    "network": '<rect x="9" y="2.5" width="6" height="5" rx="1"/><rect x="2.5" y="16.5" width="6" height="5" rx="1"/><rect x="15.5" y="16.5" width="6" height="5" rx="1"/><path d="M12 7.5V12M5.5 16.5V12h13v4.5"/>',
     "database": '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
 }
 
@@ -131,3 +132,45 @@ def hours(value: object) -> str:
     except (InvalidOperation, ValueError, TypeError):
         return ""
     return f"{minutes // 60}:{minutes % 60:02d}"
+
+
+@register.filter
+def pct(value: object) -> str:
+    """Format a percentage the Dutch way without needless decimals: ``100%``, ``60,5%``.
+
+    Args:
+        value: A Decimal or number, e.g. ``Decimal("60.50")``.
+
+    Returns:
+        The formatted percentage, or an empty string for empty or non-numeric input.
+    """
+    if value is None or value == "":
+        return ""
+    try:
+        number = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, ValueError):
+        return ""
+    text = f"{number:f}".rstrip("0").rstrip(".") if "." in f"{number:f}" else f"{number:f}"
+    return f"{text.replace('.', ',')}%"
+
+
+#: Words left out of company initials, e.g. "B.V." in "Forcelocker B.V.".
+_INITIALS_SKIP = {"b.v.", "bv", "n.v.", "nv", "v.o.f.", "vof", "the", "de", "het"}
+
+
+@register.filter
+def initials(name: object) -> str:
+    """Two-letter initials of a company name for its avatar: "Forcelocker Holding B.V." -> "FH".
+
+    Args:
+        name: The company name.
+
+    Returns:
+        Up to two capital letters; the first two letters for a one-word name.
+    """
+    words = [w for w in str(name).split() if w.lower() not in _INITIALS_SKIP and w[:1].isalnum()]
+    if not words:
+        return str(name)[:2].upper()
+    if len(words) == 1:
+        return words[0][:2].upper()
+    return (words[0][0] + words[1][0]).upper()

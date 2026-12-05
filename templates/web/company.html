@@ -22,4 +22,25 @@
   </div>
   {% if may_edit %}<div class="flex justify-end border-t border-neutral-100 px-5 py-3.5"><button class="btn btn-primary">Save</button></div>{% endif %}
 </form>
+
+<section class="card mt-6 max-w-3xl" aria-labelledby="group-title">
+  <div class="card-header">
+    <h2 id="group-title" class="card-title">Group</h2>
+    <a href="{% url 'web:group' %}" class="text-xs font-medium text-brand-600 hover:text-brand-700">View group structure</a>
+  </div>
+  <dl class="divide-y divide-neutral-100 text-sm">
+    <div class="flex items-center justify-between gap-4 px-5 py-3">
+      <dt class="text-neutral-500">Owned by</dt>
+      <dd class="flex items-center gap-3 text-right text-neutral-900">
+        {% if tenant.company.parent %}{{ tenant.company.parent.name }}{% if tenant.company.ownership_percentage %} <span class="badge badge-sent tabular-nums">{{ tenant.company.ownership_percentage|pct }}</span>{% endif %}{% else %}<span class="text-neutral-500">No parent: top of the group</span>{% endif %}
+        {% if may_link %}<a href="{% url 'web:company_link' tenant.company.pk %}?next=company" class="btn btn-secondary btn-sm">{% if tenant.company.parent %}Change{% else %}Set parent{% endif %}</a>{% endif %}
+      </dd>
+    </div>
+    <div class="flex justify-between gap-4 px-5 py-3">
+      <dt class="text-neutral-500">Owns</dt>
+      <dd class="text-right text-neutral-900">{% for sub in subsidiaries %}{{ sub.name }}{% if sub.ownership_percentage %} ({{ sub.ownership_percentage|pct }}){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-neutral-500">No subsidiaries</span>{% endfor %}</dd>
+    </div>
+  </dl>
+  {% if not may_link %}<p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">Only account admins can change which company owns which.</p>{% endif %}
+</section>
 {% endblock %}

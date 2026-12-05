@@ -224,6 +224,45 @@
   .progress { @apply h-1 w-full overflow-hidden rounded-full bg-neutral-100; }
   .progress > span { @apply block h-full rounded-full bg-brand-600 transition-[width] duration-300; }
 
+  /* Group structure: an org chart drawn with borders (no JS, no third-party lib) */
+  .org-tree { @apply min-w-max px-6 py-8; }
+  .org-tree ul { @apply relative flex justify-center pt-6; }
+  .org-tree > ul { @apply gap-10 pt-0; }
+  .org-tree li { @apply relative flex flex-col items-center px-3 pt-9; }
+  .org-tree > ul > li { @apply pt-0; }
+  .org-tree li::before,
+  .org-tree li::after {
+    content: "";
+    @apply absolute top-0 right-1/2 h-9 w-1/2 border-t-[1.5px] border-neutral-300;
+  }
+  .org-tree li::after { @apply right-auto left-1/2 border-l-[1.5px]; }
+  .org-tree li:only-child::before { @apply hidden; }
+  .org-tree li:only-child::after { @apply border-t-0; }
+  .org-tree li:first-child::before,
+  .org-tree li:last-child::after { @apply border-0; }
+  .org-tree li:last-child:not(:only-child)::before { @apply rounded-tr-lg border-r-[1.5px]; }
+  .org-tree li:first-child:not(:only-child)::after { @apply rounded-tl-lg; }
+  .org-tree > ul > li::before,
+  .org-tree > ul > li::after { @apply hidden; }
+  .org-tree ul ul::before {
+    content: "";
+    @apply absolute top-0 left-1/2 h-6 border-l-[1.5px] border-neutral-300;
+  }
+  .org-share {
+    @apply absolute top-[18px] left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white px-1.5
+      py-px text-[11px] font-semibold text-neutral-600 tabular-nums ring-1 ring-neutral-200;
+  }
+  .org-node {
+    @apply relative w-64 rounded-xl border border-border-subtle bg-surface p-3.5 text-left shadow-card
+      transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-brand-300
+      hover:shadow-menu aria-expanded:border-brand-400 aria-expanded:shadow-menu;
+  }
+  .org-node.is-active { @apply ring-2 ring-brand-600/25 border-brand-400; }
+  .org-node.is-root { @apply border-neutral-800 bg-neutral-950 text-white hover:border-brand-400; }
+  .popover {
+    @apply fixed z-50 w-[22rem] max-w-[calc(100vw-1.5rem)] rounded-xl bg-white shadow-menu;
+  }
+
   /* HTMX: thin loading bar instead of layout-shifting spinners */
   .htmx-bar {
     @apply pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 origin-left scale-x-0 bg-brand-600 opacity-0;
