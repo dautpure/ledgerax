@@ -292,6 +292,11 @@ class Totals:
         return self.awf + self.aof + self.whk + self.zvw
 
     @property
+    def pension(self) -> Decimal:
+        """Paid to the pension fund: employee plus employer contributions."""
+        return self.pension_employee + self.pension_employer
+
+    @property
     def to_pay(self) -> Decimal:
         """Total of the wage tax return: wage tax withheld plus employer premiums."""
         return self.wage_tax + self.premiums
