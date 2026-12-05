@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ledgerax.bank.models import BankTransaction
+from ledgerax.compliance.models import ComplianceProfile
 from ledgerax.tenancy.models import Company
 
 
@@ -88,8 +89,7 @@ def setup_steps(company: Company, member_count: int, invoices: int = 0) -> list[
         SetupStep(
             "Plan your filing deadlines",
             "VAT, Vpb and annual accounts with reminders.",
-            False,
-            "compliance",
-            4,
+            ComplianceProfile.objects.filter(company=company).exists(),
+            url_name="compliance:settings",
         ),
     ]

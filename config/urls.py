@@ -43,4 +43,6 @@ urlpatterns = [
     path("", include("ledgerax.bank.urls")),
     path("", include("ledgerax.books.urls")),
     path("", include("ledgerax.catalog.urls")),
+    path("", include("ledgerax.corporate.urls")),
+    path("", include("ledgerax.compliance.urls")),
 ]

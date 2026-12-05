@@ -15,3 +15,9 @@
 ::: ledgerax.books.views
 
 ::: ledgerax.core.money
+
+::: ledgerax.books.year_end
+
+::: ledgerax.books.annual_accounts
+
+::: ledgerax.books.year_views

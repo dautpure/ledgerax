@@ -18,7 +18,7 @@ from typing import ClassVar
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 
 from ledgerax.books.vat import RULES, VatCode, VatRule, requires_zero_rate
 from ledgerax.tenancy.models import Company, TenantModel
@@ -359,6 +359,9 @@ class JournalEntry(TenantModel):
         VAT = "vat", "VAT return"
         REVERSAL = "reversal", "Reversal"
         OPENING = "opening", "Opening balance"
+        CLOSING = "closing", "Year-end closing"
+        TAX = "tax", "Corporate income tax"
+        DIVIDEND = "dividend", "Dividend"
 
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="journal_entries")
     number = models.CharField(max_length=20)
@@ -462,3 +465,80 @@ class NumberSequence(TenantModel):
     def __str__(self) -> str:
         """Return "key: last"."""
         return f"{self.key}: {self.last}"
+
+
+class FiscalYear(TenantModel):
+    """A company's financial year (boekjaar) and its year-end status.
+
+    A year is *open* while postings may be dated in it. Closing it books the
+    year's profit or loss into other reserves (the closing entry) and locks
+    it: :func:`ledgerax.books.posting.post_entry` and a database trigger
+    refuse any entry dated in a closed year. The annual accounts are
+    *adopted* (vastgesteld) by the shareholders and then *filed* with the
+    KvK; once adopted, the year can no longer be reopened.
+
+    Attributes:
+        company: Whose books.
+        year: The calendar year the financial year starts in.
+        start: First day of the year.
+        end: Last day of the year.
+        status: Open or closed.
+        closing_entry: Entry that moved the profit or loss to other reserves.
+        closed_at: When the year was closed.
+        closed_by: Who closed it.
+        adopted_on: Date the shareholders adopted the annual accounts.
+        kvk_filed_on: Date the annual accounts were filed with the KvK.
+        notes: Free notes, e.g. who the accountant is.
+    """
+
+    class Status(models.TextChoices):
+        """Lifecycle of a financial year."""
+
+        OPEN = "open", "Open"
+        CLOSED = "closed", "Closed"
+
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="fiscal_years")
+    year = models.PositiveSmallIntegerField()
+    start = models.DateField()
+    end = models.DateField()
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    closing_entry = models.OneToOneField(
+        JournalEntry, null=True, blank=True, on_delete=models.RESTRICT, related_name="+"
+    )
+    closed_at = models.DateTimeField(null=True, blank=True)
+    closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    adopted_on = models.DateField("Adopted by shareholders on", null=True, blank=True)
+    kvk_filed_on = models.DateField("Filed with the KvK on", null=True, blank=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["company", "-year"]
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["company", "year"], name="fiscalyear_unique"),
+            models.CheckConstraint(condition=Q(end__gt=F("start")), name="fiscalyear_end_after"),
+            models.CheckConstraint(
+                condition=Q(adopted_on__isnull=True) | Q(status="closed"),
+                name="fiscalyear_adopted_only_closed",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        """Return e.g. "FY2026"."""
+        return f"FY{self.year}"
+
+    @property
+    def is_closed(self) -> bool:
+        """True once the year was closed."""
+        return self.status == self.Status.CLOSED
+
+    @property
+    def has_ended(self) -> bool:
+        """True once the last day of the year is over."""
+        return self.end < dt.date.today()
+
+    @property
+    def keep_records_until(self) -> dt.date:
+        """End of the 7-year legal retention period (bewaarplicht) for this year."""
+        return dt.date(self.end.year + 7, 12, 31)

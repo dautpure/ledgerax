@@ -23,6 +23,7 @@ from ledgerax.core.rls import bypass_rls
 from ledgerax.crm.models import Contact
 from ledgerax.demo.bank_demo import seed_company_bank
 from ledgerax.demo.books_demo import BooksCounts, seed_company_books
+from ledgerax.demo.compliance_demo import seed_company_compliance
 from ledgerax.demo.factories import (
     AccountFactory,
     AccountUserFactory,
@@ -139,7 +140,9 @@ def _seed_account() -> DemoSummary:
     venture BV. Each operating BV and the venture also get about four months
     of books (see :mod:`ledgerax.demo.books_demo`), a bank statement with
     finalised VAT quarters (see :mod:`ledgerax.demo.bank_demo`). The holding
-    and the first operating BV form a VAT unity (btw-eenheid).
+    and the first operating BV form a VAT unity (btw-eenheid). Shareholders,
+    compliance calendars, Vpb estimates and a draft dividend come from
+    :mod:`ledgerax.demo.compliance_demo`.
 
     The users are an owner of every company, who is also the customer admin,
     an accountant, a member of one operating BV and a read-only viewer of the
@@ -221,6 +224,7 @@ def _seed_account() -> DemoSummary:
     bank_lines = 0
     for company in operating:
         bank_lines += seed_company_bank(company, owner)  # type: ignore[arg-type]
+    seed_company_compliance(holding, companies, operating, owner)  # type: ignore[arg-type]
     return DemoSummary(
         accounts=1,
         companies=len(companies),

@@ -1,0 +1,85 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Compliance calendar{% endblock %}
+{% block crumb %}Compliance calendar{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{% if scope == "all" %}All your companies{% else %}{{ tenant.company.name }}{% endif %}</p>
+    <h1 class="page-title mt-1">Compliance calendar</h1>
+    <p class="page-subtitle">Every filing and payment deadline, worked out from your companies and settings. Owners and admins get an e-mail reminder before each one. Ledgerax prepares the figures; you or your accountant file them.</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="{% url 'compliance:settings' %}" class="btn btn-secondary">{% icon 'settings' 'size-4' %} Settings</a>
+    {% if can_write %}<a href="#add-task" class="btn btn-primary">{% icon 'plus' 'size-4' %} Add task</a>{% endif %}
+  </div>
+</div>
+
+<div class="mb-6 flex flex-wrap items-center gap-3">
+  <nav class="flex w-fit gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Status">
+    <a href="?show=open{% if scope %}&scope={{ scope }}{% endif %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if show == 'open' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">To do{% if overdue %} <span class="badge badge-overdue ml-1">{{ overdue }} overdue</span>{% endif %}</a>
+    <a href="?show=done{% if scope %}&scope={{ scope }}{% endif %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if show == 'done' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">Done</a>
+    <a href="?show=all{% if scope %}&scope={{ scope }}{% endif %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if show == 'all' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">All</a>
+  </nav>
+  {% if multi %}
+  <nav class="flex w-fit gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Companies">
+    <a href="?show={{ show }}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if scope != 'all' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">This company</a>
+    <a href="?show={{ show }}&scope=all" class="rounded-md px-3 py-1 text-[13px] font-medium {% if scope == 'all' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">All companies</a>
+  </nav>
+  {% endif %}
+</div>
+
+{% for heading, tasks in groups %}
+<section class="card mb-6 overflow-hidden">
+  {% if heading %}<div class="card-header"><h2 class="card-title {% if heading == 'Overdue' %}text-danger-text{% endif %}">{{ heading }}</h2><span class="text-xs text-neutral-500">{{ tasks|length }} item{{ tasks|length|pluralize }}</span></div>{% endif %}
+  <ul class="divide-y divide-neutral-100">
+    {% for t in tasks %}
+    <li class="flex flex-wrap items-start gap-4 px-5 py-3.5 sm:flex-nowrap">
+      <div class="w-24 shrink-0 text-[13px] tabular-nums">
+        <p class="font-semibold {% if t.is_open and t.due_date < today %}text-danger-text{% else %}text-neutral-900{% endif %}">{{ t.due_date|date:"j M Y" }}</p>
+        <p class="text-xs text-neutral-500">{% if t.is_open %}{% with n=t.due_date|timeuntil:today %}{% if t.due_date < today %}overdue{% elif t.due_date == today %}today{% else %}in {{ n }}{% endif %}{% endwith %}{% else %}{{ t.get_status_display }}{% endif %}</p>
+      </div>
+      <div class="min-w-0 flex-1">
+        <p class="flex flex-wrap items-center gap-2 text-sm font-medium {% if t.is_open %}text-neutral-900{% else %}text-neutral-500 line-through{% endif %}">
+          {% if t.link %}<a href="{{ t.link }}" class="hover:text-brand-700">{{ t.title }}</a>{% else %}{{ t.title }}{% endif %}
+          <span class="badge badge-draft">{{ t.get_kind_display }}</span>
+          {% if scope == "all" %}<span class="badge badge-sent">{{ t.company.name }}</span>{% endif %}
+          {% if t.is_custom %}<span class="text-xs font-normal text-neutral-400">own task</span>{% endif %}
+        </p>
+        {% if t.detail %}<p class="mt-0.5 text-[13px] text-neutral-600">{{ t.detail }}</p>{% endif %}
+        {% if t.note %}<p class="mt-0.5 text-xs text-neutral-500">Note: {{ t.note }}</p>{% endif %}
+        {% if not t.is_open and t.done_on %}<p class="mt-0.5 text-xs text-neutral-500">{{ t.get_status_display }} {{ t.done_on|date:"j M Y" }}{% if t.done_by %} by {{ t.done_by }}{% elif t.status == "done" %} · ticked off by Ledgerax{% endif %}</p>{% endif %}
+      </div>
+      {% if can_write %}
+      <div class="flex shrink-0 items-center gap-1">
+        {% if t.is_open %}
+        <form method="post" action="{% url 'compliance:task_status' t.pk %}" class="flex items-center gap-1">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="status" value="done">
+          <button class="btn btn-secondary btn-sm">{% icon 'check' 'size-4' %} Done</button></form>
+        <form method="post" action="{% url 'compliance:task_status' t.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="status" value="skipped"><button class="btn btn-ghost btn-sm" title="Doesn't apply to this company">N/A</button></form>
+        {% else %}
+        <form method="post" action="{% url 'compliance:task_status' t.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="status" value="open"><button class="btn btn-ghost btn-sm">Reopen</button></form>
+        {% endif %}
+        {% if t.is_custom %}<form method="post" action="{% url 'compliance:task_delete' t.pk %}" onsubmit="return confirm('Delete this task?')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-sm text-danger-text">Delete</button></form>{% endif %}
+      </div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% empty %}
+<section class="card"><div class="card-body py-10 text-center text-sm text-neutral-500">{% if show == "open" %}Nothing to do: every deadline in the coming year is handled.{% else %}No tasks here yet.{% endif %}</div></section>
+{% endfor %}
+
+{% if can_write %}
+<form id="add-task" method="post" action="{% url 'compliance:task_create' %}" class="card max-w-3xl">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <div class="card-header"><h2 class="card-title">Add your own task to {{ tenant.company.name }}</h2></div>
+  <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-3">
+    {% include "web/_field.html" with field=form.title wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.due_date %}
+    {% include "web/_field.html" with field=form.period_label %}
+    {% include "web/_field.html" with field=form.detail wrap="sm:col-span-2" %}
+  </div>
+  <div class="flex justify-end border-t border-neutral-100 px-5 py-3.5"><button class="btn btn-primary">Add task</button></div>
+</form>
+{% endif %}
+{% endblock %}

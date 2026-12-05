@@ -31,6 +31,12 @@ AUDITED_MODELS = (
     "books.TaxRate",
     "catalog.Item",
     "books.LedgerAccount",
+    "books.FiscalYear",
+    "corporate.Shareholder",
+    "corporate.Dividend",
+    "corporate.VpbEstimate",
+    "corporate.FiscalUnity",
+    "compliance.ComplianceProfile",
 )
 
 

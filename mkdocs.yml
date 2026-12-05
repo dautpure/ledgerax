@@ -51,6 +51,11 @@ nav:
       - Bank and reconciliation: help/bank.md
       - VAT returns: help/vat-returns.md
       - VAT unity (btw-eenheid): help/vat-unity.md
+      - Compliance calendar: help/compliance-calendar.md
+      - Year-end close: help/year-end.md
+      - Annual accounts: help/annual-accounts.md
+      - Corporate tax (Vpb): help/corporate-tax.md
+      - Dividends: help/dividends.md
       - General ledger: help/general-ledger.md
       - Chart of accounts: help/chart-of-accounts.md
       - Companies: help/companies.md
@@ -77,6 +82,8 @@ nav:
       - Timesheets: reference/timesheets.md
       - Bills and expenses: reference/purchases.md
       - Bank and VAT returns: reference/bank.md
+      - Corporate tax and dividends: reference/corporate.md
+      - Compliance calendar: reference/compliance.md
       - Demo data: reference/demo.md
       - Pricing plans: reference/plans.md
       - Users and sign-in: reference/users.md

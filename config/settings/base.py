@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     "ledgerax.timesheets",
     "ledgerax.purchases",
     "ledgerax.bank",
+    "ledgerax.corporate",
+    "ledgerax.compliance",
     "ledgerax.demo",
     "ledgerax.signup",
     "ledgerax.web",
@@ -167,6 +169,9 @@ LEDGERAX_EMAIL_REDIRECT_TO = env("LEDGERAX_EMAIL_REDIRECT_TO", default="")
 #: Self sign-up at /signup/. Off in production until go-live (see prod.py).
 LEDGERAX_SIGNUP_ENABLED = env.bool("LEDGERAX_SIGNUP_ENABLED", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Ledgerax <no-reply@ledgerax.test>")
+#: Public address of the app, e.g. https://app.ledgerax.nl, for links in
+#: e-mails sent by background jobs (no request to take the host from).
+LEDGERAX_SITE_URL = env("LEDGERAX_SITE_URL", default="").rstrip("/")
 
 # --- Demo data ------------------------------------------------------------
 #: When False, demo-data generation and deletion are refused everywhere.

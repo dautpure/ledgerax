@@ -1,0 +1,48 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Dividends{% endblock %}
+{% block crumb %}Dividends{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Dividends</h1>
+    <p class="page-subtitle">Propose a dividend, check the reserves, print the shareholders' resolution and book it. Ledgerax works out the 15% dividend tax (none for a group holding with 5% or more) and adds the dividend tax return to the compliance calendar.</p>
+  </div>
+  {% if can_write %}<a href="{% url 'corporate:dividend_create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New dividend</a>{% endif %}
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <section class="card overflow-hidden lg:col-span-3">
+    <div class="card-header"><h2 class="card-title">Dividends</h2><span class="text-xs text-neutral-500">Free reserves today: <strong class="tabular-nums text-neutral-800">{{ free|eur }}</strong></span></div>
+    <table class="table">
+      <thead><tr><th>Number</th><th>Resolution</th><th>From profit</th><th>Status</th><th class="num">Gross</th></tr></thead>
+      <tbody>
+        {% for d in dividends %}
+        <tr class="cursor-pointer hover:bg-neutral-50" onclick="window.location='{% url 'corporate:dividend' d.pk %}'">
+          <td><a class="font-medium text-neutral-900 hover:text-brand-700" href="{% url 'corporate:dividend' d.pk %}">{{ d.number }}</a></td>
+          <td class="tabular-nums text-neutral-600">{{ d.decision_date|date:"d-m-Y" }}</td>
+          <td class="text-neutral-600">{{ d.fiscal_year }}</td>
+          <td><span class="badge {% if d.is_booked %}badge-paid{% else %}badge-draft{% endif %}">{{ d.get_status_display }}</span></td>
+          <td class="num font-medium">{{ d.gross_amount|eur }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="5" class="py-8 text-center text-sm text-neutral-500">No dividends yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card overflow-hidden lg:col-span-2">
+    <div class="card-header"><h2 class="card-title">Shareholders</h2>{% if can_write %}<a href="{% url 'corporate:shareholder_create' %}" class="btn btn-ghost btn-sm">{% icon 'plus' 'size-4' %} Add</a>{% endif %}</div>
+    <ul class="divide-y divide-neutral-100 text-sm">
+      {% for s in shareholders %}
+      <li class="flex items-center justify-between gap-3 px-5 py-2.5">
+        <span class="min-w-0"><a href="{% url 'corporate:shareholder_edit' s.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ s.name }}</a>
+          <span class="block text-xs text-neutral-500">{% if s.holding %}Group company{% if s.exempt_from_dividend_tax %} · no dividend tax{% endif %}{% else %}Private person{% if s.is_director %} · director (DGA){% endif %}{% endif %}</span></span>
+        <span class="tabular-nums font-medium">{{ s.percentage|floatformat:"-2" }}%</span>
+      </li>
+      {% empty %}<li class="px-5 py-6 text-center text-neutral-500">Add the shareholders to propose a dividend.</li>{% endfor %}
+    </ul>
+    {% if shareholders and total_pct != 100 %}<p class="border-t border-neutral-100 bg-warning-bg px-5 py-2.5 text-xs text-warning-text">The register adds up to {{ total_pct|floatformat:"-2" }}%, not 100%.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

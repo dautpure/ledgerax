@@ -51,7 +51,9 @@ NAVIGATION: tuple[NavSection, ...] = (
         (
             NavItem("Dashboard", "dashboard", "home", url_name="web:dashboard"),
             NavItem("Group structure", "group", "network", url_name="web:group"),
-            NavItem("Compliance calendar", "compliance", "calendar", 4),
+            NavItem(
+                "Compliance calendar", "compliance", "calendar", url_name="compliance:calendar"
+            ),
         ),
     ),
     NavSection(
@@ -78,6 +80,14 @@ NAVIGATION: tuple[NavSection, ...] = (
             NavItem("VAT returns", "vat", "percent", url_name="books:vat_returns"),
             NavItem("General ledger", "ledger", "book", url_name="books:journal"),
             NavItem("Chart of accounts", "accounts", "database", url_name="books:accounts"),
+        ),
+    ),
+    NavSection(
+        "Year-end",
+        (
+            NavItem("Year-end & accounts", "year-end", "lock", url_name="books:years"),
+            NavItem("Corporate tax (Vpb)", "vpb", "trending", url_name="corporate:vpb"),
+            NavItem("Dividends", "dividends", "wallet", url_name="corporate:dividends"),
         ),
     ),
     NavSection(

@@ -1,0 +1,50 @@
+{% load ui %}
+{% with prior_label=aa.prior_end|date:"Y" cur_label=fy.end|date:"j-n-Y" %}
+<section class="{{ box }}">
+  <div class="{{ head }}"><h2 class="card-title">Balance sheet at {{ fy.end|date:"j F Y" }}</h2><span class="text-xs text-neutral-500">Before profit appropriation</span></div>
+  <div class="grid grid-cols-1 gap-0 md:grid-cols-2 md:divide-x md:divide-neutral-100 print:grid-cols-2">
+    <table class="table">
+      <thead><tr><th>Assets</th><th class="num">{{ fy.end|date:"d-m-Y" }}</th>{% if aa.has_prior %}<th class="num">{{ aa.prior_end|date:"d-m-Y" }}</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for sec in aa.assets %}
+        <tr class="bg-neutral-50"><td colspan="3" class="text-[12px] font-semibold tracking-wide text-neutral-500 uppercase">{{ sec.title }}</td></tr>
+        {% for r in sec.rows %}<tr><td class="text-neutral-800"><span class="font-mono text-[12px] text-neutral-400">{{ r.code }}</span> {{ r.label }}</td><td class="num">{{ r.current|eur }}</td>{% if aa.has_prior %}<td class="num text-neutral-500">{{ r.prior|eur }}</td>{% endif %}</tr>{% endfor %}
+        <tr class="font-medium"><td class="text-neutral-700">Total {{ sec.title|lower }}</td><td class="num">{{ sec.current|eur }}</td>{% if aa.has_prior %}<td class="num text-neutral-500">{{ sec.prior|eur }}</td>{% endif %}</tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr class="bg-neutral-50 font-semibold"><td class="px-4 py-3">Total assets</td><td class="num px-4 py-3">{{ aa.total_assets.0|eur }}</td>{% if aa.has_prior %}<td class="num px-4 py-3 text-neutral-500">{{ aa.total_assets.1|eur }}</td>{% endif %}</tr></tfoot>
+    </table>
+    <table class="table">
+      <thead><tr><th>Equity and liabilities</th><th class="num">{{ fy.end|date:"d-m-Y" }}</th>{% if aa.has_prior %}<th class="num">{{ aa.prior_end|date:"d-m-Y" }}</th>{% endif %}</tr></thead>
+      <tbody>
+        <tr class="bg-neutral-50"><td colspan="3" class="text-[12px] font-semibold tracking-wide text-neutral-500 uppercase">Equity</td></tr>
+        {% for r in aa.equity.rows %}<tr><td class="text-neutral-800"><span class="font-mono text-[12px] text-neutral-400">{{ r.code }}</span> {{ r.label }}</td><td class="num">{{ r.current|eur }}</td>{% if aa.has_prior %}<td class="num text-neutral-500">{{ r.prior|eur }}</td>{% endif %}</tr>{% endfor %}
+        <tr class="font-medium"><td class="text-neutral-700">Total equity</td><td class="num">{{ aa.equity.current|eur }}</td>{% if aa.has_prior %}<td class="num text-neutral-500">{{ aa.equity.prior|eur }}</td>{% endif %}</tr>
+        {% for sec in aa.liabilities %}
+        <tr class="bg-neutral-50"><td colspan="3" class="text-[12px] font-semibold tracking-wide text-neutral-500 uppercase">{{ sec.title }}</td></tr>
+        {% for r in sec.rows %}<tr><td class="text-neutral-800"><span class="font-mono text-[12px] text-neutral-400">{{ r.code }}</span> {{ r.label }}</td><td class="num">{{ r.current|eur }}</td>{% if aa.has_prior %}<td class="num text-neutral-500">{{ r.prior|eur }}</td>{% endif %}</tr>{% endfor %}
+        <tr class="font-medium"><td class="text-neutral-700">Total {{ sec.title|lower }}</td><td class="num">{{ sec.current|eur }}</td>{% if aa.has_prior %}<td class="num text-neutral-500">{{ sec.prior|eur }}</td>{% endif %}</tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr class="bg-neutral-50 font-semibold"><td class="px-4 py-3">Total equity and liabilities</td><td class="num px-4 py-3">{{ aa.total_equity_liabilities.0|eur }}</td>{% if aa.has_prior %}<td class="num px-4 py-3 text-neutral-500">{{ aa.total_equity_liabilities.1|eur }}</td>{% endif %}</tr></tfoot>
+    </table>
+  </div>
+</section>
+
+<section class="{{ box }} mt-6 print:mt-10 print:break-before-page">
+  <div class="{{ head }}"><h2 class="card-title">Profit and loss account {{ fy.year }}</h2><span class="text-xs text-neutral-500">{{ fy.start|date:"j M Y" }} – {{ fy.end|date:"j M Y" }}</span></div>
+  <table class="table">
+    <thead><tr><th></th><th class="num">{{ fy.year }}</th>{% if aa.has_prior %}<th class="num">{{ prior_label }}</th>{% endif %}</tr></thead>
+    <tbody>
+      {% for sec, sign in aa.income %}
+      <tr class="bg-neutral-50"><td colspan="3" class="text-[12px] font-semibold tracking-wide text-neutral-500 uppercase">{{ sec.title }}</td></tr>
+      {% for r in sec.rows %}<tr><td class="text-neutral-800"><span class="font-mono text-[12px] text-neutral-400">{{ r.code }}</span> {{ r.label }}</td><td class="num">{{ r.current|eur }}</td>{% if aa.has_prior %}<td class="num text-neutral-500">{{ r.prior|eur }}</td>{% endif %}</tr>{% endfor %}
+      <tr class="font-medium"><td class="text-neutral-700">Total {{ sec.title|lower }}</td><td class="num">{% if sign < 0 %}−{% endif %}{{ sec.current|eur }}</td>{% if aa.has_prior %}<td class="num text-neutral-500">{% if sign < 0 %}−{% endif %}{{ sec.prior|eur }}</td>{% endif %}</tr>
+      {% if sec.title == "Financial income and expenses" %}<tr class="font-semibold"><td>Result before tax</td><td class="num">{{ aa.result_before_tax.0|eur }}</td>{% if aa.has_prior %}<td class="num text-neutral-500">{{ aa.result_before_tax.1|eur }}</td>{% endif %}</tr>{% endif %}
+      {% empty %}<tr><td colspan="3" class="py-6 text-center text-neutral-500">No revenue or costs booked in this year.</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr class="bg-neutral-50 font-semibold"><td class="px-4 py-3">Net result</td><td class="num px-4 py-3 {% if aa.net_result.0 < 0 %}text-danger-text{% endif %}">{{ aa.net_result.0|eur }}</td>{% if aa.has_prior %}<td class="num px-4 py-3 text-neutral-500">{{ aa.net_result.1|eur }}</td>{% endif %}</tr></tfoot>
+  </table>
+</section>
+{% endwith %}

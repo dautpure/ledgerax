@@ -1,0 +1,23 @@
+{% extends "layouts/app.html" %}
+{% block title %}{% if row.pk %}{{ row.name }}{% else %}New shareholder{% endif %}{% endblock %}
+{% block crumb %}{% if row.pk %}{{ row.name }}{% else %}New shareholder{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="page-title">{% if row.pk %}Edit shareholder{% else %}New shareholder{% endif %}</h1>
+  <p class="page-subtitle">The register is used to split dividends and to print resolutions. A holding in the group structure is added automatically.</p>
+</div>
+<form method="post" class="card max-w-2xl">{% csrf_token %}
+  <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="sm:col-span-3">{% include "web/_form_errors.html" %}</div>
+    {% include "web/_field.html" with field=form.name wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.percentage %}
+    {% include "web/_field.html" with field=form.holding wrap="sm:col-span-3" %}
+    {% include "web/_field.html" with field=form.address wrap="sm:col-span-3" %}
+    {% include "web/_field.html" with field=form.is_director wrap="sm:col-span-3" %}
+  </div>
+  <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <div>{% if row.pk and can_write %}<button name="delete" value="1" class="btn btn-ghost btn-sm text-danger-text" formnovalidate onclick="return confirm('Remove {{ row.name }} from the register?')">Remove</button>{% endif %}</div>
+    <div class="flex gap-2"><a href="{% url 'corporate:dividends' %}" class="btn btn-secondary">Cancel</a>{% if can_write %}<button class="btn btn-primary">Save</button>{% endif %}</div>
+  </div>
+</form>
+{% endblock %}

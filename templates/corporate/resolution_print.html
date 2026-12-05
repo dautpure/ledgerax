@@ -1,0 +1,38 @@
+{% load static ui %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Resolution {{ d.number }} · {{ company.name }}</title>
+  <link rel="stylesheet" href="{% static 'build/app.css' %}">
+  <style>@page { size: A4; margin: 18mm; } @media print { .no-print { display: none; } body { background: #fff; } }</style>
+</head>
+<body class="bg-app">
+<div class="no-print mx-auto flex max-w-[210mm] items-center justify-between gap-2 py-4">
+  <p class="text-xs text-neutral-500">A template: have your adviser check it fits your articles of association.</p>
+  <div class="flex gap-2"><a href="{% url 'corporate:dividend' d.pk %}" class="btn btn-secondary">Back</a><button class="btn btn-primary" onclick="window.print()">Print or save as PDF</button></div>
+</div>
+<main class="mx-auto mb-10 max-w-[210mm] space-y-10 bg-white p-14 text-[13px] leading-relaxed text-neutral-800 shadow-card print:p-0 print:shadow-none">
+  <section>
+    <p class="text-xl font-semibold text-neutral-900">Written resolution of the shareholders</p>
+    <p class="text-neutral-500">Besluit van de algemene vergadering buiten vergadering (art. 2:238 BW)</p>
+    <p class="mt-6">The undersigned, being all shareholders of <strong>{{ company.name }}</strong>{% if company.city %}, based in {{ company.city }}{% endif %}{% if company.kvk_number %}, KvK {{ company.kvk_number }}{% endif %} (the "Company"), resolve outside a meeting:</p>
+    <ol class="mt-4 list-decimal space-y-2 pl-6">
+      <li>to distribute a dividend of <strong class="tabular-nums">{{ d.gross_amount|eur }}</strong> gross from the profit of {{ d.fiscal_year }} and the other reserves;</li>
+      <li>that the dividend is made available on {{ d.payable_date|date:"j F Y" }}, divided among the shareholders in proportion to their shares:
+        <table class="mt-2 w-full text-[12px]"><thead><tr class="border-b border-neutral-200 text-left text-neutral-500"><th class="py-1">Shareholder</th><th class="py-1 text-right">Share</th><th class="py-1 text-right">Gross</th><th class="py-1 text-right">Dividend tax</th><th class="py-1 text-right">Net</th></tr></thead>
+        <tbody>{% for s in shares %}<tr class="border-b border-neutral-100"><td class="py-1">{{ s.shareholder.name }}</td><td class="py-1 text-right tabular-nums">{{ s.percentage|floatformat:"-2" }}%</td><td class="py-1 text-right tabular-nums">{{ s.gross|eur }}</td><td class="py-1 text-right tabular-nums">{{ s.tax|eur }}</td><td class="py-1 text-right tabular-nums">{{ s.net|eur }}</td></tr>{% endfor %}</tbody></table>
+      </li>
+      <li>that the shareholders have been given the opportunity to advise and that each votes in favour of this resolution.</li>
+    </ol>
+    <p class="mt-4">The equity of the Company on the resolution date exceeds the reserves it must keep by law or under its articles (free reserves {{ free|eur }}).</p>
+    <div class="mt-10 grid grid-cols-2 gap-10">{% for s in shareholders %}<div><p class="border-t border-neutral-300 pt-1">{{ s.name }}{% if s.holding %}, represented by its director{% endif %}</p><p class="text-neutral-500">Date: {{ d.decision_date|date:"j F Y" }}</p></div>{% endfor %}</div>
+  </section>
+  <section class="border-t border-neutral-200 pt-8 print:break-before-page print:border-0">
+    <p class="text-xl font-semibold text-neutral-900">Approval by the board</p>
+    <p class="text-neutral-500">Goedkeuring door het bestuur (art. 2:216 lid 2 BW, uitkeringstoets)</p>
+    <p class="mt-6">The board of {{ company.name }} approves the distribution above. Having considered the Company's financial position, the board knows of no reason, and can reasonably foresee none, why the Company would be unable to keep paying its due debts after the distribution.</p>
+    <div class="mt-10 grid grid-cols-2 gap-10"><div><p class="border-t border-neutral-300 pt-1">Director</p><p class="text-neutral-500">Date: {{ d.decision_date|date:"j F Y" }}</p></div></div>
+  </section>
+</main>
+</body>
+</html>
