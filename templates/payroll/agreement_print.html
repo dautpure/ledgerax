@@ -1,0 +1,33 @@
+{% extends "payroll/_print_base.html" %}
+{% load ui %}
+{% block title %}Management agreement {{ a.company.name }} · {{ a.client.name }}{% endblock %}
+{% block back %}{% url 'payroll:agreement' a.pk %}{% endblock %}
+{% block hint %}A template filled in from your data: have your adviser check it before signing.{% endblock %}
+{% block content %}
+<section>
+  <p class="text-xl font-semibold text-neutral-900">Management agreement</p>
+  <p class="text-neutral-500">Managementovereenkomst</p>
+  <p class="mt-6">The undersigned:</p>
+  <ol class="mt-2 list-decimal space-y-2 pl-6">
+    <li><strong>{{ a.company.name }}</strong>{% if a.company.city %}, based in {{ a.company.city }}{% endif %}{% if a.company.kvk_number %}, KvK {{ a.company.kvk_number }}{% endif %} (the "Manager"); and</li>
+    <li><strong>{{ a.client.name }}</strong>{% if a.client.city %}, based in {{ a.client.city }}{% endif %}{% if a.client.kvk_number %}, KvK {{ a.client.kvk_number }}{% endif %} (the "Company"),</li>
+  </ol>
+  <p class="mt-4">considering that the Manager employs {% if a.director %}{{ a.director.name }}{% else %}its director{% endif %} (the "Director") and that the Company wishes to have its management carried out by the Manager through the Director, agree as follows:</p>
+  <ol class="mt-4 list-decimal space-y-3 pl-6">
+    <li><strong>Services.</strong> The Manager provides the following services to the Company: {{ a.services }} The Manager has the services performed by the Director, who acts as statutory director of the Company.</li>
+    <li><strong>Time.</strong> The services take about {{ a.hours_per_week|floatformat:"-2" }} hours per week.</li>
+    <li><strong>Fee.</strong> {% if a.fee_basis == "cost_plus" %}The Company pays the Manager a fee equal to the Manager's costs for the services, including the Director's salary, employer premiums and pension, plus a margin of {{ a.markup_pct|floatformat:"-2" }}%. The fee is invoiced monthly in advance at one twelfth of the yearly calculation, currently {{ calc.monthly_fee|eur }} per month.{% elif a.fee_basis == "hourly" %}The Company pays the Manager {{ a.hourly_rate|eur }} per hour, invoiced monthly.{% else %}The Company pays the Manager a fixed fee of {{ a.monthly_fee|eur }} per month, invoiced monthly.{% endif %} {% if unity %}The parties form a VAT unity (fiscale eenheid btw), so no VAT is charged.{% else %}VAT is charged on top of the fee.{% endif %} Invoices are paid within 30 days.</li>
+    <li><strong>Review.</strong> The parties review the fee every year to make sure it remains at arm's length, as between independent parties, and record the review in writing.</li>
+    <li><strong>Salary and costs.</strong> The Manager pays the Director's salary, wage tax and premiums. The Company reimburses costs the Director makes for the Company on the basis of receipts.</li>
+    <li><strong>Liability.</strong> The Manager's liability is limited to the fee received in the twelve months before the damage occurred, except in case of intent or gross negligence.</li>
+    <li><strong>Duration and notice.</strong> The agreement starts on {{ a.start_date|date:"j F Y" }} and runs for an indefinite period{% if a.end_date %} until {{ a.end_date|date:"j F Y" }}{% endif %}. Each party can end it with {{ a.notice_months }} month(s) notice in writing. It ends automatically when the Director stops being director of the Company.</li>
+    <li><strong>Confidentiality.</strong> The Manager and the Director keep confidential all information about the Company.</li>
+    <li><strong>Applicable law.</strong> Dutch law applies; disputes go to the competent court in the district where the Company is based.</li>
+  </ol>
+  <p class="mt-6">Signed in {{ a.signed_at|default:"____________" }} on ____________.</p>
+  <div class="mt-10 grid grid-cols-2 gap-10">
+    <div><p class="border-t border-neutral-300 pt-1">{{ a.company.name }}</p><p class="text-neutral-500">by its director</p></div>
+    <div><p class="border-t border-neutral-300 pt-1">{{ a.client.name }}</p><p class="text-neutral-500">by its general meeting{% if a.director %} (the Director has a conflict of interest){% endif %}</p></div>
+  </div>
+</section>
+{% endblock %}

@@ -305,6 +305,7 @@ def _yearly_checks(company: Company, profile: ComplianceProfile, years: range) -
                     period_label=str(year),
                     detail="A director-shareholder's salary must be at least the customary "
                     "salary (gebruikelijk loon) unless a lower amount can be justified.",
+                    link=reverse("payroll:salary_checks", args=[year]),
                 )
             )
             out.append(
@@ -314,6 +315,7 @@ def _yearly_checks(company: Company, profile: ComplianceProfile, years: range) -
                     title=f"Give employees their salary statement (jaaropgave) {year}",
                     due_date=dt.date(year + 1, 1, 31),
                     period_label=str(year),
+                    link=reverse("payroll:jaaropgaven", args=[year]),
                 )
             )
             for month in range(1, 13):
@@ -325,6 +327,9 @@ def _yearly_checks(company: Company, profile: ComplianceProfile, years: range) -
                         title=f"File and pay the wage tax return {dt.date(year, month, 1):%B %Y}",
                         due_date=_month_end(nxt.year, nxt.month),
                         period_label=f"{dt.date(year, month, 1):%m-%Y}",
+                        detail="Ledgerax prepares the figures on the pay run; you file them "
+                        "in your payroll tax software.",
+                        link=f"{reverse('payroll:index')}?year={year}",
                     )
                 )
         if profile.has_management_fee:
@@ -337,6 +342,7 @@ def _yearly_checks(company: Company, profile: ComplianceProfile, years: range) -
                     period_label=str(year),
                     detail="Check the fee is still at arm's length and the agreement matches "
                     "what happens in practice.",
+                    link=reverse("payroll:agreements"),
                 )
             )
         if profile.works_for_clients:

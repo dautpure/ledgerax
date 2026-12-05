@@ -1,0 +1,66 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Management fee {{ a.client.name }}{% endblock %}
+{% block crumb %}Management fee{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <a href="{% url 'payroll:agreements' %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">All agreements</a>
+    <h1 class="page-title mt-1">{{ a.company.name }} to {{ a.client.name }}</h1>
+    <p class="page-subtitle">{{ a.get_fee_basis_display }} · from {{ a.start_date|date:"j F Y" }}{% if a.end_date %} to {{ a.end_date|date:"j F Y" }}{% endif %}{% if a.director %} · director {{ a.director.name }}{% endif %} · {% if calc.vat_unity %}same VAT unity, so no VAT on the fee{% else %}21% VAT on the fee{% endif %}</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="?year={{ year|add:'-1' }}" class="btn btn-secondary">{{ year|add:"-1" }}</a><a href="?year={{ year|add:'1' }}" class="btn btn-secondary">{{ year|add:"1" }}</a>
+    <a href="{% url 'payroll:agreement_print' a.pk %}" class="btn btn-secondary">{% icon 'document' 'size-4' %} Agreement</a>
+    <a href="{% url 'payroll:calculation_print' a.pk year %}" class="btn btn-secondary">{% icon 'document' 'size-4' %} Calculation</a>
+    {% if is_provider and can_write %}<a href="{% url 'payroll:agreement_edit' a.pk %}" class="btn btn-secondary">Edit</a>{% endif %}
+  </div>
+</div>
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <section class="card overflow-hidden lg:col-span-3">
+    <div class="card-header"><h2 class="card-title">Monthly invoices {{ year }}</h2><span class="text-xs text-neutral-500">Prepared {{ charged|eur }} excl. VAT</span></div>
+    <table class="table">
+      <thead><tr><th>Month</th><th>Invoice ({{ a.company.name }})</th><th>Bill ({{ a.client.name }})</th><th class="num">Fee</th><th></th></tr></thead>
+      <tbody>{% for m in months %}<tr>
+        <td class="font-medium text-neutral-900">{{ m.name }}</td>
+        {% if m.charge %}
+          <td class="text-sm">{% if m.charge.invoice %}{% if is_provider %}<a class="text-brand-600 hover:text-brand-700" href="{% url 'sales:detail' m.charge.invoice.pk %}">{% endif %}{{ m.charge.invoice.number|default:"Draft" }}{% if is_provider %}</a>{% endif %} <span class="text-xs text-neutral-500">{{ m.charge.invoice.get_status_display }}</span>{% else %}<span class="text-neutral-400">removed</span>{% endif %}</td>
+          <td class="text-sm">{% if m.charge.bill %}{% if not is_provider %}<a class="text-brand-600 hover:text-brand-700" href="{% url 'purchases:bill_detail' m.charge.bill.pk %}">{% endif %}{{ m.charge.bill.supplier_reference }}{% if not is_provider %}</a>{% endif %} <span class="text-xs text-neutral-500">{{ m.charge.bill.get_status_display }}</span>{% else %}<span class="text-neutral-400">removed</span>{% endif %}</td>
+          <td class="num">{{ m.charge.amount|eur }}</td>
+          <td class="text-right">{% if is_provider and can_write and m.charge.invoice.is_draft and m.charge.bill.is_draft %}<form method="post" action="{% url 'payroll:charge_remove' m.charge.pk %}" onsubmit="return confirm('Remove the draft invoice and bill of {{ m.name }}?')">{% csrf_token %}<button class="btn btn-ghost btn-sm">Remove</button></form>{% endif %}</td>
+        {% else %}
+          <td colspan="3" class="text-xs text-neutral-400">{% if m.active %}Not prepared{% else %}Agreement not running{% endif %}</td>
+          <td class="text-right">{% if m.active and is_provider and can_write %}<form method="post" action="{% url 'payroll:charge_create' a.pk year m.month %}">{% csrf_token %}<button class="btn btn-secondary btn-sm">Prepare</button></form>{% endif %}</td>
+        {% endif %}
+      </tr>{% endfor %}</tbody>
+    </table>
+    <p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">Prepare makes a draft sales invoice in the provider's books and a matching draft bill in the client's books. Check them, then finalise the invoice and approve the bill on their own screens.</p>
+  </section>
+  <div class="space-y-6 lg:col-span-2">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Fee calculation {{ year }}</h2></div>
+      <dl class="card-body grid grid-cols-2 gap-y-1.5 text-sm">
+        <dt class="text-neutral-500">Director's salary</dt><dd class="text-right tabular-nums">{{ calc.cost.salary|eur }}</dd>
+        <dt class="text-neutral-500">Holiday allowance</dt><dd class="text-right tabular-nums">{{ calc.cost.holiday|eur }}</dd>
+        <dt class="text-neutral-500">Employer premiums</dt><dd class="text-right tabular-nums">{{ calc.cost.premiums|eur }}</dd>
+        {% if calc.cost.pension %}<dt class="text-neutral-500">Pension</dt><dd class="text-right tabular-nums">{{ calc.cost.pension|eur }}</dd>{% endif %}
+        {% if calc.cost.allowances %}<dt class="text-neutral-500">Allowances</dt><dd class="text-right tabular-nums">{{ calc.cost.allowances|eur }}</dd>{% endif %}
+        <dt class="text-neutral-500">Other costs</dt><dd class="text-right tabular-nums">{{ calc.cost.other|eur }}</dd>
+        <dt class="border-t border-neutral-100 pt-1.5 font-medium">Cost per year</dt><dd class="border-t border-neutral-100 pt-1.5 text-right font-medium tabular-nums">{{ calc.cost.total|eur }}</dd>
+        <dt class="text-neutral-500">Margin {{ calc.margin_pct|floatformat:"-2" }}%</dt><dd class="text-right tabular-nums">{{ calc.margin|eur }}</dd>
+        <dt class="font-medium">Cost-plus fee per month</dt><dd class="text-right font-medium tabular-nums">{{ calc.suggested_monthly|eur }}</dd>
+        <dt class="text-neutral-500">Fee charged per month</dt><dd class="text-right tabular-nums {% if calc.monthly_fee < calc.suggested_monthly %}text-warning-text{% endif %}">{{ calc.monthly_fee|eur }}</dd>
+        <dt class="text-neutral-500">Per hour ({{ calc.hours|floatformat:0 }} hours a year)</dt><dd class="text-right tabular-nums">{{ calc.hourly|eur }}</dd>
+      </dl>
+      {% if is_provider and can_write and calc.monthly_fee != calc.suggested_monthly %}<form method="post" action="{% url 'payroll:agreement_use_suggested' a.pk %}" class="border-t border-neutral-100 px-5 py-3">{% csrf_token %}<input type="hidden" name="year" value="{{ year }}"><button class="btn btn-secondary btn-sm w-full">Use {{ calc.suggested_monthly|eur }} as the monthly fee</button></form>{% endif %}
+    </section>
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Yearly arm's-length review</h2></div>
+      <ul class="divide-y divide-neutral-100 text-sm">
+        {% for r in reviews %}<li class="flex items-center justify-between px-5 py-2.5"><a class="text-neutral-800 hover:text-brand-700" href="{% url 'payroll:review' a.pk r.year %}">Review {{ r.year }}</a><span class="text-xs text-neutral-500">{% if r.reviewed_on %}done {{ r.reviewed_on|date:"d-m-Y" }}{% else %}not finished{% endif %}</span></li>{% endfor %}
+        <li class="px-5 py-2.5"><a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:review' a.pk year %}">Open the review of {{ year }}</a></li>
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

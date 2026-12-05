@@ -1,0 +1,4 @@
+<p class="font-semibold text-neutral-900">{{ company.name }}</p>
+{% if company.address_line %}<p>{{ company.address_line }}</p>{% endif %}
+{% if company.postal_code or company.city %}<p>{{ company.postal_code }} {{ company.city }}</p>{% endif %}
+{% if company.kvk_number %}<p class="text-neutral-500">KvK {{ company.kvk_number }}</p>{% endif %}

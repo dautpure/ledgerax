@@ -8,3 +8,5 @@
 ::: ledgerax.demo.books_demo
 
 ::: ledgerax.demo.compliance_demo
+
+::: ledgerax.demo.payroll_demo

@@ -1,0 +1,24 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Customary salary {{ year }}{% endblock %}
+{% block crumb %}DGA customary salary {{ year }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <a href="{% url 'payroll:index' %}?year={{ year }}" class="text-[13px] text-neutral-500 hover:text-neutral-800">Payroll {{ year }}</a>
+    <h1 class="page-title mt-1">DGA customary salary (gebruikelijk loon) {{ year }}</h1>
+    <p class="page-subtitle">A director-shareholder must earn at least the highest of the norm amount ({{ norm|eur }} in {{ year }}), the salary in the most comparable job, and the highest salary of other employees in the group.</p>
+  </div>
+  <div class="flex gap-2"><a href="{% url 'payroll:salary_checks' year|add:'-1' %}" class="btn btn-secondary">{{ year|add:"-1" }}</a><a href="{% url 'payroll:salary_checks' year|add:'1' %}" class="btn btn-secondary">{{ year|add:"1" }}</a></div>
+</div>
+<section class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>DGA</th><th>Minimum set by</th><th class="num">Minimum</th><th class="num">Contract salary</th><th class="num">Paid so far</th><th>Result</th></tr></thead>
+    <tbody>{% for o in outcomes %}<tr class="cursor-pointer hover:bg-neutral-50" onclick="window.location='{% url 'payroll:salary_check' year o.check.employee.pk %}'">
+      <td><a class="font-medium text-neutral-900 hover:text-brand-700" href="{% url 'payroll:salary_check' year o.check.employee.pk %}">{{ o.check.employee.name }}</a></td>
+      <td class="text-sm text-neutral-600">{{ o.basis }}</td><td class="num">{{ o.required|eur }}</td><td class="num">{{ o.planned|eur }}</td><td class="num">{{ o.paid|eur }}</td>
+      <td>{% if o.ok %}<span class="badge badge-paid">Meets the rule</span>{% else %}<span class="badge badge-overdue">{{ o.shortfall|eur }} short</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="py-8 text-center text-sm text-neutral-500">No employee is marked as DGA. Tick "Director-shareholder" on the employee.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}

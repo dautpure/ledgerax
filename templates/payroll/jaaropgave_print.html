@@ -1,0 +1,31 @@
+{% extends "payroll/_print_base.html" %}
+{% load ui %}
+{% block title %}Jaaropgave {{ year }} {{ s.employee.name }}{% endblock %}
+{% block back %}{% url 'payroll:jaaropgaven' year %}{% endblock %}
+{% block content %}
+<section>
+  <div class="flex justify-between gap-6">
+    <div><p class="text-neutral-500">Employer (werkgever)</p>{% include "payroll/_company_block.html" %}<p class="text-neutral-500">Payroll tax number {{ profile.payroll_tax_number|default:"—" }}</p></div>
+    <div class="text-right"><p class="text-xl font-semibold text-neutral-900">Salary statement {{ year }}</p><p class="text-neutral-500">Jaaropgave {{ year }}</p></div>
+  </div>
+  <div class="mt-6 rounded-lg bg-neutral-50 p-4 print:bg-white print:ring-1 print:ring-neutral-200">
+    <p class="text-neutral-500">Employee (werknemer)</p>
+    <p class="font-semibold text-neutral-900">{{ s.employee.name }}</p>
+    {% if s.employee.address %}<p>{{ s.employee.address }}, {{ s.employee.postal_code }} {{ s.employee.city }}</p>{% endif %}
+    <p>BSN {{ s.employee.bsn|default:"—" }}{% if s.employee.birth_date %} · born {{ s.employee.birth_date|date:"d-m-Y" }}{% endif %} · personnel no. {{ s.employee.number }}</p>
+  </div>
+  <table class="mt-6 w-full max-w-lg text-[13px]"><tbody class="tabular-nums">
+    <tr class="border-b border-neutral-100"><td class="py-1.5">Period</td><td class="text-right">{{ s.first|date:"j F Y" }} to {{ s.last|date:"j F Y" }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1.5">Wage for wage tax (fiscaal loon)</td><td class="text-right font-semibold">{{ s.totals.taxable_wage|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1.5">Wage tax / national insurance withheld (ingehouden loonheffing)</td><td class="text-right font-semibold">{{ s.totals.wage_tax|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1.5">Payroll tax credit applied (loonheffingskorting)</td><td class="text-right">{% if s.tax_credit %}Yes{% else %}No{% endif %}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1.5">Labour tax credit applied (verrekende arbeidskorting)</td><td class="text-right">{{ s.totals.labour_credit|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1.5">Wage for the Zvw (bijdrageloon Zvw)</td><td class="text-right">{{ s.totals.zvw_wage|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1.5">Zvw employer levy (werkgeversheffing Zvw)</td><td class="text-right">{{ s.totals.zvw|eur }}</td></tr>
+    {% if s.totals.car_addition %}<tr class="border-b border-neutral-100"><td class="py-1.5">Private use company car (bijtelling)</td><td class="text-right">{{ s.totals.car_addition|eur }}</td></tr>{% endif %}
+    {% if s.totals.pension_employee %}<tr class="border-b border-neutral-100"><td class="py-1.5">Own pension contributions</td><td class="text-right">{{ s.totals.pension_employee|eur }}</td></tr>{% endif %}
+    <tr class="border-b border-neutral-100"><td class="py-1.5">Net pay received</td><td class="text-right">{{ s.totals.net_pay|eur }}</td></tr>
+  </tbody></table>
+  <p class="mt-6 text-[12px] text-neutral-500">Use these figures for your income tax return. Keep this statement. Based on {{ s.months }} booked month(s).</p>
+</section>
+{% endblock %}

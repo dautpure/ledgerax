@@ -37,7 +37,15 @@ AUDITED_MODELS = (
     "corporate.VpbEstimate",
     "corporate.FiscalUnity",
     "compliance.ComplianceProfile",
+    "payroll.PayrollProfile",
+    "payroll.Employee",
+    "payroll.SalaryCheck",
+    "payroll.ManagementAgreement",
+    "payroll.FeeReview",
 )
+
+#: Personal fields that are never copied into the audit log, only marked as set.
+MASKED_FIELDS = frozenset({"bsn", "iban"})
 
 
 @dataclass(frozen=True)
@@ -148,9 +156,13 @@ def _jsonable(obj: Model) -> dict[str, Any]:
 
     Returns:
         Field name to value, with non-primitive values converted to strings.
+        Personal numbers in :data:`MASKED_FIELDS` are replaced by "(set)".
     """
     out: dict[str, Any] = {}
     for key, value in model_to_dict(obj).items():
+        if key in MASKED_FIELDS:
+            out[key] = "(set)" if value else ""
+            continue
         out[key] = value if isinstance(value, str | int | float | bool | type(None)) else str(value)
     return out
 

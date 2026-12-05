@@ -1,0 +1,68 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Payroll {{ year }}{% endblock %}
+{% block crumb %}Payroll{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Payroll {{ year }}</h1>
+    <p class="page-subtitle">Prepare each month's payslips, check the figures, then book them with one button. Ledgerax works out the wage tax and premiums and lays out the monthly wage tax return for you to copy. It never files anything itself.</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="?year={{ year|add:'-1' }}" class="btn btn-secondary">{{ year|add:"-1" }}</a>
+    <a href="?year={{ year|add:'1' }}" class="btn btn-secondary">{{ year|add:"1" }}</a>
+    <a href="{% url 'payroll:documents' %}?year={{ year }}" class="btn btn-secondary">{% icon 'document' 'size-4' %} Documents</a>
+    <a href="{% url 'payroll:settings' %}" class="btn btn-secondary">{% icon 'settings' 'size-4' %} Settings</a>
+  </div>
+</div>
+{% if not rates_known %}<p class="alert-warning mb-4">Ledgerax does not have the official {{ year }} figures yet, so it uses the latest year it knows. Check the payslips before booking.</p>{% endif %}
+{% if not employees %}<p class="alert-info mb-4">Start by <a class="font-medium underline" href="{% url 'payroll:employee_create' %}">adding an employee</a>, for example yourself as director.</p>{% endif %}
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <section class="card overflow-hidden lg:col-span-2">
+    <div class="card-header"><h2 class="card-title">Months</h2><span class="text-xs text-neutral-500">Wage tax return due at the end of the next month</span></div>
+    <table class="table">
+      <thead><tr><th>Month</th><th>Status</th><th class="num">Gross</th><th class="num">Net pay</th><th class="num">Wage tax return</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><span class="font-medium text-neutral-900">{{ r.name }}</span><span class="block text-xs text-neutral-500">Return due {{ r.due|date:"j M Y" }}</span></td>
+          <td>{% if r.run %}<span class="badge {% if r.run.is_booked %}badge-paid{% else %}badge-draft{% endif %}">{{ r.run.get_status_display }}</span>{% else %}<span class="text-xs text-neutral-400">Not prepared</span>{% endif %}</td>
+          <td class="num">{% if r.totals %}{{ r.totals.gross|eur }}{% endif %}</td>
+          <td class="num">{% if r.totals %}{{ r.totals.net_pay|eur }}{% endif %}</td>
+          <td class="num font-medium">{% if r.totals %}{{ r.totals.to_pay|eur }}{% endif %}</td>
+          <td class="text-right">
+            {% if r.run %}<a href="{% url 'payroll:run' year r.month %}" class="btn btn-ghost btn-sm">Open</a>
+            {% elif can_write and r.staff %}<form method="post" action="{% url 'payroll:run_prepare' year r.month %}">{% csrf_token %}<button class="btn btn-secondary btn-sm">Prepare</button></form>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <div class="space-y-6">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Year {{ year }}</h2></div>
+      <ul class="divide-y divide-neutral-100 text-sm">
+        <li class="flex items-center justify-between px-5 py-2.5"><a class="text-neutral-800 hover:text-brand-700" href="{% url 'payroll:jaaropgaven' year %}">Salary statements (jaaropgave)</a><span class="text-xs text-neutral-500">by 31 Jan {{ year|add:"1" }}</span></li>
+        <li class="flex items-center justify-between px-5 py-2.5"><a class="text-neutral-800 hover:text-brand-700" href="{% url 'payroll:wkr' year %}">Staff perks budget (WKR)</a><span class="text-xs tabular-nums {% if wkr.excess %}text-danger-text{% else %}text-neutral-500{% endif %}">{{ wkr.used|eur }} of {{ wkr.free_space|eur }}</span></li>
+        {% if dgas %}<li class="flex items-center justify-between px-5 py-2.5"><a class="text-neutral-800 hover:text-brand-700" href="{% url 'payroll:salary_checks' year %}">DGA customary salary check</a><span class="text-xs text-neutral-500">{{ dgas|length }} DGA</span></li>{% endif %}
+        <li class="flex items-center justify-between px-5 py-2.5"><a class="text-neutral-800 hover:text-brand-700" href="{% url 'payroll:agreements' %}">Management fee</a><span class="text-xs text-neutral-500">holding and BV</span></li>
+        <li class="flex items-center justify-between px-5 py-2.5"><a class="text-neutral-800 hover:text-brand-700" href="{% url 'compliance:calendar' %}">Deadlines in the compliance calendar</a></li>
+      </ul>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Employer</h2><a href="{% url 'payroll:settings' %}" class="btn btn-ghost btn-sm">Change</a></div>
+      <dl class="card-body grid grid-cols-2 gap-y-1.5 text-sm">
+        <dt class="text-neutral-500">Payroll tax number</dt><dd class="text-right">{{ profile.payroll_tax_number|default:"—" }}</dd>
+        <dt class="text-neutral-500">Employer size</dt><dd class="text-right">{% if profile.large_employer %}Large{% else %}Small{% endif %}</dd>
+        <dt class="text-neutral-500">Salary paid on</dt><dd class="text-right">day {{ profile.pay_day }}</dd>
+        <dt class="text-neutral-500">Holiday allowance in</dt><dd class="text-right">month {{ profile.holiday_pay_month }}</dd>
+        <dt class="text-neutral-500">Employees</dt><dd class="text-right"><a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:employees' %}">{{ employees|length }}</a></dd>
+      </dl>
+    </section>
+  </div>
+</div>
+{% endblock %}

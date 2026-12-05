@@ -362,6 +362,7 @@ class JournalEntry(TenantModel):
         CLOSING = "closing", "Year-end closing"
         TAX = "tax", "Corporate income tax"
         DIVIDEND = "dividend", "Dividend"
+        PAYROLL = "payroll", "Payroll"
 
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="journal_entries")
     number = models.CharField(max_length=20)

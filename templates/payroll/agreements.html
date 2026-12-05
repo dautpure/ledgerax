@@ -1,0 +1,24 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Management fee{% endblock %}
+{% block crumb %}Management fee{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Management fee</h1>
+    <p class="page-subtitle">When the director is employed by the holding and runs the operating BV, the BV pays the holding a monthly management fee and the holding pays the salary. Set up the agreement in the holding; Ledgerax calculates a fee that covers the cost plus a margin, prepares the monthly invoice and bill, and keeps the yearly arm's-length review.</p>
+  </div>
+  {% if can_write %}<a href="{% url 'payroll:agreement_create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New agreement</a>{% endif %}
+</div>
+<section class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Provider (employs the director)</th><th>Client (pays the fee)</th><th>Director</th><th>Basis</th><th class="num">Fee per month</th><th class="num">Invoiced {{ year }}</th></tr></thead>
+    <tbody>{% for r in rows %}<tr class="cursor-pointer hover:bg-neutral-50" onclick="window.location='{% url 'payroll:agreement' r.a.pk %}'">
+      <td><a class="font-medium text-neutral-900 hover:text-brand-700" href="{% url 'payroll:agreement' r.a.pk %}">{{ r.a.company.name }}</a></td>
+      <td>{{ r.a.client.name }}</td><td class="text-sm">{{ r.a.director.name|default:"—" }}</td><td class="text-sm text-neutral-600">{{ r.a.get_fee_basis_display }}{% if r.calc.vat_unity %}<span class="block text-xs">VAT unity: no VAT</span>{% endif %}</td>
+      <td class="num font-medium">{{ r.calc.monthly_fee|eur }}</td><td class="num">{{ r.charged|eur }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="py-8 text-center text-sm text-neutral-500">No agreements yet.{% if can_write %} Open the holding and add one.{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}

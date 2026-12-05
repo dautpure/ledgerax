@@ -1,0 +1,47 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Payroll documents {{ year }}{% endblock %}
+{% block crumb %}Payroll documents {{ year }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <a href="{% url 'payroll:index' %}?year={{ year }}" class="text-[13px] text-neutral-500 hover:text-neutral-800">Payroll {{ year }}</a>
+    <h1 class="page-title mt-1">Documents and proof {{ year }}</h1>
+    <p class="page-subtitle">Every document Ledgerax can make for the payroll and the holding and BV set-up. Each is filled in from the current figures; print it or save it as PDF and keep it for 7 years.</p>
+  </div>
+  <div class="flex gap-2"><a href="?year={{ year|add:'-1' }}" class="btn btn-secondary">{{ year|add:"-1" }}</a><a href="?year={{ year|add:'1' }}" class="btn btn-secondary">{{ year|add:"1" }}</a></div>
+</div>
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+  <section class="card overflow-hidden">
+    <div class="card-header"><h2 class="card-title">Per employee</h2></div>
+    <ul class="divide-y divide-neutral-100 text-sm">{% for e in employees %}
+      <li class="px-5 py-3"><p class="font-medium text-neutral-900">{{ e.name }}</p>
+        <p class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+          <a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:employment' e.pk %}">{% if e.is_director %}Director agreement{% else %}Employment agreement{% endif %}</a>
+          <a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:jaaropgave' year e.pk %}">Salary statement {{ year }}</a>
+          {% if e.is_dga %}<a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:salary_check_print' year e.pk %}">Customary salary substantiation</a>
+          <a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:salary_resolution' year e.pk %}">Shareholders' resolution on salary</a>{% endif %}
+        </p></li>
+    {% empty %}<li class="px-5 py-6 text-center text-neutral-500">No employees.</li>{% endfor %}</ul>
+  </section>
+  <section class="card overflow-hidden">
+    <div class="card-header"><h2 class="card-title">Per month</h2></div>
+    <ul class="divide-y divide-neutral-100 text-sm">{% for r in runs %}
+      <li class="flex items-center justify-between gap-3 px-5 py-2.5"><span>{{ r.first_day|date:"F" }} <span class="badge {% if r.is_booked %}badge-paid{% else %}badge-draft{% endif %} ml-1">{{ r.get_status_display }}</span></span>
+        <span class="flex gap-4"><a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:payslips' r.year r.month %}">Payslips</a><a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:wage_return' r.year r.month %}">Wage tax figures</a></span></li>
+    {% empty %}<li class="px-5 py-6 text-center text-neutral-500">No months prepared in {{ year }}.</li>{% endfor %}</ul>
+  </section>
+  <section class="card overflow-hidden lg:col-span-2">
+    <div class="card-header"><h2 class="card-title">Management fee</h2></div>
+    <ul class="divide-y divide-neutral-100 text-sm">{% for a in agreements %}
+      <li class="px-5 py-3"><p class="font-medium text-neutral-900">{{ a.company.name }} to {{ a.client.name }}</p>
+        <p class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+          <a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:agreement_print' a.pk %}">Management agreement</a>
+          <a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:calculation_print' a.pk year %}">Fee calculation {{ year }}</a>
+          <a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:review_print' a.pk year %}">Arm's-length review {{ year }}</a>
+          <a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:agreement' a.pk %}?year={{ year }}">Invoices</a>
+        </p></li>
+    {% empty %}<li class="px-5 py-6 text-center text-neutral-500">No management agreement. <a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:agreements' %}">Set one up</a> when a director employed here works for a group company.</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}

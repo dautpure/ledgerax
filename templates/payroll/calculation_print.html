@@ -1,0 +1,27 @@
+{% extends "payroll/_print_base.html" %}
+{% load ui %}
+{% block title %}Fee calculation {{ year }} · {{ a.company.name }}{% endblock %}
+{% block back %}{% url 'payroll:agreement' a.pk %}?year={{ year }}{% endblock %}
+{% block content %}
+<section>
+  <p class="text-xl font-semibold text-neutral-900">Management fee calculation {{ year }}</p>
+  <p class="text-neutral-500">{{ a.company.name }} to {{ a.client.name }}{% if a.director %} · director {{ a.director.name }}{% endif %}</p>
+  <p class="mt-6">The fee covers what the director costs {{ a.company.name }} for a full year, from the contract figures and the official {{ year }} rates, plus a margin.</p>
+  <table class="mt-4 w-full max-w-xl"><tbody class="tabular-nums">
+    <tr class="border-b border-neutral-100"><td class="py-1">Gross salary{% if a.director %} ({{ a.director.monthly_salary|eur }} × 12){% endif %}</td><td class="text-right">{{ calc.cost.salary|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Holiday allowance</td><td class="text-right">{{ calc.cost.holiday|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Employer premiums and Zvw levy</td><td class="text-right">{{ calc.cost.premiums|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Employer pension</td><td class="text-right">{{ calc.cost.pension|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Allowances</td><td class="text-right">{{ calc.cost.allowances|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Other costs (insurance, car, phone)</td><td class="text-right">{{ calc.cost.other|eur }}</td></tr>
+    <tr class="border-b border-neutral-300 font-semibold"><td class="py-1">Total cost</td><td class="text-right">{{ calc.cost.total|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Margin {{ calc.margin_pct|floatformat:"-2" }}%</td><td class="text-right">{{ calc.margin|eur }}</td></tr>
+    <tr class="border-b border-neutral-300 font-semibold"><td class="py-1">Fee per year</td><td class="text-right">{{ calc.yearly_fee|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Cost-plus fee per month</td><td class="text-right">{{ calc.suggested_monthly|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Fee charged per month ({{ a.get_fee_basis_display|lower }})</td><td class="text-right">{{ calc.monthly_fee|eur }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Hours per year ({{ a.hours_per_week|floatformat:"-2" }} a week, 46 weeks)</td><td class="text-right">{{ calc.hours|floatformat:0 }}</td></tr>
+    <tr class="border-b border-neutral-100"><td class="py-1">Effective rate per hour</td><td class="text-right">{{ calc.hourly|eur }}</td></tr>
+    <tr><td class="py-1">VAT</td><td class="text-right">{% if calc.vat_unity %}none (VAT unity){% else %}21% on top{% endif %}</td></tr>
+  </tbody></table>
+</section>
+{% endblock %}

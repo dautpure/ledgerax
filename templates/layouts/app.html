@@ -54,7 +54,7 @@
       {% for section in navigation %}
       <p class="nav-section">{{ section.title }}</p>
       <ul class="space-y-px">
-        {% for item in section.items %}{% if not item.admin_only or tenant.is_account_admin %}
+        {% for item in section.items %}{% if not item.payroll_only or tenant.sees_payroll %}{% if not item.admin_only or tenant.is_account_admin %}
         <li>
           <a class="nav-link" href="{% if item.url_name %}{% url item.url_name %}{% else %}{% url 'web:coming_soon' item.slug %}{% endif %}"
              {% if active_nav == item.slug %}aria-current="page"{% endif %}>
@@ -63,7 +63,7 @@
             {% if item.phase %}<span class="nav-phase" title="Arrives in roadmap phase {{ item.phase }}">P{{ item.phase }}</span>{% endif %}
           </a>
         </li>
-        {% endif %}{% endfor %}
+        {% endif %}{% endif %}{% endfor %}
       </ul>
       {% endfor %}
     </nav>
