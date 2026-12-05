@@ -21,6 +21,21 @@ Another bank? Download the **Ledgerax CSV template** from the upload page
 and fill in: date, amount (minus for money out), counterparty name, IBAN,
 description and reference.
 
+### Sample statements (test environments only)
+
+On development and staging the upload page also has a **Sample statements**
+card. It writes CSV files in the ING, Rabobank, ABN AMRO, bunq and Knab
+layouts that pay what the active company has open right now: invoices,
+credit notes, bills, expenses paid from the bank and finalised VAT quarters.
+Each open item is in one file only, so you can upload all five (download them
+one by one or as a zip). Some lines are deliberately harder: a part payment,
+customers who left out the invoice number, bank charges, interest, a transfer
+to savings, everyday costs with no bill (rent, insurance, lease, software) and
+money from an unknown sender. Pick the bank account first so
+the files carry its IBAN. A payment that is already on an uploaded line
+waiting to be linked is left out, so nothing is paid twice. The card is never
+shown in production.
+
 ## Link a bank line
 
 Open a line from the list. You can:
