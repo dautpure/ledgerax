@@ -6,7 +6,7 @@ direction needs revisiting; the prompt lives in this file so the brief is
 reproducible.
 
 Usage:
-    GEMINI_API_KEY=... python scripts/gemini_design.py [--model MODEL]
+    GEMINI_API_KEY=... python scripts/gemini_design.py [--brief base|refresh] [--model MODEL]
 """
 
 from __future__ import annotations
@@ -50,6 +50,33 @@ Deliver, in Markdown:
 Keep it concrete and implementable; no prose padding.
 """
 
+REFRESH_PROMPT = """You are a principal product designer. Ledgerax is a B2B
+finance web app for Dutch freelancers, BV holdings and their accountants
+(invoices, VAT, ledger, bank reconciliation, payroll, compliance calendar).
+Stack: server-rendered Django + HTMX + Tailwind CSS v4, self-hosted Inter
+font, no third-party CDNs, WCAG 2.1 AA.
+
+The owner says the first version looks old-fashioned: a dusty slate-blue
+brand (#3a567a), flat white boxes with grey borders, a plain white sidebar,
+stock Django admin styling and a centred box login. Redesign it so it is on
+par with Linear, Stripe Dashboard, Mercury and Moneybird in 2026: crisp,
+confident, calm, precise, not a generic template.
+
+Deliver, in Markdown, concrete and implementable (hex values, px):
+1. Visual direction in 5 bullets: what makes it feel modern and trustworthy.
+2. A new brand colour (50-950 scale) and neutral scale. Explain the choice.
+3. Surfaces, borders, shadows and radii (cards, inputs, buttons, menus).
+4. App shell: sidebar (colour, workspace/company switcher placement, nav
+   item states), top bar (breadcrumbs, search with keyboard hint).
+5. Dashboard for an empty new company: greeting, KPI cards, a getting-started
+   checklist, how to make empty states look intentional, no fake data.
+6. Login: layout (split screen or not), what goes on the brand side.
+7. Admin console (Django admin re-skin through CSS variables and overrides):
+   header, modules, tables, buttons, forms; keep it consistent with the app.
+8. Five specific details that separate a polished SaaS UI from a template.
+Keep it tight; no prose padding.
+"""
+
 
 def main() -> int:
     """Call the Gemini API with the design prompt and write the brief to disk.
@@ -61,18 +88,25 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="gemini-3.1-pro-preview")
     parser.add_argument(
-        "--out",
-        default=str(
-            pathlib.Path(__file__).resolve().parent.parent / "docs/design/gemini-design-brief.md"
-        ),
+        "--brief",
+        choices=["base", "refresh"],
+        default="base",
+        help="base: the original design system; refresh: the 2026 modernisation brief.",
     )
+    parser.add_argument("--out", default=None)
     args = parser.parse_args()
+    design_dir = pathlib.Path(__file__).resolve().parent.parent / "docs/design"
+    prompt = REFRESH_PROMPT if args.brief == "refresh" else PROMPT
+    out = args.out or str(
+        design_dir
+        / ("gemini-design-refresh.md" if args.brief == "refresh" else "gemini-design-brief.md")
+    )
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         print("GEMINI_API_KEY is not set", file=sys.stderr)
         return 1
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{args.model}:generateContent"
-    body = json.dumps({"contents": [{"parts": [{"text": PROMPT}]}]}).encode()
+    body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
     req = urllib.request.Request(
         url, data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key}
     )
@@ -83,14 +117,15 @@ def main() -> int:
     if not text:
         print(json.dumps(data, indent=2), file=sys.stderr)
         return 1
+    title = "Gemini design refresh (2026)" if args.brief == "refresh" else "Gemini design brief"
     header = (
-        "# Gemini design brief\n\n"
+        f"# {title}\n\n"
         f"Generated with `{args.model}` by `scripts/gemini_design.py`. "
         "This is the design direction; the implemented tokens live in "
         "`assets/app.css`.\n\n---\n\n"
     )
-    pathlib.Path(args.out).write_text(header + text, encoding="utf-8")
-    print(f"wrote {args.out}")
+    pathlib.Path(out).write_text(header + text, encoding="utf-8")
+    print(f"wrote {out}")
     return 0
 
 

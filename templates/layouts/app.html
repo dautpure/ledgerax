@@ -1,96 +1,115 @@
 {% extends "base.html" %}
 {% load static ui %}
 {% block body %}
+<div class="htmx-bar" id="htmx-bar" aria-hidden="true"></div>
 {% include "_messages.html" %}
 <div class="flex min-h-full">
-  {# Sidebar #}
-  <aside class="fixed inset-y-0 left-0 z-30 flex w-60 flex-col border-r border-border-subtle bg-surface">
-    <a href="{% url 'web:dashboard' %}" class="flex h-14 items-center gap-2.5 border-b border-border-subtle px-5">
-      <img src="{% static 'img/logo-mark.svg' %}" alt="" class="size-7">
-      <span class="text-[15px] font-semibold tracking-tight text-neutral-900">Ledgerax</span>
-      {% if ledgerax_env != "prod" %}<span class="badge badge-warning ml-auto uppercase">{{ ledgerax_env }}</span>{% endif %}
-    </a>
+  {# Sidebar: dark, with the company switcher on top (workspace style) #}
+  <aside class="fixed inset-y-0 left-0 z-30 flex w-64 flex-col bg-neutral-950 text-neutral-400">
+    <div class="flex h-14 items-center gap-2.5 px-5">
+      <a href="{% url 'web:dashboard' %}" class="flex items-center gap-2.5">
+        <img src="{% static 'img/logo-mark.svg' %}" alt="" class="size-7">
+        <span class="text-[15px] font-semibold tracking-tight text-white">Ledgerax</span>
+      </a>
+      {% if ledgerax_env != "prod" %}<span class="ml-auto rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-amber-300 uppercase ring-1 ring-amber-300/30 ring-inset">{{ ledgerax_env }}</span>{% endif %}
+    </div>
+
+    {% if tenant.companies %}
+    <details class="relative mx-3 mb-1">
+      <summary class="flex cursor-pointer list-none items-center gap-2.5 rounded-lg bg-white/[0.04] px-2.5 py-2 ring-1 ring-white/[0.08] transition-colors hover:bg-white/[0.07]" aria-label="Switch company">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-md bg-brand-600 text-xs font-semibold text-white">{{ tenant.company.name|slice:":2"|upper }}</span>
+        <span class="min-w-0 flex-1 text-left leading-tight">
+          <span class="block truncate text-[13px] font-semibold text-white">{{ tenant.company.name }}</span>
+          <span class="block truncate text-[11px] text-neutral-500">{% if tenant.company.kvk_number %}KvK {{ tenant.company.kvk_number }}{% else %}{{ tenant.account.name }}{% endif %}</span>
+        </span>
+        {% icon 'chevrons' 'size-3.5 shrink-0 text-neutral-500' %}
+      </summary>
+      <div class="menu left-0 w-full min-w-64">
+        <p class="eyebrow px-2.5 pt-1.5 pb-1">{{ tenant.account.name }}</p>
+        {% for c in tenant.companies %}
+        <form method="post" action="{% url 'web:switch_company' %}">{% csrf_token %}
+          <input type="hidden" name="company_id" value="{{ c.pk }}"><input type="hidden" name="next" value="{{ request.path }}">
+          <button class="menu-item justify-between {% if c.pk == tenant.company.pk %}font-semibold text-neutral-900{% endif %}">
+            <span class="flex min-w-0 items-center gap-2.5">
+              <span class="flex size-6 shrink-0 items-center justify-center rounded {% if c.pk == tenant.company.pk %}bg-brand-600 text-white{% else %}bg-neutral-100 text-neutral-600{% endif %} text-[10px] font-semibold">{{ c.name|slice:":2"|upper }}</span>
+              <span class="min-w-0 truncate">{{ c.name }}<span class="block text-[11px] font-normal text-neutral-500">{{ c.get_legal_form_display }}</span></span>
+            </span>
+            {% if c.pk == tenant.company.pk %}{% icon 'check' 'size-4 shrink-0 text-brand-600' %}{% endif %}
+          </button>
+        </form>
+        {% endfor %}
+      </div>
+    </details>
+    {% endif %}
+
     <nav class="flex-1 overflow-y-auto px-3 pb-6" aria-label="Main">
       {% for section in navigation %}
       <p class="nav-section">{{ section.title }}</p>
-      <ul class="space-y-0.5">
+      <ul class="space-y-px">
         {% for item in section.items %}
         <li>
           <a class="nav-link" href="{% if item.slug == 'dashboard' %}{% url 'web:dashboard' %}{% elif item.slug == 'activity' %}{% url 'web:activity' %}{% else %}{% url 'web:coming_soon' item.slug %}{% endif %}"
              {% if active_nav == item.slug %}aria-current="page"{% endif %}>
-            {% icon item.icon 'size-4 text-neutral-400' %}
+            {% icon item.icon 'size-4' %}
             <span class="flex-1">{{ item.label }}</span>
-            {% if item.phase %}<span class="text-[10px] font-medium text-neutral-400">P{{ item.phase }}</span>{% endif %}
+            {% if item.phase %}<span class="nav-phase" title="Arrives in roadmap phase {{ item.phase }}">P{{ item.phase }}</span>{% endif %}
           </a>
         </li>
         {% endfor %}
       </ul>
       {% endfor %}
     </nav>
-    <div class="border-t border-border-subtle px-5 py-3 text-xs text-neutral-400">
-      Version <span class="font-mono">{{ ledgerax_version|truncatechars:9 }}</span>
+
+    <div class="flex items-center gap-2 border-t border-white/[0.06] px-5 py-3 text-[11px] text-neutral-500">
+      <span class="size-1.5 rounded-full bg-emerald-400"></span>
+      <span>Version <span class="font-mono text-neutral-400">{{ ledgerax_version|truncatechars:9 }}</span></span>
+      <span class="ml-auto">EU hosted</span>
     </div>
   </aside>
 
-  <div class="flex min-w-0 flex-1 flex-col pl-60">
+  <div class="flex min-w-0 flex-1 flex-col pl-64">
     {# Top bar #}
-    <header class="sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-border-subtle bg-surface/95 px-6 backdrop-blur">
-      {% if tenant.companies %}
-      <details class="relative">
-        <summary class="flex cursor-pointer list-none items-center gap-2.5 rounded-md border border-neutral-200 bg-white py-1.5 pr-2 pl-2.5 shadow-xs hover:bg-neutral-50" aria-label="Switch company">
-          <span class="flex size-6 items-center justify-center rounded bg-brand-100 text-brand-700">{% icon 'building' 'size-3.5' %}</span>
-          <span class="text-left leading-tight">
-            <span class="block text-sm font-semibold text-neutral-900">{{ tenant.company.name }}</span>
-            <span class="block text-[11px] text-neutral-500">{{ tenant.account.name }}</span>
-          </span>
-          {% icon 'chevrons' 'size-3.5 text-neutral-400 ml-1' %}
-        </summary>
-        <div class="absolute left-0 mt-1.5 w-72 rounded-lg border border-neutral-200 bg-white p-1.5 shadow-md">
-          <p class="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-neutral-400 uppercase">Companies</p>
-          {% for c in tenant.companies %}
-          <form method="post" action="{% url 'web:switch_company' %}">{% csrf_token %}
-            <input type="hidden" name="company_id" value="{{ c.pk }}"><input type="hidden" name="next" value="{{ request.path }}">
-            <button class="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-sm hover:bg-neutral-50 {% if c.pk == tenant.company.pk %}font-semibold text-brand-700{% else %}text-neutral-700{% endif %}">
-              <span>{{ c.name }}<span class="block text-[11px] font-normal text-neutral-500">{{ c.get_legal_form_display }}</span></span>
-              {% if c.pk == tenant.company.pk %}{% icon 'check' 'size-4 text-brand-600' %}{% endif %}
-            </button>
-          </form>
-          {% endfor %}
-        </div>
-      </details>
-      {% endif %}
+    <header class="sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-border-subtle bg-white/85 px-8 backdrop-blur-md">
+      <nav aria-label="Breadcrumb" class="flex min-w-0 items-center gap-1.5 text-[13px]">
+        <span class="truncate text-neutral-500">{% if tenant.company %}{{ tenant.company.name }}{% elif tenant.account %}{{ tenant.account.name }}{% else %}Ledgerax{% endif %}</span>
+        {% icon 'chevron-right' 'size-3.5 shrink-0 text-neutral-300' %}
+        <span class="truncate font-medium text-neutral-900">{% block crumb %}{% endblock %}</span>
+      </nav>
 
-      <label class="relative ml-2 hidden w-80 md:block">
-        <span class="sr-only">Search</span>
-        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-neutral-400">{% icon 'search' 'size-4' %}</span>
-        <input type="search" placeholder="Search invoices, customers, ledger…" class="input pl-9" disabled title="Search arrives with the first modules (phase 2)">
-      </label>
-
-      <div class="ml-auto flex items-center gap-2">
-        <span class="htmx-indicator text-xs text-neutral-400">Loading…</span>
-        <button type="button" class="btn btn-ghost btn-sm" aria-label="Notifications">{% icon 'bell' 'size-4' %}</button>
-        <details class="relative">
-          <summary class="flex cursor-pointer list-none items-center gap-2 rounded-md py-1 pr-1 pl-1 hover:bg-neutral-100" aria-label="User menu">
-            <span class="flex size-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">{{ user.initials }}</span>
+      <div class="ml-auto flex items-center gap-1.5">
+        <label class="relative mr-2 hidden w-64 lg:block">
+          <span class="sr-only">Search</span>
+          <span class="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-neutral-400">{% icon 'search' 'size-4' %}</span>
+          <input type="search" placeholder="Search…" class="input h-8 border-neutral-200 bg-neutral-50 pr-12 pl-8 text-[13px] shadow-none" disabled title="Search arrives with the first modules (phase 2)">
+          <span class="pointer-events-none absolute inset-y-0 right-2 flex items-center"><kbd class="kbd">⌘K</kbd></span>
+        </label>
+        <a href="{% url 'web:activity' %}" class="btn btn-ghost btn-icon" aria-label="Activity" title="Activity">{% icon 'bell' 'size-4' %}</a>
+        <details class="relative ml-1">
+          <summary class="flex cursor-pointer list-none items-center rounded-full ring-offset-2 transition hover:ring-2 hover:ring-neutral-200" aria-label="User menu">
+            <span class="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-xs font-semibold text-white">{{ user.initials }}</span>
           </summary>
-          <div class="absolute right-0 mt-1.5 w-64 rounded-lg border border-neutral-200 bg-white p-1.5 shadow-md">
-            <div class="border-b border-neutral-100 px-2.5 pt-1.5 pb-2.5">
+          <div class="menu right-0 w-64">
+            <div class="mb-1 border-b border-neutral-100 px-2.5 pt-1.5 pb-2.5">
               <p class="text-sm font-semibold text-neutral-900">{{ user.display_name }}</p>
-              <p class="text-xs text-neutral-500">{{ user.email }}</p>
+              <p class="truncate text-xs text-neutral-500">{{ user.email }}</p>
               {% if tenant.role %}<span class="badge badge-sent mt-2 capitalize">{{ tenant.role|cut:"_" }}</span>{% endif %}
             </div>
-            {% if user.is_staff %}<a href="{% url 'admin:index' %}" class="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-neutral-700 hover:bg-neutral-50">{% icon 'shield' 'size-4 text-neutral-400' %} Admin console</a>{% endif %}
+            {% if user.is_staff %}<a href="{% url 'admin:index' %}" class="menu-item">{% icon 'shield' 'size-4 text-neutral-400' %} Admin console</a>{% endif %}
             <form method="post" action="{% url 'logout' %}">{% csrf_token %}
-              <button class="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-50">{% icon 'logout' 'size-4 text-neutral-400' %} Sign out</button>
+              <button class="menu-item">{% icon 'logout' 'size-4 text-neutral-400' %} Sign out</button>
             </form>
           </div>
         </details>
       </div>
     </header>
 
-    <main class="flex-1 px-6 py-6">
+    <main class="mx-auto w-full max-w-[1400px] flex-1 px-8 py-8">
       {% block content %}{% endblock %}
     </main>
   </div>
 </div>
+<script>
+  document.body.addEventListener("htmx:beforeRequest", () => document.getElementById("htmx-bar").classList.add("htmx-request"));
+  document.body.addEventListener("htmx:afterRequest", () => document.getElementById("htmx-bar").classList.remove("htmx-request"));
+</script>
 {% endblock %}
