@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}No access{% endblock %}
+{% block body %}
+<div class="mx-auto flex min-h-full max-w-md flex-col items-center justify-center px-6 py-16 text-center">
+  <span class="empty-icon">{% icon 'lock' 'size-5' %}</span>
+  <h1 class="mt-4 text-xl font-semibold text-neutral-900">You don't have access to this page</h1>
+  <p class="mt-2 text-sm text-neutral-500">{% if exception %}{{ exception }}{% else %}Your role doesn't allow this.{% endif %}</p>
+  <a href="{% url 'web:dashboard' %}" class="btn btn-primary mt-6">Back to the dashboard</a>
+</div>
+{% endblock %}

@@ -6,7 +6,6 @@
 <div class="card empty mx-auto mt-10 max-w-lg py-14">
   <span class="empty-icon">{% icon 'lock' 'size-5' %}</span>
   <p class="mt-4 text-base font-semibold text-neutral-900">You're signed in, but not part of an account yet</p>
-  <p class="mt-1 text-sm text-neutral-500">Ask the account owner to add you to their account and give you a role in a company.</p>
-  {% if user.is_staff %}<a class="btn btn-primary mt-5" href="{% url 'admin:index' %}">Open admin console</a>{% endif %}
+  <p class="mt-1 text-sm text-neutral-500">Ask your customer admin to add you to their account and give you a role in a company.</p>
 </div>
 {% endblock %}

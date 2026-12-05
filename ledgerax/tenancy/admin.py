@@ -1,11 +1,16 @@
-"""Admin console screens for accounts, companies, users' access and roles.
+"""Platform screens for customer accounts, companies, users' access and roles.
 
-The admin console runs with the RLS bypass for staff users (see
-:mod:`ledgerax.tenancy.middleware`), so platform staff see every account.
+The platform area runs with the RLS bypass for staff users (see
+:mod:`ledgerax.tenancy.middleware`), so the platform admin sees every account.
+Adding an account also creates its ``admin@<name>.com`` customer admin.
 """
 
-from django.contrib import admin
+from typing import Any
 
+from django.contrib import admin, messages
+from django.http import HttpRequest
+
+from ledgerax.tenancy.admins import ensure_customer_admin
 from ledgerax.tenancy.models import Account, AccountUser, Company, Membership
 
 
@@ -31,13 +36,30 @@ class AccountUserInline(admin.TabularInline):
 
 @admin.register(Account)
 class AccountAdmin(admin.ModelAdmin):
-    """Manage customer accounts, their companies and users."""
+    """Manage customer accounts, their plan, companies and users."""
 
-    list_display = ("name", "slug", "is_demo", "company_count", "created_at")
-    list_filter = ("is_demo",)
+    list_display = ("name", "slug", "plan", "is_demo", "company_count", "created_at")
+    list_filter = ("is_demo", "plan")
     search_fields = ("name", "slug")
     readonly_fields = ("created_at",)
     inlines = (CompanyInline, AccountUserInline)
+
+    def save_model(self, request: HttpRequest, obj: Account, form: Any, change: bool) -> None:
+        """Save the account; for a new one, create its customer admin login.
+
+        Args:
+            request: The current request.
+            obj: The account.
+            form: The submitted form.
+            change: False when the account is new.
+        """
+        super().save_model(request, obj, form, change)
+        if not change:
+            user = ensure_customer_admin(obj)
+            messages.info(
+                request,
+                f"Customer admin {user.email} created. Set a password for it under Users.",
+            )
 
     @admin.display(description="Companies")
     def company_count(self, obj: Account) -> int:

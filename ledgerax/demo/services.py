@@ -29,7 +29,8 @@ from ledgerax.demo.factories import (
 )
 from ledgerax.purchases.models import Bill, Expense
 from ledgerax.sales.models import Invoice
-from ledgerax.tenancy.models import Account, AccountUser, Company, Membership
+from ledgerax.tenancy.admins import ensure_customer_admin
+from ledgerax.tenancy.models import Account, Company, Membership
 from ledgerax.timesheets.models import TimeEntry
 from ledgerax.users.models import User
 
@@ -97,17 +98,21 @@ def ensure_enabled() -> None:
         raise DemoToolsDisabledError("Demo-data tools are disabled in this environment.")
 
 
-def _seed_account(admin_user: User | None) -> DemoSummary:
-    """Create one demo account: a three-level group of companies and four users.
+#: Password of every demo user, including the demo customer admins.
+DEMO_PASSWORD = "ledgerax-demo"  # noqa: S105 - demo data only, never in production
+
+
+def _seed_account() -> DemoSummary:
+    """Create one demo account: a three-level group of companies and five users.
 
     The group is a holding at the top that owns one or two operating BVs
     (100%) and an intermediate holding (100%), which in turn owns 51% of a
     venture BV. Each operating BV and the venture also get about four months
     of books (see :mod:`ledgerax.demo.books_demo`).
 
-    Args:
-        admin_user: Optional real user to add as account admin, so a developer
-            can open the demo account.
+    The users are the customer admin ``admin@<surname>group.com`` (sees
+    every company), an owner of every company, an accountant, a member of one
+    operating BV and a read-only viewer of the holding.
 
     Returns:
         Counts of what was created.
@@ -149,8 +154,8 @@ def _seed_account(admin_user: User | None) -> DemoSummary:
     member = UserFactory()
     accountant = UserFactory()
     viewer = UserFactory()
-    AccountUserFactory(account=account, user=owner, is_admin=True)
-    for u in (member, accountant, viewer):
+    ensure_customer_admin(account, password=DEMO_PASSWORD)  # type: ignore[arg-type]
+    for u in (owner, member, accountant, viewer):
         AccountUserFactory(account=account, user=u)
     memberships = 0
     for company in companies:
@@ -160,8 +165,6 @@ def _seed_account(admin_user: User | None) -> DemoSummary:
     MembershipFactory(company=werk_bvs[0], user=member, role=Membership.Role.MEMBER)
     MembershipFactory(company=holding, user=viewer, role=Membership.Role.READ_ONLY)
     memberships += 2
-    if admin_user is not None:
-        AccountUser.objects.create(account=account, user=admin_user, is_admin=True)  # type: ignore[misc]
     books = BooksCounts()
     for company in operating:
         c = seed_company_books(company, owner)  # type: ignore[arg-type]
@@ -169,7 +172,7 @@ def _seed_account(admin_user: User | None) -> DemoSummary:
     return DemoSummary(
         accounts=1,
         companies=len(companies),
-        users=4,
+        users=5,
         memberships=memberships,
         contacts=books.contacts,
         time_entries=books.time_entries,
@@ -180,12 +183,15 @@ def _seed_account(admin_user: User | None) -> DemoSummary:
     )
 
 
-def seed_demo(accounts: int = 3, *, admin_user: User | None = None) -> DemoSummary:
+def seed_demo(accounts: int = 3) -> DemoSummary:
     """Create demo accounts with companies, users and memberships.
+
+    Each account gets its own ``admin@<name>.com`` customer admin. Platform
+    admins are never added to demo accounts; they look inside with a
+    read-only "log in as" session.
 
     Args:
         accounts: How many demo accounts to create (1 to 50).
-        admin_user: Optional real user to make admin of every demo account.
 
     Returns:
         Counts of what was created.
@@ -200,7 +206,7 @@ def seed_demo(accounts: int = 3, *, admin_user: User | None = None) -> DemoSumma
     total = DemoSummary()
     with bypass_rls(), transaction.atomic():
         for _ in range(accounts):
-            total = total + _seed_account(admin_user)
+            total = total + _seed_account()
         audit.record("demo.seed", summary=f"Generated demo data: {total}")
     return total
 

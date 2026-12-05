@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from ledgerax.books.models import LedgerAccount
 from ledgerax.books.vat import VatCode
+from ledgerax.tenancy.impersonation import system_setup
 from ledgerax.tenancy.models import Company
 
 T = LedgerAccount.Type
@@ -111,6 +112,19 @@ def ensure_chart(company: Company) -> int:
 
     Returns:
         The number of accounts created.
+    """
+    with system_setup():
+        return _ensure_chart(company)
+
+
+def _ensure_chart(company: Company) -> int:
+    """Do the work of :func:`ensure_chart`.
+
+    Args:
+        company: The company.
+
+    Returns:
+        The number of rows created.
     """
     existing = set(LedgerAccount.objects.filter(company=company).values_list("code", "system_key"))
     codes = {code for code, _ in existing}

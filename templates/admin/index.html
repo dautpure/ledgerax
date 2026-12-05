@@ -9,11 +9,18 @@
 <div class="lx-home-header">
   <div>
     <h1>Platform administration</h1>
-    <p>Manage accounts, companies, people and access across Ledgerax.</p>
+    <p>Manage customers, pricing plans, features and demo data across Ledgerax. Customer data is only visible in a read-only "log in as" session.</p>
   </div>
 </div>
 <div class="lx-layout">
   <div class="lx-grid" id="content-main">
+    {% if platform_login_as_enabled %}
+    <section class="lx-card">
+      <div class="lx-card-head"><span class="lx-icon">{% icon 'users' %}</span><div><h2><a href="{% url 'platform_login_as' %}">Support</a></h2><p>Read-only, recorded in the activity log</p></div></div>
+      <ul class="lx-rows"><li><a href="{% url 'platform_login_as' %}">Log in as a customer user</a></li></ul>
+      <p class="lx-desc">See the app exactly as a customer user sees it, without being able to change anything.</p>
+    </section>
+    {% endif %}
     {% if demo_tools_enabled %}
     <section class="lx-card">
       <div class="lx-card-head"><span class="lx-icon lx-icon-warn">{% icon 'sparkles' %}</span><div><h2><a href="{% url 'demo:tools' %}">Development tools</a></h2><p>Switched off in production</p></div></div>
@@ -24,10 +31,10 @@
     {% for app in app_list %}
     <section class="lx-card app-{{ app.app_label }}">
       <div class="lx-card-head">
-        <span class="lx-icon">{% if app.app_label == 'tenancy' %}{% icon 'building' %}{% elif app.app_label == 'users' %}{% icon 'users' %}{% elif app.app_label == 'core' %}{% icon 'shield' %}{% elif app.app_label == 'auth' %}{% icon 'lock' %}{% else %}{% icon 'database' %}{% endif %}</span>
+        <span class="lx-icon">{% if app.app_label == 'tenancy' %}{% icon 'building' %}{% elif app.app_label == 'plans' %}{% icon 'tag' %}{% elif app.app_label == 'users' %}{% icon 'users' %}{% elif app.app_label == 'core' %}{% icon 'shield' %}{% elif app.app_label == 'auth' %}{% icon 'lock' %}{% else %}{% icon 'database' %}{% endif %}</span>
         <div>
           <h2><a href="{{ app.app_url }}">{{ app.name }}</a></h2>
-          <p>{% if app.app_label == 'tenancy' %}Accounts, companies and memberships{% elif app.app_label == 'users' %}People who can sign in{% elif app.app_label == 'core' %}Audit trail of important changes{% elif app.app_label == 'auth' %}Permission groups{% else %}{{ app.models|length }} model{{ app.models|length|pluralize }}{% endif %}</p>
+          <p>{% if app.app_label == 'tenancy' %}Customer accounts, their companies and roles{% elif app.app_label == 'plans' %}What customers can subscribe to{% elif app.app_label == 'users' %}People who can sign in{% elif app.app_label == 'core' %}Audit trail of important changes{% elif app.app_label == 'auth' %}Permission groups{% else %}{{ app.models|length }} model{{ app.models|length|pluralize }}{% endif %}</p>
         </div>
       </div>
       <ul class="lx-rows">

@@ -14,6 +14,7 @@ from django.db.models import Q, QuerySet
 
 from ledgerax.books.models import LedgerAccount, TaxRate
 from ledgerax.books.vat import DEFAULT_RATE_CODES, RULES, VatCode, rule, side_codes
+from ledgerax.tenancy.impersonation import system_setup
 from ledgerax.tenancy.models import Company
 
 #: Short names for the starting rates (the VatCode label is the long form).
@@ -45,6 +46,19 @@ def ensure_tax_rates(company: Company) -> int:
 
     Returns:
         The number of rates created.
+    """
+    with system_setup():
+        return _ensure_tax_rates(company)
+
+
+def _ensure_tax_rates(company: Company) -> int:
+    """Do the work of :func:`ensure_tax_rates`.
+
+    Args:
+        company: The company.
+
+    Returns:
+        The number of rows created.
     """
     have = set(
         TaxRate.objects.filter(company=company, is_system=True).values_list("treatment", flat=True)

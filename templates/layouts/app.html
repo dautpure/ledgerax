@@ -14,7 +14,15 @@
       {% if ledgerax_env != "prod" %}<span class="ml-auto rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-amber-300 uppercase ring-1 ring-amber-300/30 ring-inset">{{ ledgerax_env }}</span>{% endif %}
     </div>
 
-    {% if tenant.companies %}
+    {% if tenant.companies|length == 1 %}
+    <div class="mx-3 mb-1 flex items-center gap-2.5 rounded-lg bg-white/[0.04] px-2.5 py-2 ring-1 ring-white/[0.08]">
+      <span class="flex size-8 shrink-0 items-center justify-center rounded-md bg-brand-600 text-xs font-semibold text-white">{{ tenant.company.name|slice:":2"|upper }}</span>
+      <span class="min-w-0 flex-1 leading-tight">
+        <span class="block truncate text-[13px] font-semibold text-white">{{ tenant.company.name }}</span>
+        <span class="block truncate text-[11px] text-neutral-500">{% if tenant.company.kvk_number %}KvK {{ tenant.company.kvk_number }}{% else %}{{ tenant.account.name }}{% endif %}</span>
+      </span>
+    </div>
+    {% elif tenant.companies %}
     <details class="relative mx-3 mb-1">
       <summary class="flex cursor-pointer list-none items-center gap-2.5 rounded-lg bg-white/[0.04] px-2.5 py-2 ring-1 ring-white/[0.08] transition-colors hover:bg-white/[0.07]" aria-label="Switch company">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-md bg-brand-600 text-xs font-semibold text-white">{{ tenant.company.name|slice:":2"|upper }}</span>
@@ -46,7 +54,7 @@
       {% for section in navigation %}
       <p class="nav-section">{{ section.title }}</p>
       <ul class="space-y-px">
-        {% for item in section.items %}
+        {% for item in section.items %}{% if not item.admin_only or tenant.is_account_admin %}
         <li>
           <a class="nav-link" href="{% if item.url_name %}{% url item.url_name %}{% else %}{% url 'web:coming_soon' item.slug %}{% endif %}"
              {% if active_nav == item.slug %}aria-current="page"{% endif %}>
@@ -55,7 +63,7 @@
             {% if item.phase %}<span class="nav-phase" title="Arrives in roadmap phase {{ item.phase }}">P{{ item.phase }}</span>{% endif %}
           </a>
         </li>
-        {% endfor %}
+        {% endif %}{% endfor %}
       </ul>
       {% endfor %}
     </nav>
@@ -68,6 +76,13 @@
   </aside>
 
   <div class="flex min-w-0 flex-1 flex-col pl-64">
+    {% if login_as %}
+    <div class="sticky top-0 z-30 flex items-center gap-3 bg-amber-400 px-8 py-2 text-[13px] text-amber-950" role="status" id="login-as-banner">
+      {% icon 'lock' 'size-4 shrink-0' %}
+      <p class="min-w-0 flex-1"><strong>Read-only session.</strong> You are viewing Ledgerax as <strong>{{ user.email }}</strong>{% if login_as.kind == "platform" %} for platform support{% endif %}. Nothing can be changed, and this session is recorded in the activity log.</p>
+      <form method="post" action="{% url 'login_as_stop' %}">{% csrf_token %}<button class="btn btn-sm bg-amber-950 text-white hover:bg-amber-900">End session</button></form>
+    </div>
+    {% endif %}
     {# Top bar #}
     <header class="sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-border-subtle bg-white/85 px-8 backdrop-blur-md">
       <nav aria-label="Breadcrumb" class="flex min-w-0 items-center gap-1.5 text-[13px]">
@@ -92,9 +107,9 @@
             <div class="mb-1 border-b border-neutral-100 px-2.5 pt-1.5 pb-2.5">
               <p class="text-sm font-semibold text-neutral-900">{{ user.display_name }}</p>
               <p class="truncate text-xs text-neutral-500">{{ user.email }}</p>
-              {% if tenant.role %}<span class="badge badge-sent mt-2 capitalize">{{ tenant.role|cut:"_" }}</span>{% endif %}
+              {% if tenant.is_account_admin %}<span class="badge badge-sent mt-2">Customer admin</span>{% elif tenant.role %}<span class="badge badge-sent mt-2 capitalize">{{ tenant.role|cut:"_" }}</span>{% endif %}
             </div>
-            {% if user.is_staff %}<a href="{% url 'admin:index' %}" class="menu-item">{% icon 'shield' 'size-4 text-neutral-400' %} Admin console</a>{% endif %}
+            {% if tenant.is_account_admin %}<a href="{% url 'web:users' %}" class="menu-item">{% icon 'users' 'size-4 text-neutral-400' %} Users &amp; access</a>{% endif %}
             <form method="post" action="{% url 'logout' %}">{% csrf_token %}
               <button class="menu-item">{% icon 'logout' 'size-4 text-neutral-400' %} Sign out</button>
             </form>

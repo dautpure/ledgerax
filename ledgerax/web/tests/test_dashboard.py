@@ -44,7 +44,7 @@ def test_admin_console_uses_theme(client):
 
     admin = User.objects.create_superuser("root@example.com", "x" * 14)
     client.force_login(admin)
-    html = client.get("/admin/").content.decode()
+    html = client.get("/platform/").content.decode()
     assert "css/admin-theme.css" in html
     assert "dark_mode.css" not in html
     assert "Platform administration" in html

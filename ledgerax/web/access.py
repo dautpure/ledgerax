@@ -30,8 +30,11 @@ def can_write(request: HttpRequest) -> bool:
         request: The current request (``request.tenant`` set by the middleware).
 
     Returns:
-        True for owners, members, accountants and account admins.
+        True for owners, members, accountants and customer admins; always
+        False during a read-only "log in as" session.
     """
+    if getattr(request, "login_as", None):
+        return False
     tenant = getattr(request, "tenant", None)
     return bool(tenant and tenant.company and tenant.role in WRITE_ROLES)
 

@@ -1,0 +1,37 @@
+{% extends "admin/base_site.html" %}
+{% block title %}Log in as | Ledgerax platform{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Log in as</div>{% endblock %}
+{% block content_title %}<h1>Log in as a customer user</h1>{% endblock %}
+{% block content %}
+<div id="content-main">
+  <p class="lx-note">Opens the customer app exactly as that user sees it, <strong>read-only</strong>: nothing can be changed. A banner stays on screen, and the start and end are written to the customer's activity log. Switch this off at go-live with <code>LEDGERAX_PLATFORM_LOGIN_AS=false</code>.</p>
+  <form method="get" id="changelist-search" style="margin:16px 0">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search e-mail, name or customer" style="width:320px">
+    <input type="submit" value="Search">
+  </form>
+  <table style="width:100%">
+    <thead><tr><th>User</th><th>Customer accounts</th><th>Last sign-in</th><th></th></tr></thead>
+    <tbody>
+    {% for u, links in rows %}
+      <tr>
+        <td><strong>{{ u.email }}</strong>{% if u.get_full_name %}<br><span class="quiet">{{ u.get_full_name }}</span>{% endif %}</td>
+        <td>{% for link in links %}{{ link.account.name }}{% if link.is_admin %} <span class="lx-pill">admin</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="quiet">None</span>{% endfor %}</td>
+        <td>{{ u.last_login|default:"Never" }}</td>
+        <td style="text-align:right">
+          <form method="post" action="{% url 'platform_login_as_start' u.pk %}">{% csrf_token %}<input type="submit" class="default" value="Log in as (read-only)"></form>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4">No customer users found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if page.has_other_pages %}
+  <p class="paginator">
+    {% if page.has_previous %}<a href="?q={{ q|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    Page {{ page.number }} of {{ page.paginator.num_pages }}
+    {% if page.has_next %}<a href="?q={{ q|urlencode }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+  </p>
+  {% endif %}
+</div>
+{% endblock %}

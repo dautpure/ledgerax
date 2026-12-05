@@ -8,3 +8,9 @@ class TenancyConfig(AppConfig):
 
     name = "ledgerax.tenancy"
     label = "tenancy"
+
+    def ready(self) -> None:
+        """Connect the write guard for read-only "log in as" sessions."""
+        from ledgerax.tenancy import impersonation
+
+        impersonation.connect_signals()

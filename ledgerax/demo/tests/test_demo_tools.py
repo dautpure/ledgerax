@@ -13,13 +13,13 @@ def test_seed_creates_flagged_data():
     assert summary.accounts == 2
     assert Account.objects.filter(is_demo=True).count() == 2
     assert Company.objects.filter(account__is_demo=True).count() == summary.companies
-    assert User.objects.filter(is_demo=True).count() == 8
+    assert User.objects.filter(is_demo=True).count() == 10
     assert demo_counts() == summary
 
 
 def test_purge_deletes_only_demo_data(two_tenants):
     admin = User.objects.create_superuser("admin@example.com", "x" * 14)
-    seed_demo(2, admin_user=admin)
+    seed_demo(2)
     purge_demo()
     assert not Account.objects.filter(is_demo=True).exists()
     assert not User.objects.filter(is_demo=True).exists()
@@ -64,27 +64,27 @@ def test_commands(capsys):
 def test_admin_buttons(client):
     admin = User.objects.create_superuser("admin@example.com", "x" * 14)
     client.force_login(admin)
-    assert client.get("/admin/demo/").status_code == 200
-    resp = client.post("/admin/demo/generate/", {"accounts": "1", "add_me": "1"}, follow=True)
+    assert client.get("/platform/demo/").status_code == 200
+    resp = client.post("/platform/demo/generate/", {"accounts": "1"}, follow=True)
     assert "Generated 1 accounts" in resp.content.decode()
     assert Account.objects.filter(is_demo=True).count() == 1
-    resp = client.post("/admin/demo/delete/", follow=True)
+    resp = client.post("/platform/demo/delete/", follow=True)
     assert "Deleted 1 accounts" in resp.content.decode()
     assert Account.objects.filter(is_demo=True).count() == 0
 
 
 def test_admin_buttons_need_staff(client, two_tenants):
     client.force_login(two_tenants["alice"])
-    resp = client.post("/admin/demo/generate/", {"accounts": "1"})
-    assert resp.status_code == 302 and "/admin/login/" in resp["Location"]
+    resp = client.post("/platform/demo/generate/", {"accounts": "1"})
+    assert resp.status_code == 302 and "/platform/login/" in resp["Location"]
     assert not Account.objects.filter(is_demo=True).exists()
 
 
 def test_admin_page_404_when_disabled(client, settings):
     settings.LEDGERAX_DEMO_TOOLS_ENABLED = False
     client.force_login(User.objects.create_superuser("admin@example.com", "x" * 14))
-    assert client.get("/admin/demo/").status_code == 404
-    assert client.post("/admin/demo/delete/").status_code == 404
+    assert client.get("/platform/demo/").status_code == 404
+    assert client.post("/platform/demo/delete/").status_code == 404
 
 
 def test_demo_user_can_open_demo_account(client):
