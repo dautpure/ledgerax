@@ -26,6 +26,11 @@ give them the whole account. They get an e-mail with a one-time link to choose
 a password. On staging every e-mail goes to the platform owner's address
 instead, and the link is also shown on screen after you invite.
 
+## Requests to join
+
+People who sign up with the KvK number of one of your companies show up here
+under **Requests to join**. See [Requests to join](join-requests.md).
+
 ## Change or remove access
 
 Click **Edit** next to a user to change their roles, or **Remove access** to

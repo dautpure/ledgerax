@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Create your Ledgerax login{% endblock %}
+{% block body_class %}bg-neutral-50{% endblock %}
+{% block body %}
+<div class="mx-auto w-full max-w-[560px] px-6 py-10">
+  {% include "signup/_brand.html" %}
+  <h1 class="mt-8 text-[26px] font-semibold tracking-tight text-neutral-950">Create your Ledgerax login</h1>
+  <p class="mt-2 text-sm text-neutral-500">Start with your company's KvK number. If your company already uses Ledgerax, we ask its administrator to let you in. If not, you start a new account on the Core plan.</p>
+
+  <form method="post" class="card mt-8" novalidate>{% csrf_token %}
+    <div class="card-body space-y-6">
+      {% include "web/_form_errors.html" %}
+      <section class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {% include "web/_field.html" with field=form.first_name %}
+        {% include "web/_field.html" with field=form.last_name %}
+        {% include "web/_field.html" with field=form.email wrap="sm:col-span-2" %}
+        {% include "web/_field.html" with field=form.password1 %}
+        {% include "web/_field.html" with field=form.password2 %}
+      </section>
+      <section class="grid grid-cols-1 gap-4 border-t border-neutral-100 pt-6 sm:grid-cols-2">
+        <p class="eyebrow sm:col-span-2">Your company</p>
+        {% include "web/_field.html" with field=form.kvk_number wrap="sm:col-span-2" %}
+        {% include "web/_field.html" with field=form.company_name %}
+        {% include "web/_field.html" with field=form.legal_form %}
+      </section>
+      {{ form.website }}
+    </div>
+    <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-5 py-3.5">
+      <a href="{% url 'login' %}" class="text-sm text-neutral-600 hover:text-neutral-900">I already have a login</a>
+      <button class="btn btn-primary">Create login {% icon 'arrow-right' 'size-4' %}</button>
+    </div>
+  </form>
+  <p class="mt-6 flex items-center gap-1.5 text-xs text-neutral-500">{% icon 'shield' 'size-3.5' %} Data stored in the EU. We never file anything with the Belastingdienst for you.</p>
+</div>
+{% endblock %}

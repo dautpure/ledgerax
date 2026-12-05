@@ -1,0 +1,6 @@
+{% load static %}
+<div class="flex items-center gap-2.5">
+  <img src="{% static 'img/logo-mark.svg' %}" alt="" class="size-8">
+  <span class="text-base font-semibold tracking-tight text-neutral-950">Ledgerax</span>
+  {% if ledgerax_env != "prod" %}<span class="badge badge-warning ml-1 uppercase">{{ ledgerax_env }}</span>{% endif %}
+</div>

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Confirm your e-mail{% endblock %}
+{% block body_class %}bg-white{% endblock %}
+{% block body %}
+<div class="mx-auto flex min-h-full w-full max-w-[460px] flex-col justify-center px-6 py-12">
+  {% include "signup/_brand.html" %}
+  {% if record %}
+  <h1 class="mt-8 text-[26px] font-semibold tracking-tight text-neutral-950">Confirm your e-mail</h1>
+  <p class="mt-2 text-sm text-neutral-600">Confirm <span class="font-medium text-neutral-900">{{ record.user.email }}</span> to finish signing up with KvK number <span class="tabular-nums">{{ record.kvk_number }}</span>.</p>
+  <form method="post" class="mt-8">{% csrf_token %}
+    <button class="btn btn-primary btn-lg w-full">Confirm and continue {% icon 'arrow-right' 'size-4' %}</button>
+  </form>
+  {% else %}
+  <h1 class="mt-8 text-[26px] font-semibold tracking-tight text-neutral-950">This link no longer works</h1>
+  <p class="mt-2 text-sm text-neutral-500">It was already used, or it is older than 3 days. You can sign up again with the same e-mail address.</p>
+  <div class="mt-6 flex gap-2"><a href="{% url 'signup:signup' %}" class="btn btn-primary">Sign up again</a><a href="{% url 'login' %}" class="btn btn-secondary">Go to sign-in</a></div>
+  {% endif %}
+</div>
+{% endblock %}

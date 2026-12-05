@@ -33,6 +33,7 @@
         <input type="hidden" name="next" value="{{ next }}">
         <button type="submit" class="btn btn-primary btn-lg w-full">Sign in {% icon 'arrow-right' 'size-4' %}</button>
       </form>
+      {% if signup_open %}<p class="mt-6 text-sm text-neutral-600">New to Ledgerax? <a href="{% url 'signup:signup' %}" class="font-medium text-brand-700 hover:text-brand-800">Create a login with your KvK number</a></p>{% endif %}
 
       <p class="mt-8 flex items-center gap-1.5 text-xs text-neutral-500">
         {% if request.is_secure %}{% icon 'lock' 'size-3.5' %} Encrypted connection · {% else %}{% icon 'shield' 'size-3.5' %} {% endif %}Data stored in the EU

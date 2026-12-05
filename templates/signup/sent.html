@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Check your e-mail{% endblock %}
+{% block body_class %}bg-white{% endblock %}
+{% block body %}
+<div class="mx-auto flex min-h-full w-full max-w-[460px] flex-col justify-center px-6 py-12">
+  {% include "signup/_brand.html" %}
+  <span class="empty-icon mt-10">{% icon 'inbox' 'size-5' %}</span>
+  <h1 class="mt-4 text-[26px] font-semibold tracking-tight text-neutral-950">Check your e-mail</h1>
+  <p class="mt-2 text-sm text-neutral-600">We sent a confirmation link to <span class="font-medium text-neutral-900">{{ info.email|default:"your address" }}</span>. It works for 3 days.</p>
+  {% if info.known %}
+  <div class="alert-info mt-6" role="status">{% icon 'building' 'size-4 mt-0.5 shrink-0' %}<p><span class="font-medium">{{ info.company }} already uses Ledgerax.</span> Once you confirm your e-mail, we send your request to its administrator. You'll get an e-mail when they approve or reject it.</p></div>
+  {% elif info %}
+  <p class="mt-4 text-sm text-neutral-600">Once you confirm, your new account for <span class="font-medium text-neutral-900">{{ info.company }}</span> is ready and you are its administrator.</p>
+  {% endif %}
+  {% if redirect_to %}<p class="mt-6 text-xs text-neutral-500">On {{ ledgerax_env }}, every e-mail goes to {{ redirect_to }}.</p>{% endif %}
+  {% if info.link %}<p class="mt-2 break-all text-xs text-neutral-500">Test link: <a class="text-brand-700 underline" href="{{ info.link }}">{{ info.link }}</a></p>{% endif %}
+  <a href="{% url 'login' %}" class="btn btn-secondary mt-8 self-start">Go to sign-in</a>
+</div>
+{% endblock %}

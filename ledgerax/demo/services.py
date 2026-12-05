@@ -13,6 +13,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 
 from ledgerax.bank.models import BankTransaction
 from ledgerax.books.models import VatUnity, VatUnityMember
@@ -30,8 +31,10 @@ from ledgerax.demo.factories import (
     UserFactory,
     fake,
 )
+from ledgerax.plans.models import Plan
 from ledgerax.purchases.models import Bill, Expense
 from ledgerax.sales.models import Invoice
+from ledgerax.signup.models import JoinRequest, Signup
 from ledgerax.tenancy.models import Account, Company, Membership
 from ledgerax.timesheets.models import TimeEntry
 from ledgerax.users.models import User
@@ -140,13 +143,17 @@ def _seed_account() -> DemoSummary:
 
     The users are an owner of every company, who is also the customer admin,
     an accountant, a member of one operating BV and a read-only viewer of the
-    holding.
+    holding. A fifth person signed up with the first operating BV's KvK
+    number and waits for the customer admin to approve their request. The
+    account is on the Advanced plan when it exists (the group needs it).
 
     Returns:
         Counts of what was created.
     """
     surname = fake.last_name()
-    account = AccountFactory(name=f"{surname} Group (demo)")
+    account = AccountFactory(
+        name=f"{surname} Group (demo)", plan=Plan.objects.filter(code="advanced").first()
+    )
     holding = CompanyFactory(
         account=account, name=f"{surname} Holding B.V.", legal_form=Company.LegalForm.HOLDING_BV
     )
@@ -193,6 +200,18 @@ def _seed_account() -> DemoSummary:
     MembershipFactory(company=werk_bvs[0], user=member, role=Membership.Role.MEMBER)
     MembershipFactory(company=holding, user=viewer, role=Membership.Role.READ_ONLY)
     memberships += 2
+    applicant = UserFactory()
+    Signup.objects.create(
+        user=applicant,  # type: ignore[misc]
+        kvk_number=werk_bvs[0].kvk_number,  # type: ignore[misc]
+        status=Signup.Status.JOIN_REQUESTED,
+        confirmed_at=timezone.now(),
+    )
+    JoinRequest.objects.create(
+        account=account,
+        user=applicant,  # type: ignore[misc]
+        company=werk_bvs[0],  # type: ignore[misc]
+    )
     books = BooksCounts()
     for company in operating:
         c = seed_company_books(company, owner)  # type: ignore[arg-type]
@@ -205,7 +224,7 @@ def _seed_account() -> DemoSummary:
     return DemoSummary(
         accounts=1,
         companies=len(companies),
-        users=4,
+        users=5,
         memberships=memberships,
         contacts=books.contacts,
         time_entries=books.time_entries,
