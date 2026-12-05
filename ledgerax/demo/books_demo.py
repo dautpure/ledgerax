@@ -1,4 +1,4 @@
-"""Demo bookkeeping data: customers, suppliers, time, invoices, bills and expenses.
+"""Demo bookkeeping data: customers, suppliers, items, time, invoices, bills and expenses.
 
 Called by :func:`ledgerax.demo.services.seed_demo` for every demo company, so a
 demo account shows realistic phase 2 screens: open and overdue invoices, a
@@ -13,8 +13,11 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from ledgerax.books.chart import ensure_chart, system_account
-from ledgerax.books.models import JournalEntry, LedgerAccount
+from ledgerax.books.models import JournalEntry, LedgerAccount, TaxRate
 from ledgerax.books.posting import Line, post_entry
+from ledgerax.books.tax import default_tax_rate
+from ledgerax.catalog.models import Item
+from ledgerax.catalog.services import add_suggested_items
 from ledgerax.crm.models import Contact, ContactPerson
 from ledgerax.demo.factories import fake
 from ledgerax.purchases.models import Bill, BillLine, Expense
@@ -67,6 +70,7 @@ class BooksCounts:
         invoices: Invoices and credit notes.
         bills: Supplier bills.
         expenses: Expenses.
+        items: Products and services.
     """
 
     contacts: int = 0
@@ -74,6 +78,7 @@ class BooksCounts:
     invoices: int = 0
     bills: int = 0
     expenses: int = 0
+    items: int = 0
 
 
 def _vat_id(prefix: str) -> str:
@@ -190,6 +195,17 @@ def seed_company_books(company: Company, owner: User, today: dt.date | None = No
 
     customers, suppliers = _contacts(company)
     counts.contacts = len(customers) + len(suppliers)
+    counts.items = add_suggested_items(company)
+    consulting = Item.objects.get(company=company, name="Consulting")
+    consulting.sales_price = D("110.00")
+    consulting.save(update_fields=["sales_price"])
+    rates: dict[str, TaxRate] = {}
+
+    def rate(code: str) -> TaxRate:
+        """The company's tax rate for a VAT code (cached)."""
+        if code not in rates:
+            rates[code] = default_tax_rate(company, code)
+        return rates[code]
 
     # Time for three customers, most of it already invoiced month by month.
     billed = [*customers[:2], customers[3]]
@@ -249,7 +265,7 @@ def seed_company_books(company: Company, owner: User, today: dt.date | None = No
             description="Fixed-price implementation project",
             quantity=D(1),
             unit_price=D(price),
-            vat_code=contact.sales_vat_code,
+            tax_rate=rate(contact.sales_vat_code),
         )
         inv = finalise(inv, owner)
         counts.invoices += 1
@@ -265,10 +281,11 @@ def seed_company_books(company: Company, owner: User, today: dt.date | None = No
     )
     InvoiceLine.objects.create(
         invoice=draft,
-        description="Advisory retainer",
-        quantity=D(1),
-        unit_price=D("950.00"),
-        vat_code=customers[5].sales_vat_code,
+        item=consulting,
+        description=consulting.line_text,
+        quantity=D(8),
+        unit_price=D("110.00"),
+        tax_rate=rate(customers[5].sales_vat_code),
     )
     counts.invoices += 1
 
@@ -287,7 +304,7 @@ def seed_company_books(company: Company, owner: User, today: dt.date | None = No
                 bill=bill,
                 description=f"{cost.name} {month_end:%B}",
                 expense_account=cost,
-                vat_code=vat,
+                tax_rate=rate(vat),
                 net_amount=D(amount),
             )
             approve_bill(bill, owner)
@@ -304,7 +321,7 @@ def seed_company_books(company: Company, owner: User, today: dt.date | None = No
                 merchant=merchant,
                 description=text,
                 expense_account=LedgerAccount.objects.get(company=company, code=code),
-                vat_code=vat,
+                tax_rate=rate(vat),
                 gross_amount=D(gross),
                 paid_from=paid_from,
             ),

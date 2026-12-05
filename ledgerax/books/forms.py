@@ -9,9 +9,65 @@ from typing import Any, ClassVar
 from django import forms
 from django.forms import formset_factory
 
-from ledgerax.books.models import LedgerAccount
-from ledgerax.books.vat import VatCode
+from ledgerax.books.models import LedgerAccount, TaxRate
+from ledgerax.books.vat import RULES, VatCode
 from ledgerax.web.forms import DateInput, StyledFormMixin
+
+
+def treatment_choices() -> list[tuple[str, list[tuple[str, str]]]]:
+    """VAT treatments grouped by side, for the tax rate form.
+
+    Returns:
+        Grouped choices: sales treatments, then purchase treatments.
+    """
+    groups: dict[str, list[tuple[str, str]]] = {"Sales": [], "Purchases": []}
+    for code in VatCode:
+        r = RULES[code.value]
+        label = f"{code.label}{f' (box {r.box})' if r.box else ''}"
+        groups["Sales" if r.side == "sales" else "Purchases"].append((code.value, label))
+    return list(groups.items())
+
+
+class TaxRateForm(StyledFormMixin, forms.ModelForm):
+    """Add or edit a company tax rate."""
+
+    class Meta:
+        model = TaxRate
+        fields: ClassVar = ["name", "treatment", "rate", "invoice_note", "is_active"]
+        labels: ClassVar = {"rate": "Rate (%)", "treatment": "VAT treatment"}
+        help_texts: ClassVar = {
+            "name": "Shown in pickers and on invoices, e.g. “21% high rate”.",
+            "treatment": "Decides the VAT return box, reverse charge and ledger accounts. "
+            "For a new percentage on sales, pick “Other rate”.",
+            "invoice_note": "Printed on the invoice when this rate is used.",
+            "is_active": "Inactive rates are hidden from new lines; past documents keep them.",
+        }
+
+    def __init__(self, *args: Any, company: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.company = company
+        self.fields["treatment"].choices = treatment_choices()  # type: ignore[attr-defined]
+        self.fields["rate"].widget.attrs.update({"step": "0.01", "min": "0", "max": "100"})
+        if self.instance.pk and self.instance.is_system:
+            # The starting rates stand for one treatment each.
+            self.fields["treatment"].disabled = True
+
+    def clean_name(self) -> str:
+        """Check the name is unique in the company.
+
+        Returns:
+            The stripped name.
+
+        Raises:
+            forms.ValidationError: If another rate has this name.
+        """
+        name = self.cleaned_data["name"].strip()
+        others = TaxRate.objects.filter(company=self.company, name__iexact=name)
+        if self.instance.pk:
+            others = others.exclude(pk=self.instance.pk)
+        if others.exists():
+            raise forms.ValidationError("Another rate already has this name.")
+        return name
 
 
 class LedgerAccountForm(StyledFormMixin, forms.ModelForm):

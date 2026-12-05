@@ -19,6 +19,7 @@ class VatCode(models.TextChoices):
     # Sales
     SALES_HIGH = "S21", "21% (high rate)"
     SALES_LOW = "S9", "9% (low rate)"
+    SALES_OTHER = "SOT", "Other rate (overige tarieven)"
     SALES_ZERO = "S0", "0% (zero rate)"
     SALES_REVERSE_NL = "SRC", "Reverse charge, Netherlands (btw verlegd)"
     SALES_EU = "SEU", "Intra-EU supply, reverse charge (ICP)"
@@ -67,6 +68,7 @@ RULES: dict[str, VatRule] = {
     for r in (
         VatRule(VatCode.SALES_HIGH, Decimal(21), "sales", box="1a"),
         VatRule(VatCode.SALES_LOW, Decimal(9), "sales", box="1b"),
+        VatRule(VatCode.SALES_OTHER, Decimal(0), "sales", box="1c"),
         VatRule(VatCode.SALES_ZERO, Decimal(0), "sales", box="1e"),
         VatRule(VatCode.SALES_REVERSE_NL, Decimal(0), "sales", True, "1e", _RC_NOTE),
         VatRule(VatCode.SALES_EU, Decimal(0), "sales", True, "3b", _EU_NOTE),
@@ -132,6 +134,62 @@ def rule(code: str) -> VatRule:
         KeyError: If the code is unknown.
     """
     return RULES[code]
+
+
+#: Codes whose rate the user sets (custom rates). All other codes with a 0%
+#: rule are zero-rated, exempt or reverse-charged and must stay at 0%.
+VARIABLE_RATE_CODES = frozenset({VatCode.SALES_OTHER.value})
+
+#: Codes offered as a starting set of tax rates for every company.
+DEFAULT_RATE_CODES = [c.value for c in VatCode if c.value not in VARIABLE_RATE_CODES]
+
+
+def requires_zero_rate(code: str) -> bool:
+    """Tell whether a VAT treatment must use a 0% rate.
+
+    Zero-rated, exempt and export supplies, and reverse-charged sales, never
+    carry VAT on the document. Reverse-charged purchases do: you declare and
+    deduct it yourself, so they need a positive rate.
+
+    Args:
+        code: A :class:`VatCode` value.
+
+    Returns:
+        True if the only valid rate is 0%.
+    """
+    r = RULES[code]
+    if code in VARIABLE_RATE_CODES:
+        return False
+    return r.rate == 0
+
+
+def vat_account_key(code: str) -> str:
+    """System key of the ledger account that holds VAT payable for a sales code.
+
+    Args:
+        code: A sales :class:`VatCode` value.
+
+    Returns:
+        ``vat_low`` for the low rate, ``vat_other`` for other rates, else
+        ``vat_high``.
+    """
+    if code == VatCode.SALES_LOW.value:
+        return "vat_low"
+    if code == VatCode.SALES_OTHER.value:
+        return "vat_other"
+    return "vat_high"
+
+
+def side_codes(side: str) -> list[str]:
+    """VAT codes of one side.
+
+    Args:
+        side: ``"sales"`` or ``"purchase"``.
+
+    Returns:
+        The codes in form order.
+    """
+    return [c.value for c in VatCode if RULES[c.value].side == side]
 
 
 def default_sales_code(country: str, has_vat_number: bool) -> str:

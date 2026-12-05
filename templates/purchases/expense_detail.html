@@ -16,7 +16,7 @@
 <section class="card max-w-2xl">
   <dl class="divide-y divide-neutral-100 text-sm">
     <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Account</dt><dd>{{ expense.expense_account }}</dd></div>
-    <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT</dt><dd>{{ expense.get_vat_code_display }}</dd></div>
+    <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT</dt><dd>{{ expense.vat_label }} ({{ expense.vat_percent|floatformat:"-2" }}%)</dd></div>
     <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Excl. VAT</dt><dd class="tabular-nums">{{ expense.net_amount|eur }}</dd></div>
     <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT amount</dt><dd class="tabular-nums">{{ expense.vat_amount|eur }}</dd></div>
     <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Paid from</dt><dd>{{ expense.get_paid_from_display }}</dd></div>

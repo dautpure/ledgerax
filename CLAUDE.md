@@ -41,7 +41,9 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
 - `ledgerax/users`: e-mail `User`, Cognito OIDC backend
 - `ledgerax/tenancy`: `Account`, `Company`, `AccountUser`, `Membership`, tenant middleware
 - `ledgerax/demo`: factories, `seed_demo` / `purge_demo`, admin buttons
-- `ledgerax/books`: chart of accounts, VAT codes and quarters, `post_entry` (the only way to write to the ledger), reports
+- `ledgerax/books`: chart of accounts, VAT codes and quarters, per-company `TaxRate`s (`books/tax.py`; lines copy
+  the percentage when saved), `post_entry` (the only way to write to the ledger), reports
+- `ledgerax/catalog`: products and services (`Item`) with default price, tax rate and account for line prefill
 - `ledgerax/crm`: customers and suppliers; `ledgerax/sales`: invoices and credit notes; `ledgerax/timesheets`: time to invoice;
   `ledgerax/purchases`: bills and expenses. Module screens use `ledgerax.web.access.company_view`
 - `ledgerax/web`: app shell, dashboard, navigation, company details

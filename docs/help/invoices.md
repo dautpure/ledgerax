@@ -7,13 +7,21 @@ overdue and paid invoices, and a total of the final invoices shown.
 
 1. **New invoice**, pick the customer, the invoice date and (optionally) a
    due date and their reference (purchase order).
-2. Add lines: description, quantity, price **excluding VAT**, VAT code and,
-   if you want, a specific revenue account (otherwise one is picked from the
-   VAT code). **Add line** adds a row; tick the box at the end to remove one.
+2. Add lines. Pick a **product or service** to fill in the description,
+   price, VAT rate and revenue account in one go, or type them yourself.
+   Everything an item fills in can still be changed on the line. Prices are
+   **excluding VAT**. Without a revenue account, one is picked from the VAT
+   rate. **Add line** adds a row; tick the box at the end to remove one.
 3. **Save draft** to finish later, or **Save and finalise**.
 
 VAT is calculated per rate on the total of the lines, which is how Dutch
 invoices are normally shown.
+
+New lines start at the customer's usual rate: 21% for Dutch customers,
+reverse charge for EU businesses with a VAT number, export for customers
+outside the EU. For those foreign customers the customer's rate also wins
+over the rate of a picked item. The rates themselves are managed under
+*Settings → Tax rates*.
 
 ## Finalising
 

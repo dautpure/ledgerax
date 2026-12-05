@@ -13,6 +13,7 @@ from dataclasses import astuple, dataclass
 from django.conf import settings
 from django.db import transaction
 
+from ledgerax.catalog.models import Item
 from ledgerax.core import audit
 from ledgerax.core.rls import bypass_rls
 from ledgerax.crm.models import Contact
@@ -50,6 +51,7 @@ class DemoSummary:
         invoices: Invoices and credit notes.
         bills: Supplier bills.
         expenses: Expenses.
+        items: Products and services.
     """
 
     accounts: int = 0
@@ -61,6 +63,7 @@ class DemoSummary:
     invoices: int = 0
     bills: int = 0
     expenses: int = 0
+    items: int = 0
 
     def __str__(self) -> str:
         """Return a one-line summary for messages and logs."""
@@ -68,7 +71,7 @@ class DemoSummary:
             f"{self.accounts} accounts, {self.companies} companies, "
             f"{self.users} users, {self.memberships} memberships, "
             f"{self.invoices} invoices, {self.bills} bills, {self.expenses} expenses, "
-            f"{self.time_entries} time entries"
+            f"{self.time_entries} time entries, {self.items} items"
         )
 
     def __add__(self, other: DemoSummary) -> DemoSummary:
@@ -151,6 +154,7 @@ def _seed_account(admin_user: User | None) -> DemoSummary:
         invoices=books.invoices,
         bills=books.bills,
         expenses=books.expenses,
+        items=books.items,
     )
 
 
@@ -197,6 +201,7 @@ def demo_counts() -> DemoSummary:
             invoices=Invoice.objects.filter(account__in=demo_accounts).count(),
             bills=Bill.objects.filter(account__in=demo_accounts).count(),
             expenses=Expense.objects.filter(account__in=demo_accounts).count(),
+            items=Item.objects.filter(account__in=demo_accounts).count(),
         )
 
 

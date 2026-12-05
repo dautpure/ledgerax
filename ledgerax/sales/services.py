@@ -14,7 +14,8 @@ from django.utils import timezone
 from ledgerax.books.chart import revenue_account, system_account
 from ledgerax.books.models import JournalEntry
 from ledgerax.books.posting import Line, PostingError, next_number, post_entry
-from ledgerax.books.vat import rule
+from ledgerax.books.tax import line_rate, refresh_rates
+from ledgerax.books.vat import rule, vat_account_key
 from ledgerax.core import audit
 from ledgerax.core.money import ZERO, money, vat_on_net
 from ledgerax.sales.models import Invoice, InvoiceLine
@@ -46,7 +47,7 @@ class VatLine:
 
 
 def vat_breakdown(lines: list[InvoiceLine]) -> list[VatLine]:
-    """Group line amounts per VAT code and compute the VAT per code.
+    """Group line amounts per VAT code and rate and compute the VAT per group.
 
     VAT is computed on the total per code, not per line, which is what Dutch
     invoices normally show and avoids rounding differences.
@@ -55,21 +56,36 @@ def vat_breakdown(lines: list[InvoiceLine]) -> list[VatLine]:
         lines: The document lines.
 
     Returns:
-        One row per VAT code used, in code order.
+        One row per VAT code and rate used, in code order. The label and
+        invoice note come from the company's tax rate.
     """
-    bases: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    bases: dict[tuple[str, Decimal], Decimal] = defaultdict(lambda: ZERO)
+    labels: dict[tuple[str, Decimal], tuple[str, str]] = {}
     for line in lines:
-        bases[line.vat_code] += money(line.quantity * line.unit_price)
+        key = (line.vat_code, line_rate(line))
+        bases[key] += money(line.quantity * line.unit_price)
+        if key not in labels:
+            r = rule(line.vat_code)
+            tax = line.tax_rate if line.tax_rate_id else None
+            labels[key] = (
+                tax.name if tax else r.code.label,
+                tax.invoice_note if tax else r.invoice_note,
+            )
     rows = []
-    for code in sorted(bases):
+    for key in sorted(bases):
+        code, rate = key
         r = rule(code)
-        vat = vat_on_net(bases[code], r.rate) if r.charges_vat else ZERO
-        rows.append(VatLine(code, r.code.label, r.rate, bases[code], vat, r.invoice_note))
+        vat = vat_on_net(bases[key], rate) if rate > 0 and not r.reverse_charge else ZERO
+        label, note = labels[key]
+        rows.append(VatLine(code, label, rate, bases[key], vat, note))
     return rows
 
 
 def recalculate(invoice: Invoice) -> Invoice:
     """Refresh a draft's subtotal, VAT and total from its lines and save them.
+
+    Draft lines first pick up any change to their tax rate's percentage,
+    except on a credit note for an invoice, which keeps the invoice's rates.
 
     Args:
         invoice: A draft invoice or credit note.
@@ -77,7 +93,9 @@ def recalculate(invoice: Invoice) -> Invoice:
     Returns:
         The same invoice, updated.
     """
-    rows = vat_breakdown(list(invoice.lines.all()))
+    if invoice.is_draft and not invoice.credited_invoice_id:
+        refresh_rates(invoice.lines.select_related("tax_rate", "invoice"))
+    rows = vat_breakdown(list(invoice.lines.select_related("tax_rate")))
     invoice.subtotal = sum((r.base for r in rows), ZERO)
     invoice.vat_total = sum((r.vat for r in rows), ZERO)
     invoice.total = invoice.subtotal + invoice.vat_total
@@ -100,7 +118,7 @@ def _check_ready(invoice: Invoice) -> list[InvoiceLine]:
     """
     if not invoice.is_draft:
         raise PostingError(f"{invoice} is already final.")
-    lines = list(invoice.lines.select_related("revenue_account"))
+    lines = list(invoice.lines.select_related("revenue_account", "tax_rate"))
     if not lines:
         raise PostingError("Add at least one line before finalising.")
     if any(rule(ln.vat_code).reverse_charge for ln in lines) and not invoice.contact.vat_number:
@@ -176,9 +194,8 @@ def finalise(invoice: Invoice, user: User | None = None) -> Invoice:
             )
         for row in vat_breakdown(lines):
             if row.vat:
-                key = "vat_low" if row.rate < 21 else "vat_high"
                 add(
-                    system_account(company, key),
+                    system_account(company, vat_account_key(row.code)),
                     row.vat,
                     debit=False,
                     description=f"VAT {row.rate}%",
@@ -286,14 +303,20 @@ def create_credit_note(invoice: Invoice) -> Invoice:
             credited_invoice=invoice,
         )
         for ln in invoice.lines.all():
-            InvoiceLine.objects.create(
+            copy = InvoiceLine.objects.create(
                 invoice=note,
                 position=ln.position,
                 description=ln.description,
                 quantity=ln.quantity,
                 unit_price=ln.unit_price,
                 vat_code=ln.vat_code,
+                tax_rate=ln.tax_rate,
+                item=ln.item,
                 revenue_account=ln.revenue_account,
+            )
+            # Credit at the rate the invoice used, even if the rate changed since.
+            InvoiceLine.objects.filter(pk=copy.pk).update(
+                vat_code=ln.vat_code, vat_rate=line_rate(ln)
             )
         recalculate(note)
     return note

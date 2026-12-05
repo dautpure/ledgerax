@@ -9,7 +9,8 @@ from django.db.models import Q
 from django.forms import inlineformset_factory
 
 from ledgerax.books.models import LedgerAccount
-from ledgerax.books.vat import PURCHASE_CODES
+from ledgerax.books.tax import default_tax_rate, rates_for
+from ledgerax.catalog.models import Item
 from ledgerax.crm.models import Contact
 from ledgerax.purchases.models import Bill, BillLine, Expense
 from ledgerax.web.forms import DateInput, StyledFormMixin
@@ -73,22 +74,65 @@ class BillForm(StyledFormMixin, forms.ModelForm):
 
 
 class BillLineForm(StyledFormMixin, forms.ModelForm):
-    """One cost line of a bill (amounts excluding VAT)."""
+    """One cost line of a bill (amounts excluding VAT).
+
+    Picking an item fills in the description, cost account, tax rate and
+    amount. New lines start at 21% input VAT; every value stays editable.
+    """
 
     class Meta:
         model = BillLine
-        fields: ClassVar = ["description", "expense_account", "vat_code", "net_amount"]
+        fields: ClassVar = ["item", "description", "expense_account", "tax_rate", "net_amount"]
         labels: ClassVar = {
+            "item": "Item",
             "expense_account": "Account",
-            "vat_code": "VAT",
+            "tax_rate": "VAT",
             "net_amount": "Excl. VAT",
         }
 
     def __init__(self, *args: Any, company: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        self.fields["vat_code"].choices = PURCHASE_CODES  # type: ignore[attr-defined]
+        inst = self.instance
+        item = self.fields["item"]
+        item.queryset = Item.objects.filter(  # type: ignore[attr-defined]
+            Q(company=company, is_active=True, is_purchased=True) | Q(pk=inst.item_id or 0)
+        )
+        item.empty_label = "—"  # type: ignore[attr-defined]
+        item.required = False
+        rate = self.fields["tax_rate"]
+        rate.queryset = rates_for(company, "purchase", include=[inst.tax_rate_id])  # type: ignore[attr-defined]
+        rate.required = True
+        rate.empty_label = None  # type: ignore[attr-defined]
+        if not inst.pk and "tax_rate" not in self.initial:
+            self.initial["tax_rate"] = default_tax_rate(company, "P21").pk
         self.fields["expense_account"].queryset = cost_accounts(company)  # type: ignore[attr-defined]
+        for name in ("description", "expense_account", "net_amount"):
+            self.fields[name].required = False
         self.fields["net_amount"].widget.attrs.update({"step": "0.01", "class": "input text-right"})
+
+    def clean(self) -> dict[str, Any]:
+        """Fill empty values from the picked item, then require the rest.
+
+        Returns:
+            The cleaned data.
+        """
+        data = super().clean() or {}
+        item = data.get("item")
+        if item is not None:
+            if not data.get("description"):
+                data["description"] = item.line_text
+            if not data.get("expense_account") and item.expense_account_id:
+                data["expense_account"] = item.expense_account
+            if data.get("net_amount") is None and item.purchase_price is not None:
+                data["net_amount"] = item.purchase_price
+        for name, message in (
+            ("description", "Enter a description or pick an item."),
+            ("expense_account", "Pick an account."),
+            ("net_amount", "Enter the amount."),
+        ):
+            if data.get(name) in (None, ""):
+                self.add_error(name, message)
+        return data
 
 
 BillLineFormSet = inlineformset_factory(
@@ -106,23 +150,28 @@ class ExpenseForm(StyledFormMixin, forms.ModelForm):
             "merchant",
             "description",
             "expense_account",
-            "vat_code",
+            "tax_rate",
             "gross_amount",
             "paid_from",
         ]
         widgets: ClassVar = {"date": DateInput()}
         labels: ClassVar = {
             "expense_account": "Account",
-            "vat_code": "VAT",
+            "tax_rate": "VAT",
             "gross_amount": "Amount paid (incl. VAT)",
         }
         help_texts: ClassVar = {
-            "vat_code": "The VAT inside the amount is worked out for you.",
+            "tax_rate": "The VAT inside the amount is worked out for you.",
         }
 
     def __init__(self, *args: Any, company: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        self.fields["vat_code"].choices = PURCHASE_CODES  # type: ignore[attr-defined]
+        rate = self.fields["tax_rate"]
+        rate.queryset = rates_for(company, "purchase", include=[self.instance.tax_rate_id])  # type: ignore[attr-defined]
+        rate.required = True
+        rate.empty_label = None  # type: ignore[attr-defined]
+        if not self.instance.pk and "tax_rate" not in self.initial:
+            self.initial["tax_rate"] = default_tax_rate(company, "P21").pk
         self.fields["expense_account"].queryset = cost_accounts(company)  # type: ignore[attr-defined]
         self.fields["gross_amount"].widget.attrs.update({"step": "0.01", "min": "0.01"})
 

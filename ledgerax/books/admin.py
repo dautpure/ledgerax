@@ -8,7 +8,7 @@ from typing import Any
 from django.contrib import admin
 from django.http import HttpRequest
 
-from ledgerax.books.models import JournalEntry, JournalLine, LedgerAccount, VatPeriod
+from ledgerax.books.models import JournalEntry, JournalLine, LedgerAccount, TaxRate, VatPeriod
 
 
 class ReadOnlyAdmin(admin.ModelAdmin):
@@ -68,4 +68,14 @@ class VatPeriodAdmin(ReadOnlyAdmin):
 
     list_display = ("__str__", "company", "status")
     list_filter = ("status", "year", "quarter")
+    list_select_related = ("company",)
+
+
+@admin.register(TaxRate)
+class TaxRateAdmin(ReadOnlyAdmin):
+    """Tax rates of every company."""
+
+    list_display = ("name", "company", "treatment", "rate", "is_system", "is_active")
+    list_filter = ("treatment", "is_system", "is_active")
+    search_fields = ("name", "company__name")
     list_select_related = ("company",)

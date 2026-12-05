@@ -13,6 +13,8 @@ from django.views.decorators.http import require_POST
 
 from ledgerax.books.chart import ensure_chart
 from ledgerax.books.posting import PostingError
+from ledgerax.books.tax import account_rate_map, contact_rate_map
+from ledgerax.catalog.services import purchase_picker_data
 from ledgerax.core.money import ZERO
 from ledgerax.crm.models import Contact
 from ledgerax.purchases import services
@@ -109,16 +111,16 @@ def _edit_bill(request: HttpRequest, bill: Bill | None) -> HttpResponse:
             return _approve(request, doc)
         messages.success(request, "Bill saved as draft.")
         return redirect("purchases:bill_detail", pk=doc.pk)
-    suppliers = {
-        str(c.pk): c.purchase_vat_code
-        for c in Contact.objects.filter(company=company, is_supplier=True, is_active=True)
+    suppliers = Contact.objects.filter(company=company, is_supplier=True, is_active=True)
+    context = {
+        "form": form,
+        "formset": formset,
+        "bill": bill,
+        "contact_rates": contact_rate_map(company, suppliers, "purchase"),
+        "item_data": purchase_picker_data(company),
+        "account_rates": account_rate_map(company),
     }
-    return shell(
-        request,
-        "purchases/bill_form.html",
-        {"form": form, "formset": formset, "bill": bill, "contact_vat": suppliers},
-        "bills",
-    )
+    return shell(request, "purchases/bill_form.html", context, "bills")
 
 
 @company_view("bills")
@@ -301,7 +303,8 @@ def expense_create(request: HttpRequest) -> HttpResponse:
                 request, f"Expense posted: {expense.gross_amount} incl. {expense.vat_amount} VAT."
             )
             return redirect("purchases:expenses")
-    return shell(request, "purchases/expense_form.html", {"form": form}, "expenses")
+    context = {"form": form, "account_rates": account_rate_map(company)}
+    return shell(request, "purchases/expense_form.html", context, "expenses")
 
 
 @company_view("expenses")

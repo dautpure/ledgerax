@@ -4,6 +4,8 @@
 
 ::: ledgerax.books.vat
 
+::: ledgerax.books.tax
+
 ::: ledgerax.books.chart
 
 ::: ledgerax.books.posting

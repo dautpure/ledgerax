@@ -17,4 +17,8 @@ urlpatterns = [
     path("accounts/new/", views.account_create, name="account_create"),
     path("accounts/<int:pk>/", views.account_detail, name="account_detail"),
     path("accounts/<int:pk>/edit/", views.account_edit, name="account_edit"),
+    path("settings/tax-rates/", views.tax_rates, name="tax_rates"),
+    path("settings/tax-rates/new/", views.tax_rate_create, name="tax_rate_create"),
+    path("settings/tax-rates/<int:pk>/edit/", views.tax_rate_edit, name="tax_rate_edit"),
+    path("settings/tax-rates/<int:pk>/delete/", views.tax_rate_delete, name="tax_rate_delete"),
 ]

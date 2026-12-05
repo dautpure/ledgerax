@@ -7,6 +7,7 @@ import pytest
 from django.urls import reverse
 
 from ledgerax.books.models import JournalEntry, LedgerAccount
+from ledgerax.books.tax import default_tax_rate
 from ledgerax.crm.models import Contact
 from ledgerax.purchases.models import Bill, BillLine, Expense
 from ledgerax.sales.models import Invoice, InvoiceLine
@@ -135,6 +136,7 @@ def test_create_contact_invoice_and_finalise_through_forms(owner, books):
     )
     contact = Contact.objects.get(name="Nieuwe Klant B.V.")
     assert r.status_code == 302 and contact.country == "NL"
+    s21 = default_tax_rate(books["company"], "S21").pk
     data = {
         "contact": contact.pk,
         "issue_date": "2026-11-10",
@@ -148,12 +150,12 @@ def test_create_contact_invoice_and_finalise_through_forms(owner, books):
         "lines-0-description": "Advice",
         "lines-0-quantity": "4",
         "lines-0-unit_price": "125.00",
-        "lines-0-vat_code": "S21",
+        "lines-0-tax_rate": s21,
         "lines-0-revenue_account": "",
         "lines-1-description": "",
         "lines-1-quantity": "1",
         "lines-1-unit_price": "",
-        "lines-1-vat_code": "S21",
+        "lines-1-tax_rate": s21,
         "lines-1-revenue_account": "",
         "finalise": "1",
     }
@@ -206,7 +208,7 @@ def test_bill_and_expense_through_forms(owner, books):
             "lines-MAX_NUM_FORMS": "1000",
             "lines-0-description": "Licence",
             "lines-0-expense_account": acc.pk,
-            "lines-0-vat_code": "PEU",
+            "lines-0-tax_rate": default_tax_rate(books["company"], "PEU").pk,
             "lines-0-net_amount": "49.00",
             "approve": "1",
         },
@@ -220,7 +222,7 @@ def test_bill_and_expense_through_forms(owner, books):
             "merchant": "Coolblue",
             "description": "Mouse",
             "expense_account": LedgerAccount.objects.get(company=books["company"], code="4300").pk,
-            "vat_code": "P21",
+            "tax_rate": default_tax_rate(books["company"], "P21").pk,
             "gross_amount": "36.30",
             "paid_from": "bank",
         },

@@ -55,6 +55,7 @@ NAVIGATION: tuple[NavSection, ...] = (
         "Sales",
         (
             NavItem("Customers", "customers", "users", url_name="crm:customers"),
+            NavItem("Products & services", "items", "tag", url_name="catalog:items"),
             NavItem("Invoices", "invoices", "document", url_name="sales:invoices"),
             NavItem("Credit notes", "credit-notes", "receipt", url_name="sales:credit_notes"),
         ),
@@ -87,6 +88,7 @@ NAVIGATION: tuple[NavSection, ...] = (
         "Settings",
         (
             NavItem("Company details", "company", "settings", url_name="web:company"),
+            NavItem("Tax rates", "tax-rates", "percent", url_name="books:tax_rates"),
             NavItem("Activity log", "activity", "shield", url_name="web:activity"),
         ),
     ),

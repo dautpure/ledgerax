@@ -44,13 +44,13 @@
   <table class="mt-10 w-full text-left">
     <thead><tr class="border-b border-neutral-300 text-[11px] tracking-wider text-neutral-500 uppercase"><th class="py-2">Description</th><th class="py-2 text-right">Qty</th><th class="py-2 text-right">Price</th><th class="py-2 text-right">VAT</th><th class="py-2 text-right">Amount</th></tr></thead>
     <tbody>
-      {% for ln in lines %}<tr class="border-b border-neutral-100"><td class="py-2 pr-4">{{ ln.description }}</td><td class="py-2 text-right tabular-nums">{{ ln.quantity }}</td><td class="py-2 text-right tabular-nums">{{ ln.unit_price|eur }}</td><td class="py-2 text-right">{% for r in vat_rows %}{% if r.code == ln.vat_code %}{% if r.rate %}{{ r.rate|floatformat:0 }}%{% else %}0%{% endif %}{% endif %}{% endfor %}</td><td class="py-2 text-right tabular-nums">{{ ln.net_amount|eur }}</td></tr>{% endfor %}
+      {% for ln in lines %}<tr class="border-b border-neutral-100"><td class="py-2 pr-4">{{ ln.description }}</td><td class="py-2 text-right tabular-nums">{{ ln.quantity }}</td><td class="py-2 text-right tabular-nums">{{ ln.unit_price|eur }}</td><td class="py-2 text-right">{{ ln.vat_percent|floatformat:"-2" }}%</td><td class="py-2 text-right tabular-nums">{{ ln.net_amount|eur }}</td></tr>{% endfor %}
     </tbody>
   </table>
 
   <dl class="mt-6 ml-auto w-80 space-y-1">
     <div class="flex justify-between"><dt>Subtotal</dt><dd class="tabular-nums">{{ invoice.subtotal|eur }}</dd></div>
-    {% for r in vat_rows %}<div class="flex justify-between"><dt>VAT {% if r.rate %}{{ r.rate|floatformat:0 }}%{% else %}0%{% endif %} over {{ r.base|eur }}</dt><dd class="tabular-nums">{{ r.vat|eur }}</dd></div>{% endfor %}
+    {% for r in vat_rows %}<div class="flex justify-between"><dt>VAT {{ r.rate|floatformat:"-2" }}% over {{ r.base|eur }}</dt><dd class="tabular-nums">{{ r.vat|eur }}</dd></div>{% endfor %}
     <div class="flex justify-between border-t border-neutral-300 pt-2 text-base font-semibold text-neutral-900"><dt>Total</dt><dd class="tabular-nums">{% if invoice.is_credit_note %}-{% endif %}{{ invoice.total|eur }}</dd></div>
   </dl>
 

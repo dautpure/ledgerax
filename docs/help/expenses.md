@@ -4,7 +4,8 @@
 ticket, lunch with a client, a monitor.
 
 * Enter the **total on the receipt** (including VAT) and pick the VAT rate;
-  Ledgerax works out the VAT inside the amount.
+  Ledgerax works out the VAT inside the amount. Picking the cost account
+  selects its usual rate for you.
 * **Paid from** decides where the money came from:
     * *Company bank account* or *Cash*;
     * *Paid privately*: you paid with your own card. The amount is booked to

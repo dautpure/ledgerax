@@ -1,0 +1,25 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{% if rate %}Edit {{ rate }}{% else %}New tax rate{% endif %}{% endblock %}
+{% block crumb %}{% if rate %}{{ rate }}{% else %}New tax rate{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="page-title">{% if rate %}Edit tax rate{% else %}New tax rate{% endif %}</h1>
+  <p class="page-subtitle">{% if rate %}A new percentage applies to new lines and drafts. Finalised invoices and approved bills keep their rate.{% else %}Add a rate for a new percentage or a special case. Pick the treatment that tells the VAT return where it belongs.{% endif %}</p>
+</div>
+<form method="post" class="card max-w-2xl">{% csrf_token %}
+  <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="sm:col-span-3">{% include "web/_form_errors.html" %}</div>
+    {% include "web/_field.html" with field=form.name wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.rate %}
+    {% include "web/_field.html" with field=form.treatment wrap="sm:col-span-3" %}
+    {% include "web/_field.html" with field=form.invoice_note wrap="sm:col-span-3" %}
+    {% include "web/_field.html" with field=form.is_active wrap="sm:col-span-3" %}
+  </div>
+  <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <div>{% if rate and not rate.is_system %}<button form="delete-rate" class="btn btn-ghost btn-sm text-danger-text">Delete</button>{% endif %}</div>
+    <div class="flex gap-2"><a href="{% url 'books:tax_rates' %}" class="btn btn-secondary">Cancel</a><button class="btn btn-primary">Save</button></div>
+  </div>
+</form>
+{% if rate and not rate.is_system %}<form id="delete-rate" method="post" action="{% url 'books:tax_rate_delete' rate.pk %}">{% csrf_token %}</form>{% endif %}
+{% endblock %}

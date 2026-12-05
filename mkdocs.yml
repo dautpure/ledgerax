@@ -40,6 +40,7 @@ nav:
       - Signing in: help/sign-in.md
       - Dashboard: help/dashboard.md
       - Customers and suppliers: help/customers-and-suppliers.md
+      - Products and services: help/products-and-services.md
       - Invoices: help/invoices.md
       - Credit notes: help/credit-notes.md
       - Timesheets: help/timesheets.md
@@ -48,6 +49,7 @@ nav:
       - General ledger: help/general-ledger.md
       - Chart of accounts: help/chart-of-accounts.md
       - Company details: help/company-details.md
+      - Tax rates: help/tax-rates.md
       - Switching company: help/switch-company.md
       - Activity log: help/activity-log.md
       - Admin console: help/admin-console.md
@@ -60,6 +62,7 @@ nav:
       - Audit: reference/audit.md
       - General ledger: reference/books.md
       - Customers and suppliers: reference/crm.md
+      - Products and services: reference/catalog.md
       - Invoices: reference/sales.md
       - Timesheets: reference/timesheets.md
       - Bills and expenses: reference/purchases.md

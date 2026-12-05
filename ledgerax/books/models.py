@@ -16,10 +16,11 @@ from decimal import Decimal
 from typing import ClassVar
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 
-from ledgerax.books.vat import VatCode
+from ledgerax.books.vat import RULES, VatCode, VatRule, requires_zero_rate
 from ledgerax.tenancy.models import Company, TenantModel
 
 
@@ -78,6 +79,106 @@ class LedgerAccount(TenantModel):
     def is_balance_sheet(self) -> bool:
         """True for asset, liability and equity accounts."""
         return self.type in {self.Type.ASSET, self.Type.LIABILITY, self.Type.EQUITY}
+
+
+class TaxRate(TenantModel):
+    """A VAT rate a company can put on invoice, bill and expense lines.
+
+    Every company starts with the Dutch rates (21%, 9%, 0%, reverse charge,
+    EU and export). The user can rename them, change the percentage, switch
+    them off, or add new ones. The *treatment* ties a rate to the VAT return:
+    it decides the return box, whether VAT is reverse-charged and which
+    ledger accounts are used, so a custom rate still lands in the right place.
+
+    Documents copy the percentage onto each line when they are finalised, so
+    changing a rate later never changes an issued invoice.
+
+    Attributes:
+        company: Owner of the rate.
+        name: Label shown in pickers and on invoices, e.g. "21% high rate".
+        treatment: The :class:`~ledgerax.books.vat.VatCode` this rate follows.
+        rate: Percentage applied to the net amount.
+        invoice_note: Text printed on the invoice when the rate is used
+            (mandatory for reverse charge and exempt supplies).
+        is_system: One of the starting rates; it can be edited and switched
+            off, but not deleted.
+        is_active: Inactive rates are hidden from pickers.
+        position: Sort order in pickers.
+    """
+
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="tax_rates")
+    name = models.CharField(max_length=80)
+    treatment = models.CharField(max_length=4, choices=VatCode.choices)
+    rate = models.DecimalField(max_digits=5, decimal_places=2)
+    invoice_note = models.CharField(max_length=200, blank=True)
+    is_system = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["company", "name"], name="taxrate_unique_name"),
+            models.UniqueConstraint(
+                fields=["company", "treatment"],
+                condition=Q(is_system=True),
+                name="taxrate_one_system_rate_per_treatment",
+            ),
+            models.CheckConstraint(
+                condition=Q(rate__gte=0) & Q(rate__lte=100), name="taxrate_rate_0_to_100"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        """Return the name."""
+        return self.name
+
+    @property
+    def rule(self) -> VatRule:
+        """The VAT rule of the treatment (side, box, reverse charge)."""
+        return RULES[self.treatment]
+
+    @property
+    def side(self) -> str:
+        """``"sales"`` or ``"purchase"``."""
+        return self.rule.side
+
+    @property
+    def reverse_charge(self) -> bool:
+        """True when the buyer accounts for the VAT."""
+        return self.rule.reverse_charge
+
+    @property
+    def box(self) -> str:
+        """VAT return box (rubriek) the rate feeds."""
+        return self.rule.box
+
+    def clean(self) -> None:
+        """Check the percentage fits the treatment.
+
+        Raises:
+            ValidationError: If a zero-rated, exempt or reverse-charged sale
+                has a rate above 0%, or a taxed treatment has 0%.
+        """
+        if self.rate is None or not self.treatment:
+            return
+        if requires_zero_rate(self.treatment) and self.rate != 0:
+            raise ValidationError({"rate": "This treatment carries no VAT; use 0%."})
+        if not requires_zero_rate(self.treatment) and self.rate <= 0:
+            raise ValidationError({"rate": "This treatment needs a rate above 0%."})
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        """Copy the tenant from the company and place new rates next to their treatment.
+
+        Args:
+            *args: Passed to ``Model.save``.
+            **kwargs: Passed to ``Model.save``.
+        """
+        self.account_id = self.company.account_id
+        if not self.position:
+            order = list(VatCode.values).index(self.treatment)
+            self.position = (order + 1) * 10 + (0 if self.is_system else 5)
+        super().save(*args, **kwargs)  # type: ignore[arg-type]
 
 
 class VatPeriod(TenantModel):

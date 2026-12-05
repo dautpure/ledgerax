@@ -48,6 +48,7 @@ DEFAULT_CHART: tuple[AccountTemplate, ...] = (
     AccountTemplate("1300", "Accounts receivable (debiteuren)", T.ASSET, "receivables"),
     AccountTemplate("1400", "Input VAT (te vorderen btw)", T.ASSET, "vat_input"),
     AccountTemplate("1500", "VAT payable, high rate (btw hoog)", T.LIABILITY, "vat_high"),
+    AccountTemplate("1505", "VAT payable, other rates (btw overig)", T.LIABILITY, "vat_other"),
     AccountTemplate("1510", "VAT payable, low rate (btw laag)", T.LIABILITY, "vat_low"),
     AccountTemplate(
         "1520", "VAT payable, reverse charge (btw verlegd)", T.LIABILITY, "vat_reverse"

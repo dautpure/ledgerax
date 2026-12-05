@@ -19,7 +19,8 @@ from typing import ClassVar
 from django.db import models
 from django.db.models import Q
 
-from ledgerax.books.models import JournalEntry, LedgerAccount, VatPeriod
+from ledgerax.books.models import JournalEntry, LedgerAccount, TaxRate, VatPeriod
+from ledgerax.books.tax import TaxedLineMixin
 from ledgerax.books.vat import VatCode
 from ledgerax.crm.models import Contact
 from ledgerax.tenancy.models import Company, TenantModel
@@ -147,7 +148,7 @@ class Invoice(TenantModel):
         return "Overdue" if self.is_overdue else self.get_status_display()
 
 
-class InvoiceLine(TenantModel):
+class InvoiceLine(TaxedLineMixin, TenantModel):
     """One line of an invoice or credit note.
 
     Attributes:
@@ -156,7 +157,10 @@ class InvoiceLine(TenantModel):
         description: What was delivered.
         quantity: Number of units or hours.
         unit_price: Price per unit excluding VAT.
-        vat_code: Sales VAT code.
+        vat_code: Sales VAT treatment (from the tax rate).
+        tax_rate: The company tax rate picked; sets ``vat_code`` and ``vat_rate``.
+        vat_rate: VAT percentage copied from the tax rate when saved.
+        item: Product or service the line was filled from, if any.
         revenue_account: Ledger account the net amount is posted to.
         net_amount: ``quantity * unit_price`` rounded to cents.
     """
@@ -167,6 +171,13 @@ class InvoiceLine(TenantModel):
     quantity = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("1.00"))
     unit_price = models.DecimalField(max_digits=18, decimal_places=2)
     vat_code = models.CharField(max_length=4, choices=VatCode.choices, default=VatCode.SALES_HIGH)
+    tax_rate = models.ForeignKey(
+        TaxRate, on_delete=models.RESTRICT, related_name="+", null=True, blank=True
+    )
+    vat_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    item = models.ForeignKey(
+        "catalog.Item", on_delete=models.RESTRICT, related_name="+", null=True, blank=True
+    )
     revenue_account = models.ForeignKey(
         LedgerAccount, on_delete=models.RESTRICT, related_name="+", null=True, blank=True
     )
@@ -180,14 +191,16 @@ class InvoiceLine(TenantModel):
         return self.description
 
     def save(self, *args: object, **kwargs: object) -> None:
-        """Copy the tenant from the invoice and compute the net amount.
+        """Copy the tenant from the invoice, the VAT from the tax rate, and compute the net amount.
 
         Args:
             *args: Passed to ``Model.save``.
             **kwargs: Passed to ``Model.save``.
         """
+        from ledgerax.books.tax import apply_tax_rate
         from ledgerax.core.money import money
 
         self.account_id = self.invoice.account_id
+        apply_tax_rate(self)
         self.net_amount = money(self.quantity * self.unit_price)
         super().save(*args, **kwargs)  # type: ignore[arg-type]

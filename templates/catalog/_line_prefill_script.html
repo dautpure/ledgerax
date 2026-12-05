@@ -1,0 +1,61 @@
+{% comment %}
+Prefills document lines. Expects json_script blocks "item-data" ({item: {description, price, rate, account}}),
+"contact-rates" ({contact: {rate, override}}) and optionally "account-rates" ({account: rate}); the formset root
+carries data-prefill='{"description": "...", "price": "...", "rate": "...", "account": "..."}' naming the line fields.
+{% endcomment %}
+<script>
+  (() => {
+    const read = (id) => { const el = document.getElementById(id); return el ? JSON.parse(el.textContent) : {}; };
+    const items = read("item-data");
+    const contactRates = read("contact-rates");
+    const accountRates = read("account-rates");
+    const contactSelect = document.getElementById("id_contact");
+    const root = document.querySelector("[data-formset]");
+    const fields = JSON.parse(root.dataset.prefill);
+    const contactRate = () => (contactSelect ? contactRates[contactSelect.value] : null);
+    const set = (id, value) => {
+      const el = document.getElementById(id);
+      if (el && value !== null && value !== undefined && value !== "") el.value = value;
+    };
+    root.addEventListener("change", (e) => {
+      const name = e.target.name || "";
+      let m = name.match(/^(.*-)item$/);
+      if (m) {
+        // Item picked: copy its defaults; a foreign customer or supplier keeps their own VAT rate.
+        const item = items[e.target.value];
+        if (!item) return;
+        const p = `id_${m[1]}`;
+        for (const [key, field] of Object.entries(fields)) set(p + field, item[key]);
+        const c = contactRate();
+        if (c && c.override) set(p + fields.rate, c.rate);
+        return;
+      }
+      m = name.match(/^(.*-)(.+)$/);
+      if (m && m[2] === fields.account && accountRates[e.target.value]) {
+        // Cost account picked: use its usual VAT rate unless the supplier overrides it.
+        const c = contactRate();
+        set(`id_${m[1]}${fields.rate}`, c && c.override ? c.rate : accountRates[e.target.value]);
+      }
+    });
+    root.addEventListener("formset:added", (e) => {
+      const c = contactRate();
+      if (c) set(`id_${root.dataset.formset}-${e.detail.index}-${fields.rate}`, c.rate);
+    });
+    if (contactSelect) {
+      contactSelect.addEventListener("change", () => {
+        // Lines still on the default rate follow the newly picked contact.
+        const c = contactRate();
+        if (!c) return;
+        root.querySelectorAll(`select[name$="-${fields.rate}"]`).forEach((sel) => {
+          if (sel.name.includes("__prefix__") || sel.dataset.touched === "1") return;
+          const itemSelect = document.getElementById(sel.id.slice(0, -fields.rate.length) + "item");
+          const item = itemSelect ? items[itemSelect.value] : null;
+          sel.value = item && item.rate && !c.override ? item.rate : c.rate;
+        });
+      });
+      root.addEventListener("input", (e) => {
+        if ((e.target.name || "").endsWith(`-${fields.rate}`)) e.target.dataset.touched = "1";
+      });
+    }
+  })();
+</script>

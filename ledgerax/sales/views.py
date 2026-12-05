@@ -13,6 +13,8 @@ from django.views.decorators.http import require_POST
 
 from ledgerax.books.chart import ensure_chart
 from ledgerax.books.posting import PostingError
+from ledgerax.books.tax import contact_rate_map
+from ledgerax.catalog.services import sales_picker_data
 from ledgerax.crm.models import Contact
 from ledgerax.sales import services
 from ledgerax.sales.forms import InvoiceForm, InvoiceLineFormSet, PaymentForm
@@ -139,17 +141,16 @@ def _edit(request: HttpRequest, invoice: Invoice | None) -> HttpResponse:
             return _finalise(request, doc)
         messages.success(request, f"{doc} saved.")
         return redirect("sales:detail", pk=doc.pk)
-    contacts = {
-        str(c.pk): c.sales_vat_code
-        for c in Contact.objects.filter(company=company, is_customer=True, is_active=True)
-    }
+    customers = Contact.objects.filter(company=company, is_customer=True, is_active=True)
     active = "credit-notes" if invoice and invoice.is_credit_note else "invoices"
-    return shell(
-        request,
-        "sales/form.html",
-        {"form": form, "formset": formset, "invoice": invoice, "contact_vat": contacts},
-        active,
-    )
+    context = {
+        "form": form,
+        "formset": formset,
+        "invoice": invoice,
+        "contact_rates": contact_rate_map(company, customers, "sales"),
+        "item_data": sales_picker_data(company),
+    }
+    return shell(request, "sales/form.html", context, active)
 
 
 @company_view("invoices")
@@ -195,7 +196,9 @@ def detail(request: HttpRequest, pk: int) -> HttpResponse:
         The detail page.
     """
     invoice = get_object_or_404(_invoices(request), pk=pk)
-    lines = list(invoice.lines.select_related("revenue_account").prefetch_related("time_entries"))
+    lines = list(
+        invoice.lines.select_related("revenue_account", "tax_rate").prefetch_related("time_entries")
+    )
     context = {
         "invoice": invoice,
         "lines": lines,
@@ -220,7 +223,7 @@ def print_view(request: HttpRequest, pk: int) -> HttpResponse:
         A standalone page without the app shell.
     """
     invoice = get_object_or_404(_invoices(request), pk=pk)
-    lines = list(invoice.lines.all())
+    lines = list(invoice.lines.select_related("tax_rate"))
     return render(
         request,
         "sales/print.html",
