@@ -40,8 +40,10 @@ nav:
       - Dashboard: help/dashboard.md
       - Switching company: help/switch-company.md
       - Activity log: help/activity-log.md
+      - Admin console: help/admin-console.md
   - Design:
-      - Gemini design brief: design/gemini-design-brief.md
+      - Gemini design refresh (2026): design/gemini-design-refresh.md
+      - Gemini design brief (original): design/gemini-design-brief.md
   - Code reference:
       - Tenancy: reference/tenancy.md
       - Row-level security: reference/rls.md

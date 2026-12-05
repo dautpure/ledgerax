@@ -1,27 +1,33 @@
 {% extends "admin/base_site.html" %}
+{% block title %}Demo data | Ledgerax admin{% endblock %}
 {% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Demo data</div>{% endblock %}
+{% block content_title %}<h1>Demo data</h1>{% endblock %}
 {% block content %}
-<div id="content-main">
-  <p>Demo data is flagged <code>is_demo</code>. <strong>Delete</strong> removes only demo accounts (with their companies, links and roles) and demo users. Real data is never touched. These tools are switched off in production.</p>
-  <div class="module" style="max-width:640px">
-    <table style="width:100%">
-      <caption>Current demo data</caption>
-      <tr><th scope="row">Accounts</th><td>{{ counts.accounts }}</td></tr>
-      <tr><th scope="row">Companies</th><td>{{ counts.companies }}</td></tr>
-      <tr><th scope="row">Users</th><td>{{ counts.users }}</td></tr>
-      <tr><th scope="row">Memberships</th><td>{{ counts.memberships }}</td></tr>
-    </table>
-  </div>
-  <form method="post" action="{% url 'demo:generate' %}" style="margin:20px 0">{% csrf_token %}
-    <fieldset class="module aligned" style="max-width:640px">
-      <h2>Generate</h2>
-      <div class="form-row"><label for="id_accounts">Accounts to create</label> <input id="id_accounts" type="number" name="accounts" min="1" max="50" value="3"></div>
-      <div class="form-row"><label><input type="checkbox" name="add_me" value="1" checked> Add me as admin of each demo account, so I can open them in the app</label></div>
-    </fieldset>
-    <input type="submit" class="default" value="Generate demo data">
+<div id="content-main" style="max-width:760px">
+  <p class="lx-note">Demo data is flagged <code>is_demo</code>. <strong>Delete</strong> removes only demo accounts (with their companies, links and roles) and demo users. Real data is never touched. These tools are switched off in production.</p>
+
+  <section class="lx-card" style="margin-bottom:20px">
+    <div class="lx-card-head"><div><h2>Current demo data</h2></div></div>
+    <dl class="lx-stats" style="margin:0">
+      <div><dt>Accounts</dt><dd>{{ counts.accounts }}</dd></div>
+      <div><dt>Companies</dt><dd>{{ counts.companies }}</dd></div>
+      <div><dt>Users</dt><dd>{{ counts.users }}</dd></div>
+      <div><dt>Memberships</dt><dd>{{ counts.memberships }}</dd></div>
+    </dl>
+  </section>
+
+  <form method="post" action="{% url 'demo:generate' %}" class="lx-card" style="margin-bottom:20px">{% csrf_token %}
+    <div class="lx-card-head"><div><h2>Generate</h2><p>Each account gets companies and people with different roles.</p></div></div>
+    <div class="lx-body">
+      <div class="lx-field"><label for="id_accounts">Accounts to create</label><input id="id_accounts" type="number" name="accounts" min="1" max="50" value="3" style="width:120px"></div>
+      <label class="lx-check"><input type="checkbox" name="add_me" value="1" checked> Add me as admin of each demo account, so I can open them in the app</label>
+    </div>
+    <div class="lx-foot"><input type="submit" class="default" value="Generate demo data"></div>
   </form>
-  <form method="post" action="{% url 'demo:delete' %}">{% csrf_token %}
-    <input type="submit" class="button" style="padding:10px 15px;background:#b91c1c;color:#fff" value="Delete all demo data" onclick="return confirm('Delete all demo accounts and demo users?')" {% if not counts.accounts and not counts.users %}disabled{% endif %}>
+
+  <form method="post" action="{% url 'demo:delete' %}" class="lx-card">{% csrf_token %}
+    <div class="lx-card-head"><div><h2>Delete</h2><p>Removes every demo account and demo user. This cannot be undone.</p></div></div>
+    <div class="lx-foot"><input type="submit" class="button lx-danger" value="Delete all demo data" onclick="return confirm('Delete all demo accounts and demo users?')" {% if not counts.accounts and not counts.users %}disabled{% endif %}></div>
   </form>
 </div>
 {% endblock %}

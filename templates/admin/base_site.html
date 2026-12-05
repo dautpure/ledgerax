@@ -1,15 +1,16 @@
 {% extends "admin/base_site.html" %}
 {% load static %}
+{% block dark-mode-vars %}{# Light theme only, to match the app. #}{% endblock %}
 {% block extrastyle %}{{ block.super }}
 <link rel="icon" href="{% static 'img/logo-mark.svg' %}" type="image/svg+xml">
-<style>
-  :root, html[data-theme="light"] {
-    --primary: #3a567a; --secondary: #2f4562; --accent: #dce4ef; --primary-fg: #fff;
-    --header-color: #f0f4f8; --header-branding-color: #fff; --header-bg: #233145; --header-link-color: #dce4ef;
-    --breadcrumbs-bg: #3a567a; --link-fg: #3a567a; --link-hover-color: #233145;
-    --button-bg: #3a567a; --button-hover-bg: #2f4562; --default-button-bg: #2f4562; --default-button-hover-bg: #233145;
-    --selected-row: #f0f4f8;
-  }
-</style>
+<link rel="preload" href="{% static 'build/fonts/inter-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'css/admin-theme.css' %}">
 {% endblock %}
-{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}">Ledgerax admin console</a>{% if ledgerax_env != "prod" %} <small style="font-size:11px;opacity:.8;text-transform:uppercase">{{ ledgerax_env }}</small>{% endif %}</div>{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}"><img src="{% static 'img/logo-mark.svg' %}" alt="">Ledgerax <span class="lx-pill lx-pill-admin">Admin</span></a>{% if ledgerax_env != "prod" %}<span class="lx-pill lx-pill-env">{{ ledgerax_env }}</span>{% endif %}</div>{% endblock %}
+{% block welcome-msg %}{% endblock %}
+{% block userlinks %}
+  <a href="{% url 'web:dashboard' %}">Open app</a>
+  {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">Change password</a>{% endif %}
+  <form id="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
+  <span class="lx-avatar" title="{{ user.get_username }}">{{ user.initials }}</span>
+{% endblock %}

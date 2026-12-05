@@ -1,11 +1,68 @@
-{% extends "admin/index.html" %}
+{% extends "admin/base_site.html" %}
+{% load i18n ui log admin_filters %}
+{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block coltype %}colM{% endblock %}
 {% block content %}
-{% if demo_tools_enabled %}
-<div class="module" style="margin-bottom:20px">
-  <table style="width:100%"><caption><a href="{% url 'demo:tools' %}" class="section">Development tools</a></caption>
-    <tr><th scope="row"><a href="{% url 'demo:tools' %}">Demo data</a></th><td>Generate or delete demo accounts, companies and users</td></tr>
-  </table>
+<div class="lx-home-header">
+  <div>
+    <h1>Platform administration</h1>
+    <p>Manage accounts, companies, people and access across Ledgerax.</p>
+  </div>
 </div>
-{% endif %}
-{{ block.super }}
+<div class="lx-layout">
+  <div class="lx-grid" id="content-main">
+    {% if demo_tools_enabled %}
+    <section class="lx-card">
+      <div class="lx-card-head"><span class="lx-icon lx-icon-warn">{% icon 'sparkles' %}</span><div><h2><a href="{% url 'demo:tools' %}">Development tools</a></h2><p>Switched off in production</p></div></div>
+      <ul class="lx-rows"><li><a href="{% url 'demo:tools' %}">Demo data</a></li></ul>
+      <p class="lx-desc">Generate or delete demo accounts, companies and users.</p>
+    </section>
+    {% endif %}
+    {% for app in app_list %}
+    <section class="lx-card app-{{ app.app_label }}">
+      <div class="lx-card-head">
+        <span class="lx-icon">{% if app.app_label == 'tenancy' %}{% icon 'building' %}{% elif app.app_label == 'users' %}{% icon 'users' %}{% elif app.app_label == 'core' %}{% icon 'shield' %}{% elif app.app_label == 'auth' %}{% icon 'lock' %}{% else %}{% icon 'database' %}{% endif %}</span>
+        <div>
+          <h2><a href="{{ app.app_url }}">{{ app.name }}</a></h2>
+          <p>{% if app.app_label == 'tenancy' %}Accounts, companies and memberships{% elif app.app_label == 'users' %}People who can sign in{% elif app.app_label == 'core' %}Audit trail of important changes{% elif app.app_label == 'auth' %}Permission groups{% else %}{{ app.models|length }} model{{ app.models|length|pluralize }}{% endif %}</p>
+        </div>
+      </div>
+      <ul class="lx-rows">
+        {% for model in app.models %}
+        <li class="model-{{ model.object_name|lower }}">
+          {% if model.admin_url %}<a href="{{ model.admin_url }}">{{ model.name }}</a>{% else %}<span>{{ model.name }}</span>{% endif %}
+          {% if model.add_url %}<a class="lx-add" href="{{ model.add_url }}" aria-label="{% translate 'Add' %} {{ model.name }}">+ {% translate 'Add' %}</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% empty %}
+    <p>{% translate 'You don’t have permission to view or edit anything.' %}</p>
+    {% endfor %}
+  </div>
+
+  <div id="content-related">
+    <div class="module" id="recent-actions-module">
+      <h2>{% translate 'Recent actions' %}</h2>
+      <h3>{% translate 'My actions' %}</h3>
+      {% get_admin_log 10 as admin_log for_user user %}
+      {% if not admin_log %}
+      <p>{% translate 'None available' %}</p>
+      {% else %}
+      <ul class="actionlist">
+        {% for entry in admin_log %}
+        <li class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
+          {% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr|to_object_display_value }}{% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr|to_object_display_value }}</a>{% endif %}
+          <br><span class="mini quiet">{% if entry.content_type %}{% filter capfirst %}{{ entry.content_type.name }}{% endfilter %}{% else %}{% translate 'Unknown content' %}{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+</div>
 {% endblock %}
+{% block sidebar %}{% endblock %}

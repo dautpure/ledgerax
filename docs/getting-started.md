@@ -36,13 +36,14 @@ uv run pytest
 uv run mkdocs serve                      # docs on http://localhost:8001
 ```
 
-## Regenerating the design brief with Gemini
+## Regenerating the design briefs with Gemini
 
 The UI direction comes from Google Gemini. With `GEMINI_API_KEY` set:
 
 ```bash
-python scripts/gemini_design.py
+python scripts/gemini_design.py                    # original brief
+python scripts/gemini_design.py --brief refresh    # 2026 modernisation brief
 ```
 
-This rewrites `docs/design/gemini-design-brief.md`. The implemented tokens
+This rewrites `docs/design/gemini-design-brief.md` or `docs/design/gemini-design-refresh.md`. The implemented tokens
 live in `assets/app.css`.

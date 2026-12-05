@@ -15,6 +15,7 @@ from ledgerax.core.models import AuditEvent
 from ledgerax.tenancy.context import SESSION_KEY, resolve
 from ledgerax.tenancy.models import Membership
 from ledgerax.web.navigation import NAVIGATION, find_item
+from ledgerax.web.onboarding import greeting, setup_steps
 
 PHASE_NAMES = {
     2: "Core books + invoicing",
@@ -61,10 +62,15 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         if tenant.company
         else Membership.objects.none()
     )
-    today = timezone.localdate()
+    now = timezone.localtime()
+    today = now.date()
+    steps = setup_steps(tenant.company, len(members)) if tenant.company else []
     context = {
         "recent_activity": recent,
         "members": members,
+        "greeting": greeting(now.hour),
+        "setup_steps": steps,
+        "setup_done": sum(1 for s in steps if s.done),
         "quarter": f"Q{(today.month - 1) // 3 + 1} {today.year}",
         "today": today,
     }
