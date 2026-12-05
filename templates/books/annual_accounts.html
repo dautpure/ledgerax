@@ -1,0 +1,16 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Annual accounts {{ fy.year }}{% endblock %}
+{% block crumb %}Annual accounts {{ fy.year }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="flex items-center gap-2"><span class="badge {% if fy.adopted_on %}badge-paid{% else %}badge-draft{% endif %}">{% if fy.adopted_on %}Adopted {{ fy.adopted_on|date:"d-m-Y" }}{% else %}Draft{% endif %}</span><a href="{% url 'books:year' fy.year %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">Back to {{ fy }}</a></p>
+    <h1 class="page-title mt-2">Annual accounts {{ fy.year }}</h1>
+    <p class="page-subtitle">{{ tenant.company.name }}{% if tenant.company.kvk_number %} · KvK {{ tenant.company.kvk_number }}{% endif %}. Straight from the ledger{% if not fy.is_closed %}; the year is still open, so figures can change{% endif %}. Have your accountant review it before the shareholders adopt it.</p>
+  </div>
+  <a href="{% url 'books:annual_accounts' fy.year %}?print=1" class="btn btn-secondary">{% icon 'document' 'size-4' %} Printable version</a>
+</div>
+{% if aa.total_assets.0 != aa.total_equity_liabilities.0 %}<div class="alert-error mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>The balance sheet doesn't balance. Please report this.</div></div>{% endif %}
+{% include "books/_statements.html" with box="card overflow-hidden" head="card-header" %}
+{% endblock %}

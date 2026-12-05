@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}
+{% block title %}Compliance settings{% endblock %}
+{% block crumb %}Compliance settings{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="page-title">Compliance settings</h1>
+  <p class="page-subtitle">Tell Ledgerax what applies to {{ tenant.company.name }}. VAT, annual accounts, the KvK filing, Vpb, the UBO check and dividend tax are always on the calendar; the items below are added when they apply.</p>
+</div>
+<form method="post" class="card max-w-2xl">{% csrf_token %}
+  <div class="card-body space-y-4">
+    {% include "web/_form_errors.html" %}
+    {% include "web/_field.html" with field=form.runs_payroll %}
+    {% include "web/_field.html" with field=form.files_icp %}
+    {% include "web/_field.html" with field=form.has_management_fee %}
+    {% include "web/_field.html" with field=form.works_for_clients %}
+    {% include "web/_field.html" with field=form.provisional_vpb %}
+    {% include "web/_field.html" with field=form.dga_income_tax %}
+    <div class="grid grid-cols-1 gap-4 border-t border-neutral-100 pt-4 sm:grid-cols-2">
+      {% include "web/_field.html" with field=form.insurance_name %}
+      {% include "web/_field.html" with field=form.insurance_expires_on %}
+    </div>
+    <div class="border-t border-neutral-100 pt-4">{% include "web/_field.html" with field=form.reminder_days %}</div>
+  </div>
+  <div class="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3.5"><a href="{% url 'compliance:calendar' %}" class="btn btn-secondary">Cancel</a>{% if can_write %}<button class="btn btn-primary">Save</button>{% endif %}</div>
+</form>
+{% endblock %}

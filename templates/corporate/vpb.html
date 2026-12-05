@@ -1,0 +1,86 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Corporate tax {{ year }}{% endblock %}
+{% block crumb %}Corporate tax (Vpb) {{ year }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Corporate income tax (Vpb) {{ year }}</h1>
+    <p class="page-subtitle">An estimate from the ledger plus your tax corrections. Book it as a cost of the year before closing; the figures are for you or your adviser to copy into the Vpb return in Mijn Belastingdienst Zakelijk.</p>
+  </div>
+  <nav class="flex flex-wrap gap-1">{% for y in years %}<a href="{% url 'corporate:vpb_year' y %}" class="rounded-md px-2.5 py-1 text-[13px] font-medium {% if y == year %}bg-brand-50 text-brand-700 ring-1 ring-brand-200 ring-inset{% else %}text-neutral-600 hover:bg-neutral-100{% endif %}">{{ y }}</a>{% endfor %}</nav>
+</div>
+
+{% if calc.parent_unity %}<div class="alert-info mb-6">{% icon 'network' 'size-4 mt-0.5 shrink-0' %}<div>{{ tenant.company.name }} is in the <strong>{{ calc.parent_unity }}</strong>. The parent files one return for the whole unity and books the Vpb; this page shows this company's share only.</div></div>{% endif %}
+{% for n in calc.notes %}<div class="alert-warning mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>{{ n }}</div></div>{% endfor %}
+{% if fy.is_closed and not est.provision_entry_id %}<div class="alert-info mb-6">{% icon 'lock' 'size-4 mt-0.5 shrink-0' %}<div>{{ fy }} is closed, so the Vpb can't be booked in it. Reopen the year to book it.</div></div>{% endif %}
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <div class="space-y-6 lg:col-span-3">
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Calculation</h2>{% if calc.unity %}<span class="text-xs text-neutral-500">Fiscal unity: {{ calc.members|length }} companies</span>{% endif %}</div>
+      <table class="table">
+        <tbody>
+          {% if calc.unity %}
+            {% for m in calc.members %}<tr><td class="text-neutral-600">Result before tax · {{ m.company.name }}</td><td class="num">{{ m.result_before_tax|eur }}</td></tr>{% endfor %}
+          {% endif %}
+          <tr class="font-medium"><td>Commercial result before tax <span class="text-xs font-normal text-neutral-500">(saldo winst- en verliesrekening)</span></td><td class="num">{{ calc.result_before_tax|eur }}</td></tr>
+          <tr><td>Less: income from participations <span class="text-xs text-neutral-500">(deelnemingsvrijstelling)</span></td><td class="num">{% if calc.participation_exemption %}−{{ calc.participation_exemption|eur }}{% else %}{{ calc.participation_exemption|eur }}{% endif %}</td></tr>
+          <tr><td>Add: non-deductible costs <span class="text-xs text-neutral-500">(niet-aftrekbare kosten)</span></td><td class="num">{{ est.non_deductible|eur }}</td></tr>
+          <tr><td>Other tax adjustments</td><td class="num">{{ est.other_adjustments|eur }}</td></tr>
+          <tr class="font-medium"><td>Taxable profit before losses <span class="text-xs font-normal text-neutral-500">(fiscale winst)</span></td><td class="num">{{ calc.before_losses|eur }}</td></tr>
+          <tr><td>Less: losses of earlier years <span class="text-xs text-neutral-500">(te verrekenen verliezen)</span></td><td class="num">{% if est.loss_offset %}−{{ est.loss_offset|eur }}{% else %}{{ est.loss_offset|eur }}{% endif %}</td></tr>
+          <tr class="bg-neutral-50 font-semibold"><td>Taxable amount <span class="text-xs font-normal text-neutral-500">(belastbaar bedrag, whole euros)</span></td><td class="num">{{ calc.taxable|eur }}</td></tr>
+          <tr><td>{{ calc.rates.low_percent }}% on the first {{ calc.rates.bracket|eur }}</td><td class="num">{{ calc.tax_low|eur }}</td></tr>
+          <tr><td>{{ calc.rates.high_percent }}% above that</td><td class="num">{{ calc.tax_high|eur }}</td></tr>
+          <tr class="bg-neutral-50 font-semibold"><td>Corporate income tax {{ year }}</td><td class="num text-base">{{ calc.tax|eur }}</td></tr>
+          <tr><td>Paid on provisional assessments</td><td class="num">{% if est.provisional_paid %}−{{ est.provisional_paid|eur }}{% else %}{{ est.provisional_paid|eur }}{% endif %}</td></tr>
+          <tr class="font-semibold"><td>{% if calc.to_pay < 0 %}To get back{% else %}Still to pay{% endif %}</td><td class="num">{{ calc.to_pay|eur }}</td></tr>
+        </tbody>
+      </table>
+      {% if calc.loss %}<p class="border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-600">This year shows a tax loss of {{ calc.loss|eur }}. It can be set off against profits of later years.</p>{% endif %}
+    </section>
+  </div>
+
+  <div class="space-y-6 lg:col-span-2">
+    {% if can_write and not calc.parent_unity %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Book the Vpb</h2></div>
+      <div class="card-body space-y-3 text-sm text-neutral-700">
+        {% if est.provision_entry_id %}
+          <p>{{ est.booked_tax|eur }} booked on {{ fy.end|date:"j M Y" }} in <a class="font-mono text-brand-600 hover:text-brand-700" href="{% url 'books:entry' est.provision_entry_id %}">{{ est.provision_entry.number }}</a> (9500 Vpb cost to 1800 Vpb payable).{% if est.booked_tax != calc.tax %} <strong class="text-warning-text">The estimate is now {{ calc.tax|eur }}; undo and book again.</strong>{% endif %}</p>
+          {% if not fy.is_closed %}<form method="post" action="{% url 'corporate:vpb_undo' year %}">{% csrf_token %}<button class="btn btn-secondary w-full">Undo booking</button></form>{% endif %}
+        {% else %}
+          <p>Books {{ calc.tax|eur }} as a cost of {{ year }}: 9500 Corporate income tax to 1800 Vpb payable, dated {{ fy.end|date:"j M Y" }}. Payments to the Belastingdienst are then linked to 1800 on the bank screen.</p>
+          {% if calc.tax > 0 and not fy.is_closed %}<form method="post" action="{% url 'corporate:vpb_book' year %}">{% csrf_token %}<button class="btn btn-primary w-full">Book {{ calc.tax|eur }}</button></form>{% endif %}
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    <form method="post" class="card">{% csrf_token %}
+      <div class="card-header"><h2 class="card-title">Your corrections</h2></div>
+      <div class="card-body space-y-4">
+        {% include "web/_form_errors.html" %}
+        {% include "web/_field.html" with field=form.non_deductible %}
+        {% include "web/_field.html" with field=form.other_adjustments %}
+        {% include "web/_field.html" with field=form.loss_offset %}
+        {% include "web/_field.html" with field=form.provisional_paid %}
+        {% include "web/_field.html" with field=form.notes %}
+      </div>
+      {% if can_write and not est.provision_entry_id %}<div class="flex justify-end border-t border-neutral-100 px-5 py-3.5"><button class="btn btn-primary">Save</button></div>{% endif %}
+    </form>
+
+    {% if is_holding %}
+    <section class="card">
+      <div class="card-body text-sm text-neutral-600">
+        <p class="eyebrow">Fiscal unity</p>
+        {% if calc.unity %}<p class="mt-1">{{ tenant.company.name }} files for itself and {{ calc.unity.members.count }} subsidiar{{ calc.unity.members.count|pluralize:"y,ies" }} since {{ calc.unity.start_year }}.</p>{% else %}<p class="mt-1">Does {{ tenant.company.name }} form a fiscal unity for Vpb with its subsidiaries? Then it files one combined return.</p>{% endif %}
+        <a href="{% url 'corporate:vpb_unity' %}" class="mt-2 inline-block font-medium text-brand-600 hover:text-brand-700">{% if calc.unity %}Change the fiscal unity{% else %}Set up a fiscal unity{% endif %}</a>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

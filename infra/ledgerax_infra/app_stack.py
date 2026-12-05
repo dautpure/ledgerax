@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from aws_cdk import CfnOutput, Duration, RemovalPolicy, SecretValue, Stack
+from aws_cdk import aws_applicationautoscaling as appscaling
 from aws_cdk import aws_certificatemanager as acm
 from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_ec2 as ec2
@@ -23,7 +24,9 @@ class AppStack(Stack):
 
     Every task has two containers: ``migrate`` runs ``manage.py
     migrate_locked`` (advisory-locked, so concurrent tasks are safe) and exits;
-    ``web`` starts only after it succeeds. The image tag is the git SHA passed
+    ``web`` starts only after it succeeds. A scheduled task runs the daily
+    jobs (compliance reminders at 06:00 UTC) with the web container's
+    settings and database login. The image tag is the git SHA passed
     as ``-c imageTag=<sha>``, so deploying an older tag is a rollback. The ECS
     deployment circuit breaker rolls back automatically when the new tasks
     fail their health checks.
@@ -179,8 +182,75 @@ class AppStack(Stack):
                 "DJANGO_SECURE_SSL_REDIRECT", "true" if env_cfg.https else "false"
             )
 
+        site_url = f"{scheme}://{host}"
+        web.add_environment("LEDGERAX_SITE_URL", site_url)
+        self._daily_jobs(cluster, image, web_env, web_secrets, log_group, data, str(host), site_url)
+
         CfnOutput(self, "AppUrl", value=f"{scheme}://{host}")
         CfnOutput(self, "ImageTag", value=image_tag)
+
+    def _daily_jobs(
+        self,
+        cluster: ecs.Cluster,
+        image: ecs.ContainerImage,
+        env: dict[str, str],
+        secrets: dict[str, ecs.Secret],
+        log_group: logs.LogGroup,
+        data: DataStack,
+        host: str,
+        site_url: str,
+    ) -> None:
+        """Run ``send_compliance_reminders`` every day at 06:00 UTC on Fargate.
+
+        Args:
+            cluster: The ECS cluster.
+            image: The app image (same tag as the web service).
+            env: The web container's environment.
+            secrets: The web container's secrets (app database login).
+            log_group: Where the job logs.
+            data: The data stack (database security group).
+            host: Public host name, for Django's allowed hosts.
+            site_url: Public address, for links in the e-mails.
+        """
+        task = ecs.FargateTaskDefinition(
+            self,
+            "JobsTask",
+            cpu=256,
+            memory_limit_mib=512,
+            runtime_platform=ecs.RuntimePlatform(cpu_architecture=ecs.CpuArchitecture.X86_64),
+        )
+        task.add_container(
+            "reminders",
+            image=image,
+            command=["python", "manage.py", "send_compliance_reminders"],
+            environment={**env, "DJANGO_ALLOWED_HOSTS": host, "LEDGERAX_SITE_URL": site_url},
+            secrets=secrets,
+            logging=ecs.LogDriver.aws_logs(stream_prefix="jobs", log_group=log_group),
+        )
+        sg = ec2.SecurityGroup(
+            self, "JobsSecurityGroup", vpc=cluster.vpc, description="Ledgerax daily jobs"
+        )
+        ec2.CfnSecurityGroupIngress(
+            self,
+            "DbFromJobs",
+            group_id=data.db_security_group.security_group_id,
+            source_security_group_id=sg.security_group_id,
+            ip_protocol="tcp",
+            from_port=5432,
+            to_port=5432,
+            description="Ledgerax daily jobs to Postgres",
+        )
+        patterns.ScheduledFargateTask(
+            self,
+            "DailyReminders",
+            cluster=cluster,
+            scheduled_fargate_task_definition_options=patterns.ScheduledFargateTaskDefinitionOptions(
+                task_definition=task
+            ),
+            schedule=appscaling.Schedule.cron(minute="0", hour="6"),
+            subnet_selection=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PRIVATE_WITH_EGRESS),
+            security_groups=[sg],
+        )
 
     def _cognito(
         self, env_cfg: EnvConfig, env: dict[str, str], secrets: dict[str, ecs.Secret]

@@ -28,7 +28,7 @@ def test_setup_steps_follow_real_data(two_tenants):
     steps = setup_steps(company, member_count=2)
     assert [s.done for s in steps[:2]] == [True, True]
     assert steps[3].url_name == "bank:upload" and not steps[3].done
-    assert all(s.phase for s in steps[4:])
+    assert steps[4].url_name == "compliance:settings" and not steps[4].done
     assert steps[2].url_name == "sales:create" and not steps[2].done
     assert setup_steps(company, member_count=2, invoices=1)[2].done
 

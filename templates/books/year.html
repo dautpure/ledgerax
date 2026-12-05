@@ -1,0 +1,100 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ fy }}{% endblock %}
+{% block crumb %}Year-end {{ fy }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="flex items-center gap-2">{% if fy.is_closed %}<span class="badge badge-locked">{% icon 'lock' 'size-3 inline' %} Closed</span>{% elif fy.has_ended %}<span class="badge badge-warning">Ready to close</span>{% else %}<span class="badge badge-sent">Running</span>{% endif %}<a href="{% url 'books:years' %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">All years</a></p>
+    <h1 class="page-title mt-2">Financial year {{ fy.year }}</h1>
+    <p class="page-subtitle">{{ tenant.company.name }} · {{ fy.start|date:"j M Y" }} – {{ fy.end|date:"j M Y" }}{% if fy.closed_at %} · closed {{ fy.closed_at|date:"j M Y" }}{% if fy.closed_by %} by {{ fy.closed_by }}{% endif %}{% endif %}</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="{% url 'books:annual_accounts' fy.year %}" class="btn btn-primary">{% icon 'document' 'size-4' %} Annual accounts</a>
+    <a href="{% url 'corporate:vpb_year' fy.year %}" class="btn btn-secondary">Vpb {{ fy.year }}</a>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <div class="space-y-6 lg:col-span-3">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Year-end checklist</h2></div>
+      <ul class="divide-y divide-neutral-100 text-sm">
+        <li class="flex items-start gap-3 px-5 py-3">
+          {% if not open_quarters %}{% icon 'check' 'size-4 mt-0.5 text-success-text' %}{% else %}{% icon 'alert' 'size-4 mt-0.5 text-warning-text' %}{% endif %}
+          <div><p class="font-medium text-neutral-900">VAT returns finalised</p>
+          <p class="text-neutral-600">{% if open_quarters %}Still open: {% for q in open_quarters %}<a class="underline" href="{% url 'books:vat_period' q.year q.quarter %}">{{ q }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.{% else %}Every quarter with postings in this year is final.{% endif %}</p></div>
+        </li>
+        <li class="flex items-start gap-3 px-5 py-3">
+          {% if vpb.provision_entry_id %}{% icon 'check' 'size-4 mt-0.5 text-success-text' %}{% else %}<span class="mt-0.5 size-4 rounded-full ring-1 ring-neutral-300 ring-inset"></span>{% endif %}
+          <div><p class="font-medium text-neutral-900">Corporate income tax booked</p>
+          <p class="text-neutral-600">{% if vpb.provision_entry_id %}{{ vpb.booked_tax|eur }} booked.{% else %}Work out the Vpb and book it as a cost of the year before closing.{% endif %} <a class="text-brand-600 hover:text-brand-700" href="{% url 'corporate:vpb_year' fy.year %}">Open the Vpb estimate</a></p></div>
+        </li>
+        <li class="flex items-start gap-3 px-5 py-3">
+          {% if fy.is_closed %}{% icon 'check' 'size-4 mt-0.5 text-success-text' %}{% else %}<span class="mt-0.5 size-4 rounded-full ring-1 ring-neutral-300 ring-inset"></span>{% endif %}
+          <div><p class="font-medium text-neutral-900">Year closed</p><p class="text-neutral-600">The result goes to other reserves (0600) and nothing more can be booked in {{ fy.year }}.</p></div>
+        </li>
+        <li class="flex items-start gap-3 px-5 py-3">
+          {% if fy.adopted_on %}{% icon 'check' 'size-4 mt-0.5 text-success-text' %}{% else %}<span class="mt-0.5 size-4 rounded-full ring-1 ring-neutral-300 ring-inset"></span>{% endif %}
+          <div><p class="font-medium text-neutral-900">Annual accounts adopted</p><p class="text-neutral-600">{% if fy.adopted_on %}Adopted {{ fy.adopted_on|date:"j F Y" }}.{% else %}Due within 5 months of the year end, unless the shareholders extend it.{% endif %}</p></div>
+        </li>
+        <li class="flex items-start gap-3 px-5 py-3">
+          {% if fy.kvk_filed_on %}{% icon 'check' 'size-4 mt-0.5 text-success-text' %}{% else %}<span class="mt-0.5 size-4 rounded-full ring-1 ring-neutral-300 ring-inset"></span>{% endif %}
+          <div><p class="font-medium text-neutral-900">Filed with the KvK</p><p class="text-neutral-600">{% if fy.kvk_filed_on %}Filed {{ fy.kvk_filed_on|date:"j F Y" }}.{% else %}Within 8 days after adoption.{% endif %}</p></div>
+        </li>
+      </ul>
+    </section>
+
+    {% if dividends %}
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Dividends from the profit of {{ fy.year }}</h2></div>
+      <table class="table"><tbody>
+        {% for d in dividends %}<tr><td><a class="text-brand-600 hover:text-brand-700" href="{% url 'corporate:dividend' d.pk %}">{{ d.number }}</a></td><td class="tabular-nums text-neutral-600">{{ d.decision_date|date:"d-m-Y" }}</td><td><span class="badge {% if d.is_booked %}badge-paid{% else %}badge-draft{% endif %}">{{ d.get_status_display }}</span></td><td class="num">{{ d.gross_amount|eur }}</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="space-y-6 lg:col-span-2">
+    <section class="card">
+      <div class="card-body">
+        <p class="eyebrow">{% if fy.has_ended %}Result{% else %}Result so far{% endif %}</p>
+        <p class="mt-1 text-3xl font-semibold tracking-tight tabular-nums {% if result < 0 %}text-danger-text{% else %}text-neutral-900{% endif %}">{{ result|eur }}</p>
+        <p class="mt-1 text-xs text-neutral-500">Revenue minus costs{% if vpb.provision_entry_id %}, after Vpb{% endif %}.</p>
+      </div>
+    </section>
+
+    {% if can_close %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Next step</h2></div>
+      <div class="card-body space-y-3 text-sm text-neutral-700">
+        {% if not fy.is_closed %}
+          {% if blockers %}<ul class="list-disc space-y-1 pl-5 text-neutral-600">{% for b in blockers %}<li>{{ b }}</li>{% endfor %}</ul>
+          {% else %}
+          <p>Closing books the year's result to other reserves in one entry dated {{ fy.end|date:"j M Y" }} and locks the year. You can reopen it until the accounts are adopted.</p>
+          <form method="post" action="{% url 'books:year_close' fy.year %}" onsubmit="return confirm('Close {{ fy }}? Nothing can be booked in it afterwards.')">{% csrf_token %}<button class="btn btn-primary w-full">{% icon 'lock' 'size-4' %} Close {{ fy }}</button></form>
+          {% endif %}
+        {% else %}
+          {% if fy.closing_entry %}<p>Closing entry <a class="font-mono text-brand-600 hover:text-brand-700" href="{% url 'books:entry' fy.closing_entry.pk %}">{{ fy.closing_entry.number }}</a>.</p>{% endif %}
+          <form method="post" class="space-y-3">{% csrf_token %}
+            {% include "web/_field.html" with field=form.adopted_on %}
+            {% include "web/_field.html" with field=form.kvk_filed_on %}
+            <button class="btn btn-primary w-full">Save dates</button>
+          </form>
+          {% if not fy.adopted_on %}
+          <form method="post" action="{% url 'books:year_reopen' fy.year %}" onsubmit="return confirm('Reopen {{ fy }}? The closing entry is reversed.')">{% csrf_token %}<button class="btn btn-ghost btn-sm w-full">Reopen to make changes</button></form>
+          {% endif %}
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-body text-sm text-neutral-600">
+        <p class="eyebrow">Record keeping</p>
+        <p class="mt-1">Keep the records of {{ fy }} until <strong class="text-neutral-900">{{ fy.keep_records_until|date:"j F Y" }}</strong> (7 years; property records 10 years).</p>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -14,7 +14,13 @@ from typing import TYPE_CHECKING
 
 from django.db import connection, transaction
 
-from ledgerax.books.models import JournalEntry, JournalLine, LedgerAccount, VatPeriod
+from ledgerax.books.models import (
+    FiscalYear,
+    JournalEntry,
+    JournalLine,
+    LedgerAccount,
+    VatPeriod,
+)
 from ledgerax.core import audit
 from ledgerax.core.money import ZERO, money
 from ledgerax.tenancy.models import Company
@@ -187,7 +193,8 @@ def post_entry(
         The saved entry.
 
     Raises:
-        PostingError: If the lines don't balance or an account is wrong.
+        PostingError: If the lines don't balance, an account is wrong or the
+            date falls in a closed financial year.
 
     Entries with VAT lines dated in a quarter whose VAT return is final are
     linked to the next open quarter (see :func:`next_open_period`); entries
@@ -195,6 +202,14 @@ def post_entry(
     up VAT-coded lines.
     """
     clean = _check(company, lines)
+    closed = FiscalYear.objects.filter(
+        company=company, status=FiscalYear.Status.CLOSED, start__lte=date, end__gte=date
+    ).first()
+    if closed:
+        raise PostingError(
+            f"{closed} is closed, so nothing can be booked on {date:%d-%m-%Y}. "
+            "Date it in an open year, or reopen the year first."
+        )
     with transaction.atomic():
         period = period_for(company, date)
         if not period.is_open and any(ln.vat_code for ln in clean):

@@ -60,7 +60,13 @@ DEFAULT_CHART: tuple[AccountTemplate, ...] = (
         "1700", "Director's current account (rekening-courant DGA)", T.LIABILITY, "dga_current"
     ),
     AccountTemplate("1710", "Group companies current account", T.LIABILITY, "group_current"),
-    AccountTemplate("1800", "Corporate income tax payable (Vpb)", T.LIABILITY),
+    AccountTemplate(
+        "1750", "Dividend payable (te betalen dividend)", T.LIABILITY, "dividend_payable"
+    ),
+    AccountTemplate("1800", "Corporate income tax payable (Vpb)", T.LIABILITY, "vpb_payable"),
+    AccountTemplate(
+        "1810", "Dividend tax payable (dividendbelasting)", T.LIABILITY, "dividend_tax"
+    ),
     AccountTemplate("1900", "Accrued liabilities", T.LIABILITY),
     AccountTemplate("4000", "Salaries and wages", T.EXPENSE),
     AccountTemplate("4100", "Rent and housing", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
@@ -87,6 +93,15 @@ DEFAULT_CHART: tuple[AccountTemplate, ...] = (
     ),
     AccountTemplate("8990", "Rounding differences (afrondingsverschillen)", T.REVENUE, "rounding"),
     AccountTemplate("9000", "Interest income and expense", T.REVENUE),
+    AccountTemplate(
+        "9100",
+        "Income from participations (dividend)",
+        T.REVENUE,
+        "participation_income",
+    ),
+    AccountTemplate(
+        "9500", "Corporate income tax (vennootschapsbelasting)", T.EXPENSE, "vpb_expense"
+    ),
 )
 
 #: Revenue account code to use for each sales VAT code.

@@ -1,0 +1,59 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Dividend {{ d.number }}{% endblock %}
+{% block crumb %}Dividend {{ d.number }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="flex items-center gap-2"><span class="badge {% if d.is_booked %}badge-paid{% else %}badge-draft{% endif %}">{{ d.get_status_display }}</span><a href="{% url 'corporate:dividends' %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">All dividends</a></p>
+    <h1 class="page-title mt-2">Dividend {{ d.number }} · {{ d.gross_amount|eur }}</h1>
+    <p class="page-subtitle">{{ tenant.company.name }} · from the profit of {{ d.fiscal_year }} · resolution {{ d.decision_date|date:"j F Y" }} · made available {{ d.payable_date|date:"j F Y" }} · dividend tax return due {{ tax_due|date:"j F Y" }}</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="{% url 'corporate:resolution' d.pk %}" class="btn btn-secondary">{% icon 'document' 'size-4' %} Resolution</a>
+    {% if not d.is_booked and can_write %}<a href="{% url 'corporate:dividend_edit' d.pk %}" class="btn btn-secondary">Edit</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <section class="card overflow-hidden lg:col-span-3">
+    <div class="card-header"><h2 class="card-title">Per shareholder</h2></div>
+    <table class="table">
+      <thead><tr><th>Shareholder</th><th class="num">Share</th><th class="num">Gross</th><th class="num">Dividend tax</th><th class="num">Net</th></tr></thead>
+      <tbody>
+        {% for s in shares %}
+        <tr><td><span class="font-medium text-neutral-900">{{ s.shareholder.name }}</span>{% if s.exempt %}<span class="block text-xs text-neutral-500">Group holding with {{ s.percentage|floatformat:"-2" }}%: exempt (inhoudingsvrijstelling)</span>{% endif %}{% if s.holding_entry %}<span class="block text-xs"><a class="font-mono text-brand-600 hover:text-brand-700" href="{% url 'books:entry' s.holding_entry.pk %}">{{ s.holding_entry.number }}</a> in its books</span>{% endif %}</td>
+          <td class="num">{{ s.percentage|floatformat:"-2" }}%</td><td class="num">{{ s.gross|eur }}</td><td class="num">{{ s.tax|eur }}</td><td class="num font-medium">{{ s.net|eur }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="py-6 text-center text-neutral-500">Add shareholders to the register first.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <div class="space-y-6 lg:col-span-2">
+    <section class="card">
+      <div class="card-body text-sm">
+        <p class="eyebrow">Free reserves on {{ d.decision_date|date:"j M Y" }}</p>
+        <p class="mt-1 text-2xl font-semibold tabular-nums {% if free < d.gross_amount and not d.is_booked %}text-danger-text{% else %}text-neutral-900{% endif %}">{{ free|eur }}</p>
+        {% if d.is_booked and d.distributable is not None %}<p class="mt-1 text-xs text-neutral-500">After this dividend. Before it: {{ d.distributable|eur }}.</p>{% endif %}
+      </div>
+    </section>
+    {% if can_close %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Next step</h2></div>
+      <div class="card-body space-y-3 text-sm text-neutral-700">
+        {% if d.is_booked %}
+          <p>Booked in <a class="font-mono text-brand-600 hover:text-brand-700" href="{% url 'books:entry' d.entry_id %}">{{ d.entry.number }}</a>: other reserves to the group current account (1710), dividend payable (1750) and dividend tax (1810). Link the payments on the bank screen, and file the dividend tax return by {{ tax_due|date:"j F Y" }}.</p>
+          <form method="post" action="{% url 'corporate:dividend_undo' d.pk %}" onsubmit="return confirm('Undo dividend {{ d.number }}? All its entries are reversed.')">{% csrf_token %}<button class="btn btn-secondary w-full">Undo booking</button></form>
+        {% elif problems %}
+          <ul class="list-disc space-y-1 pl-5 text-neutral-600">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>
+        {% else %}
+          <p>Print the resolution and have it signed. Booking posts the dividend in this company and the dividend income in each group holding, dated {{ d.decision_date|date:"j M Y" }}.</p>
+          <form method="post" action="{% url 'corporate:dividend_book' d.pk %}">{% csrf_token %}<button class="btn btn-primary w-full">Book dividend</button></form>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+    {% if d.notes %}<section class="card"><div class="card-body text-sm text-neutral-700"><p class="eyebrow">Notes</p><p class="mt-1 whitespace-pre-line">{{ d.notes }}</p></div></section>{% endif %}
+  </div>
+</div>
+{% endblock %}

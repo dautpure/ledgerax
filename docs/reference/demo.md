@@ -6,3 +6,5 @@
 
 
 ::: ledgerax.demo.books_demo
+
+::: ledgerax.demo.compliance_demo
