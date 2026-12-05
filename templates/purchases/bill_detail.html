@@ -22,7 +22,7 @@
     <table class="table">
       <thead><tr><th>Description</th><th>Account</th><th>VAT</th><th class="num">Excl. VAT</th><th class="num">VAT</th></tr></thead>
       <tbody>
-        {% for ln in lines %}<tr><td class="text-neutral-800">{{ ln.description }}</td><td class="text-neutral-600">{{ ln.expense_account }}</td><td><span class="badge badge-draft">{{ ln.vat_code }}</span></td><td class="num">{{ ln.net_amount|eur }}</td><td class="num text-neutral-600">{{ ln.vat_amount|eur }}</td></tr>
+        {% for ln in lines %}<tr><td class="text-neutral-800">{{ ln.description }}</td><td class="text-neutral-600">{{ ln.expense_account }}</td><td><span class="badge badge-draft">{{ ln.vat_label }}</span></td><td class="num">{{ ln.net_amount|eur }}</td><td class="num text-neutral-600">{{ ln.vat_amount|eur }}</td></tr>
         {% empty %}<tr><td colspan="5" class="py-6 text-center text-sm text-neutral-500">No lines yet.</td></tr>{% endfor %}
       </tbody>
     </table>

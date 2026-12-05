@@ -34,7 +34,7 @@
             <td class="text-neutral-800">{{ ln.description }}{% if ln.time_entries.all %}<span class="block text-xs text-neutral-500">{% icon 'clock' 'size-3 inline' %} {{ ln.time_entries.all|length }} time entr{{ ln.time_entries.all|length|pluralize:"y,ies" }}</span>{% endif %}</td>
             <td class="num text-neutral-600">{{ ln.quantity }}</td>
             <td class="num text-neutral-600">{{ ln.unit_price|eur }}</td>
-            <td><span class="badge badge-draft">{{ ln.vat_code }}</span></td>
+            <td><span class="badge badge-draft">{{ ln.vat_label }}</span></td>
             <td class="num">{{ ln.net_amount|eur }}</td>
           </tr>
           {% empty %}<tr><td colspan="5" class="py-6 text-center text-sm text-neutral-500">No lines yet. Edit the draft to add some.</td></tr>{% endfor %}

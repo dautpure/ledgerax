@@ -1,7 +1,25 @@
 {% extends "layouts/app.html" %}
 {% load ui %}
-{% block title %}Add expense{% endblock %}
-{% block crumb %}Add expense{% endblock %}
+{% block title %}Add expense{{ account_rates|json_script:"account-rates" }}
+<script>
+  // Picking a cost account moves the VAT to that account's usual rate (e.g. meals at 9%).
+  const accountRates = JSON.parse(document.getElementById("account-rates").textContent);
+  document.getElementById("id_expense_account").addEventListener("change", (e) => {
+    const rate = accountRates[e.target.value];
+    if (rate) document.getElementById("id_tax_rate").value = rate;
+  });
+</script>
+{% endblock %}
+{% block crumb %}Add expense{{ account_rates|json_script:"account-rates" }}
+<script>
+  // Picking a cost account moves the VAT to that account's usual rate (e.g. meals at 9%).
+  const accountRates = JSON.parse(document.getElementById("account-rates").textContent);
+  document.getElementById("id_expense_account").addEventListener("change", (e) => {
+    const rate = accountRates[e.target.value];
+    if (rate) document.getElementById("id_tax_rate").value = rate;
+  });
+</script>
+{% endblock %}
 {% block content %}
 <div class="mb-6"><h1 class="page-title">Add expense</h1><p class="page-subtitle">Enter the total on the receipt. Saving posts it to the ledger straight away; to undo, void it.</p></div>
 <form method="post" class="card max-w-2xl">{% csrf_token %}
@@ -11,7 +29,7 @@
     {% include "web/_field.html" with field=form.merchant %}
     {% include "web/_field.html" with field=form.description wrap="sm:col-span-2" %}
     {% include "web/_field.html" with field=form.expense_account %}
-    {% include "web/_field.html" with field=form.vat_code %}
+    {% include "web/_field.html" with field=form.tax_rate %}
     {% include "web/_field.html" with field=form.gross_amount %}
     {% include "web/_field.html" with field=form.paid_from %}
   </div>
@@ -20,4 +38,13 @@
     <button class="btn btn-primary">Save and post</button>
   </div>
 </form>
+{{ account_rates|json_script:"account-rates" }}
+<script>
+  // Picking a cost account moves the VAT to that account's usual rate (e.g. meals at 9%).
+  const accountRates = JSON.parse(document.getElementById("account-rates").textContent);
+  document.getElementById("id_expense_account").addEventListener("change", (e) => {
+    const rate = accountRates[e.target.value];
+    if (rate) document.getElementById("id_tax_rate").value = rate;
+  });
+</script>
 {% endblock %}

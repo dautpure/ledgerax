@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Tax rates{% endblock %}
+{% block crumb %}Tax rates{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Tax rates</h1>
+    <p class="page-subtitle">The Dutch rates are set up for you. Change a percentage, rename a rate, switch one off or add your own. Issued invoices keep the rate they were made with.</p>
+  </div>
+  {% if can_write %}<a href="{% url 'books:tax_rate_create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New tax rate</a>{% endif %}
+</div>
+<div class="space-y-6">
+  {% for group, rates in groups.items %}
+  <section class="card overflow-hidden">
+    <div class="card-header"><h2 class="card-title">{{ group }}</h2><span class="text-xs text-neutral-500 tabular-nums">{{ rates|length }} rates</span></div>
+    <table class="table">
+      <thead><tr><th>Name</th><th class="num w-24">Rate</th><th>VAT treatment</th><th class="w-24">Return box</th><th class="w-28">Status</th><th class="w-16"></th></tr></thead>
+      <tbody>
+        {% for r in rates %}
+        <tr class="{% if not r.is_active %}opacity-50{% endif %}">
+          <td class="font-medium text-neutral-900">{{ r.name }}{% if r.is_system %} <span class="badge badge-sent ml-1">standard</span>{% endif %}{% if r.invoice_note %}<p class="mt-0.5 text-xs font-normal text-neutral-500">{{ r.invoice_note }}</p>{% endif %}</td>
+          <td class="num">{{ r.rate|floatformat:"-2" }}%</td>
+          <td class="text-neutral-600">{{ r.get_treatment_display }}{% if r.reverse_charge %} <span class="badge badge-filed ml-1">reverse charge</span>{% endif %}</td>
+          <td class="font-mono text-[13px] text-neutral-600">{{ r.box|default:"—" }}</td>
+          <td>{% if r.is_active %}<span class="badge badge-paid">Active</span>{% else %}<span class="badge badge-draft">Inactive</span>{% endif %}</td>
+          <td>{% if can_write %}<a href="{% url 'books:tax_rate_edit' r.pk %}" class="btn btn-ghost btn-sm">Edit</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

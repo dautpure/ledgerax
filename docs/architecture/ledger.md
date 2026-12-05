@@ -42,6 +42,27 @@ lines carry the code (turnover per box); lines on the VAT accounts carry it
 too (VAT per box). `reports.vat_summary` adds up a quarter from the ledger
 alone, which the phase 3 VAT return will build on.
 
+### Tax rates
+
+The percentage is not hard-wired. Each company has `TaxRate` rows
+(`ledgerax.books.tax.ensure_tax_rates` creates the Dutch set lazily, like
+the chart). A rate has an editable percentage and a *treatment*, which is one
+of the VAT codes above. The treatment decides the box, reverse charge and VAT
+account; the percentage decides the amount. Custom sales percentages use the
+`SOT` treatment (box 1c, account 1505 `vat_other`).
+
+Invoice lines, bill lines and expenses store `tax_rate`, the derived
+`vat_code`, and a snapshot `vat_rate`. Drafts are refreshed to the rate's
+current percentage on save and finalise; finalised documents never change,
+and credit notes keep the percentage of the invoice they credit. Lines saved
+before tax rates existed have no `vat_rate` and fall back to the code's
+standard rate.
+
+Products and services (`ledgerax.catalog.Item`) hold a default sales and
+purchase rate; line forms prefill from them, and a customer or supplier whose
+treatment is not the standard 21% (EU, export, foreign supplier) overrides
+the item's rate.
+
 Rounding: line totals, VAT amounts and document totals are rounded to cents
 half-up (`ledgerax.core.money`). VAT is computed per rate on the document
 total, not per line.

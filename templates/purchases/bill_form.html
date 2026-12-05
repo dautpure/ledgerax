@@ -16,11 +16,11 @@
     {% include "web/_field.html" with field=form.bill_date %}
     {% include "web/_field.html" with field=form.due_date %}
   </div></section>
-  <section class="card overflow-hidden" data-formset="{{ formset.prefix }}">
+  <section class="card overflow-hidden" data-formset="{{ formset.prefix }}" data-prefill='{"description": "description", "price": "net_amount", "rate": "tax_rate", "account": "expense_account"}'>
     {{ formset.management_form }}
     {% for e in formset.non_form_errors %}<p class="alert-error m-4">{{ e }}</p>{% endfor %}
     <table class="table">
-      <thead><tr><th class="w-[36%]">Description</th><th>Account</th><th class="w-72">VAT</th><th class="w-36 text-right">Excl. VAT</th><th class="w-10"><span class="sr-only">Remove</span></th></tr></thead>
+      <thead><tr><th class="w-44">Item</th><th class="w-[28%]">Description</th><th>Account</th><th class="w-64">VAT</th><th class="w-36 text-right">Excl. VAT</th><th class="w-10"><span class="sr-only">Remove</span></th></tr></thead>
       <tbody data-formset-body>{% for f in formset %}{% include "purchases/_line_row.html" with f=f %}{% endfor %}</tbody>
     </table>
     <template>{% include "purchases/_line_row.html" with f=formset.empty_form %}</template>
@@ -33,15 +33,9 @@
     <button class="btn btn-primary" name="approve" value="1">Save and approve</button>
   </div>
 </form>
-{{ contact_vat|json_script:"contact-vat" }}
+{{ item_data|json_script:"item-data" }}
+{{ contact_rates|json_script:"contact-rates" }}
+{{ account_rates|json_script:"account-rates" }}
 {% include "sales/_lines_script.html" %}
-<script>
-  const vatByContact = JSON.parse(document.getElementById("contact-vat").textContent);
-  const contactSelect = document.getElementById("id_contact");
-  document.querySelector("[data-formset]").addEventListener("formset:added", (e) => {
-    const code = vatByContact[contactSelect.value];
-    const select = document.getElementById(`id_lines-${e.detail.index}-vat_code`);
-    if (code && select) select.value = code;
-  });
-</script>
+{% include "catalog/_line_prefill_script.html" %}
 {% endblock %}

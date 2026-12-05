@@ -27,6 +27,8 @@ AUDITED_MODELS = (
     "tenancy.AccountUser",
     "tenancy.Membership",
     "crm.Contact",
+    "books.TaxRate",
+    "catalog.Item",
     "books.LedgerAccount",
 )
 

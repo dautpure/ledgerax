@@ -6,16 +6,17 @@ import datetime as dt
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Q, QuerySet
+from django.db.models import Q, QuerySet, RestrictedError
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 
 from ledgerax.books import reports
 from ledgerax.books.chart import ensure_chart
-from ledgerax.books.forms import EntryForm, EntryLineFormSet, LedgerAccountForm
-from ledgerax.books.models import JournalEntry, LedgerAccount, VatPeriod
+from ledgerax.books.forms import EntryForm, EntryLineFormSet, LedgerAccountForm, TaxRateForm
+from ledgerax.books.models import JournalEntry, LedgerAccount, TaxRate, VatPeriod
 from ledgerax.books.posting import Line, PostingError, post_entry, reverse_entry
+from ledgerax.books.tax import ensure_tax_rates
 from ledgerax.web.access import company_view, shell
 
 
@@ -345,3 +346,113 @@ def vat_period(request: HttpRequest, year: int, quarter: int) -> HttpResponse:
         "periods": VatPeriod.objects.filter(company=company)[:12],
     }
     return shell(request, "books/vat_period.html", context, "ledger")
+
+
+def _tax_rates(request: HttpRequest) -> QuerySet[TaxRate]:
+    """Tax rates of the active company, creating the Dutch starting set on first use.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        A queryset in picker order.
+    """
+    ensure_tax_rates(request.company)  # type: ignore[attr-defined]
+    return TaxRate.objects.filter(company=request.company)  # type: ignore[attr-defined]
+
+
+@company_view("tax-rates")
+def tax_rates(request: HttpRequest) -> HttpResponse:
+    """List the company's sales and purchase tax rates.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        The tax rate page.
+    """
+    rates = list(_tax_rates(request))
+    groups = {
+        "Sales rates": [r for r in rates if r.side == "sales"],
+        "Purchase rates": [r for r in rates if r.side == "purchase"],
+    }
+    return shell(request, "books/tax_rates.html", {"groups": groups}, "tax-rates")
+
+
+def _tax_rate_form(request: HttpRequest, rate: TaxRate | None) -> HttpResponse:
+    """Shared create/edit screen for a tax rate.
+
+    Args:
+        request: GET or POST.
+        rate: The rate to edit, or None to add one.
+
+    Returns:
+        The form, or a redirect to the list.
+    """
+    company = request.company  # type: ignore[attr-defined]
+    initial = {}
+    if rate is None:
+        initial = {"treatment": request.GET.get("treatment", "SOT")}
+    form = TaxRateForm(request.POST or None, instance=rate, company=company, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        obj = form.save(commit=False)
+        if rate is None:
+            obj.company = company
+            obj.account_id = company.account_id
+        obj.save()
+        messages.success(request, f"Tax rate {obj} saved.")
+        return redirect("books:tax_rates")
+    return shell(request, "books/tax_rate_form.html", {"form": form, "rate": rate}, "tax-rates")
+
+
+@company_view("tax-rates")
+def tax_rate_create(request: HttpRequest) -> HttpResponse:
+    """Add a tax rate.
+
+    Args:
+        request: GET (``?treatment=<code>`` preselects the treatment) or POST.
+
+    Returns:
+        The form, or a redirect to the list.
+    """
+    return _tax_rate_form(request, None)
+
+
+@company_view("tax-rates")
+def tax_rate_edit(request: HttpRequest, pk: int) -> HttpResponse:
+    """Rename, re-rate or switch off a tax rate.
+
+    Args:
+        request: GET or POST.
+        pk: Rate id.
+
+    Returns:
+        The form, or a redirect to the list.
+    """
+    return _tax_rate_form(request, get_object_or_404(_tax_rates(request), pk=pk))
+
+
+@company_view("tax-rates")
+@require_POST
+def tax_rate_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    """Delete a custom tax rate, or switch it off if documents or items use it.
+
+    Args:
+        request: POST.
+        pk: Rate id.
+
+    Returns:
+        A redirect to the list.
+    """
+    rate = get_object_or_404(_tax_rates(request), pk=pk)
+    if rate.is_system:
+        messages.error(request, "Starting rates can't be deleted. Switch them off instead.")
+        return redirect("books:tax_rates")
+    try:
+        rate.delete()
+        messages.success(request, f"Tax rate {rate} deleted.")
+    except RestrictedError:
+        rate.is_active = False
+        rate.save(update_fields=["is_active"])
+        messages.info(request, f"{rate} is in use, so it was switched off instead.")
+    return redirect("books:tax_rates")

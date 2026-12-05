@@ -11,6 +11,7 @@ from django.db import transaction
 from ledgerax.books.chart import system_account
 from ledgerax.books.models import JournalEntry
 from ledgerax.books.posting import Line, PostingError, post_entry, reverse_entry
+from ledgerax.books.tax import apply_tax_rate, line_rate, refresh_rates
 from ledgerax.books.vat import rule
 from ledgerax.core import audit
 from ledgerax.core.money import ZERO, money, vat_in_gross
@@ -25,7 +26,8 @@ def recalculate(bill: Bill) -> Bill:
     """Refresh a bill's totals from its lines and save them.
 
     Reverse-charged VAT is not paid to the supplier, so it is left out of
-    the bill's VAT total and amount to pay.
+    the bill's VAT total and amount to pay. Draft lines first pick up any
+    change to their tax rate's percentage.
 
     Args:
         bill: The bill.
@@ -33,6 +35,8 @@ def recalculate(bill: Bill) -> Bill:
     Returns:
         The same bill, updated.
     """
+    if bill.is_draft:
+        refresh_rates(bill.lines.select_related("tax_rate", "bill"))
     lines = list(bill.lines.all())
     bill.subtotal = sum((ln.net_amount for ln in lines), ZERO)
     bill.vat_total = sum(
@@ -199,14 +203,16 @@ def post_expense(expense: Expense, user: User | None = None) -> Expense:
     company = expense.company
     expense.account_id = company.account_id
     expense.gross_amount = money(expense.gross_amount)
+    apply_tax_rate(expense)
     r = rule(expense.vat_code)
+    rate = line_rate(expense)
     if r.reverse_charge:
         # Paid in full to a foreign seller: no VAT inside the amount, but VAT
         # is declared and deducted on top of it.
-        expense.vat_amount = money(expense.gross_amount * r.rate / 100)
+        expense.vat_amount = money(expense.gross_amount * rate / 100)
         net = expense.gross_amount
     else:
-        expense.vat_amount = vat_in_gross(expense.gross_amount, r.rate)
+        expense.vat_amount = vat_in_gross(expense.gross_amount, rate)
         net = expense.gross_amount - expense.vat_amount
     with transaction.atomic():
         expense.save()

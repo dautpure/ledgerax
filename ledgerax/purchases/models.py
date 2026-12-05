@@ -18,7 +18,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
-from ledgerax.books.models import JournalEntry, LedgerAccount, VatPeriod
+from ledgerax.books.models import JournalEntry, LedgerAccount, TaxRate, VatPeriod
+from ledgerax.books.tax import TaxedLineMixin
 from ledgerax.books.vat import VatCode
 from ledgerax.crm.models import Contact
 from ledgerax.tenancy.models import Company, TenantModel
@@ -105,7 +106,7 @@ class Bill(TenantModel):
         return "Overdue" if self.is_overdue else self.get_status_display()
 
 
-class BillLine(TenantModel):
+class BillLine(TaxedLineMixin, TenantModel):
     """One cost line of a bill.
 
     Attributes:
@@ -113,7 +114,10 @@ class BillLine(TenantModel):
         position: Sort order.
         description: What was bought.
         expense_account: Cost or asset account to post the net amount to.
-        vat_code: Purchase VAT code.
+        vat_code: Purchase VAT treatment (from the tax rate).
+        tax_rate: The company tax rate picked; sets ``vat_code`` and ``vat_rate``.
+        vat_rate: VAT percentage copied from the tax rate when saved.
+        item: Product or service the line was filled from, if any.
         net_amount: Amount excluding VAT.
         vat_amount: VAT on the line (computed; for reverse charge, the VAT you
             declare and deduct yourself).
@@ -126,6 +130,13 @@ class BillLine(TenantModel):
     vat_code = models.CharField(
         max_length=4, choices=VatCode.choices, default=VatCode.PURCHASE_HIGH
     )
+    tax_rate = models.ForeignKey(
+        TaxRate, on_delete=models.RESTRICT, related_name="+", null=True, blank=True
+    )
+    vat_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    item = models.ForeignKey(
+        "catalog.Item", on_delete=models.RESTRICT, related_name="+", null=True, blank=True
+    )
     net_amount = models.DecimalField(max_digits=18, decimal_places=2)
     vat_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
 
@@ -137,22 +148,23 @@ class BillLine(TenantModel):
         return self.description
 
     def save(self, *args: object, **kwargs: object) -> None:
-        """Copy the tenant from the bill and compute the VAT.
+        """Copy the tenant from the bill, the VAT rate from the tax rate, and compute the VAT.
 
         Args:
             *args: Passed to ``Model.save``.
             **kwargs: Passed to ``Model.save``.
         """
-        from ledgerax.books.vat import rule
+        from ledgerax.books.tax import apply_tax_rate, line_rate
         from ledgerax.core.money import money, vat_on_net
 
         self.account_id = self.bill.account_id
+        apply_tax_rate(self)
         self.net_amount = money(self.net_amount)
-        self.vat_amount = vat_on_net(self.net_amount, rule(self.vat_code).rate)
+        self.vat_amount = vat_on_net(self.net_amount, line_rate(self))
         super().save(*args, **kwargs)  # type: ignore[arg-type]
 
 
-class Expense(TenantModel):
+class Expense(TaxedLineMixin, TenantModel):
     """A receipt paid on the spot.
 
     Attributes:
@@ -162,7 +174,9 @@ class Expense(TenantModel):
         merchant: Shop or supplier name.
         description: What was bought.
         expense_account: Cost account.
-        vat_code: Purchase VAT code.
+        vat_code: Purchase VAT treatment (from the tax rate).
+        tax_rate: The company tax rate picked; sets ``vat_code`` and ``vat_rate``.
+        vat_rate: VAT percentage copied from the tax rate when saved.
         gross_amount: Total paid, including VAT.
         vat_amount: VAT included in the gross amount.
         paid_from: Company bank, cash, or privately by the director.
@@ -190,6 +204,10 @@ class Expense(TenantModel):
     vat_code = models.CharField(
         max_length=4, choices=VatCode.choices, default=VatCode.PURCHASE_HIGH
     )
+    tax_rate = models.ForeignKey(
+        TaxRate, on_delete=models.RESTRICT, related_name="+", null=True, blank=True
+    )
+    vat_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     gross_amount = models.DecimalField(max_digits=18, decimal_places=2)
     vat_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
     paid_from = models.CharField(max_length=10, choices=PaidFrom.choices, default=PaidFrom.BANK)
