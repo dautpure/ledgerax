@@ -48,7 +48,7 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
 - `ledgerax/core`: RLS helpers, audit log, health check, `migrate_locked`
 - `ledgerax/users`: e-mail `User`, Cognito OIDC backend
 - `ledgerax/tenancy`: `Account`, `Company`, `AccountUser`, `Membership`, tenant middleware, customer admins
-  (`admins.py`, one `admin@<name>.com` per account) and read-only "log in as" (`impersonation.py`)
+  (`admins.py`: an existing user flagged `is_admin`, never an extra login) and read-only "log in as" (`impersonation.py`)
 - `ledgerax/plans`: pricing plans and features (platform tables, no RLS)
 - `ledgerax/demo`: factories, `seed_demo` / `purge_demo`, admin buttons
 - `ledgerax/books`: chart of accounts, VAT codes and quarters, per-company `TaxRate`s (`books/tax.py`; lines copy

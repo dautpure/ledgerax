@@ -40,12 +40,14 @@ companies where they have a membership.
 | Person | How they are recognised | What they see |
 | --- | --- | --- |
 | Platform admin | `User.is_staff` (e.g. info@forcelocker.com); no account links | Only `/platform/`; customer screens redirect there |
-| Customer admin | `AccountUser.is_admin` (one `admin@<name>.com` per account, `tenancy/admins.py`) | Every company in their account; Users & access |
+| Customer admin | `AccountUser.is_admin` on one of the account's own users (`tenancy/admins.py`) | Every company in their account; Users & access |
 | User | `AccountUser` + a `Membership` per company | Only companies with a membership |
 
-Platform admins are never linked to customer accounts (migration
-`tenancy.0007_customer_admins` moved the old links to the new
-`admin@<name>.com` users).
+Platform admins are never linked to customer accounts. Migration
+`tenancy.0007_customer_admins` moved their old links to generated
+`admin@<name>.com` logins; `tenancy.0008` then made an existing user (the
+one owning most companies) customer admin and deleted those logins, because
+customers pay per user.
 
 ## Read-only "log in as"
 

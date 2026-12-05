@@ -140,3 +140,9 @@ def test_staging_redirects_mail_to_platform_owner():
 
     importlib.reload(staging)
     assert staging.LEDGERAX_EMAIL_REDIRECT_TO == "info@forcelocker.com"
+
+
+def test_django_system_checks_pass():
+    from django.core.management import call_command
+
+    call_command("check", fail_level="ERROR")

@@ -29,7 +29,6 @@ from ledgerax.demo.factories import (
 )
 from ledgerax.purchases.models import Bill, Expense
 from ledgerax.sales.models import Invoice
-from ledgerax.tenancy.admins import ensure_customer_admin
 from ledgerax.tenancy.models import Account, Company, Membership
 from ledgerax.timesheets.models import TimeEntry
 from ledgerax.users.models import User
@@ -98,21 +97,21 @@ def ensure_enabled() -> None:
         raise DemoToolsDisabledError("Demo-data tools are disabled in this environment.")
 
 
-#: Password of every demo user, including the demo customer admins.
+#: Password of every demo user.
 DEMO_PASSWORD = "ledgerax-demo"  # noqa: S105 - demo data only, never in production
 
 
 def _seed_account() -> DemoSummary:
-    """Create one demo account: a three-level group of companies and five users.
+    """Create one demo account: a three-level group of companies and four users.
 
     The group is a holding at the top that owns one or two operating BVs
     (100%) and an intermediate holding (100%), which in turn owns 51% of a
     venture BV. Each operating BV and the venture also get about four months
     of books (see :mod:`ledgerax.demo.books_demo`).
 
-    The users are the customer admin ``admin@<surname>group.com`` (sees
-    every company), an owner of every company, an accountant, a member of one
-    operating BV and a read-only viewer of the holding.
+    The users are an owner of every company, who is also the customer admin,
+    an accountant, a member of one operating BV and a read-only viewer of the
+    holding.
 
     Returns:
         Counts of what was created.
@@ -154,8 +153,8 @@ def _seed_account() -> DemoSummary:
     member = UserFactory()
     accountant = UserFactory()
     viewer = UserFactory()
-    ensure_customer_admin(account, password=DEMO_PASSWORD)  # type: ignore[arg-type]
-    for u in (owner, member, accountant, viewer):
+    AccountUserFactory(account=account, user=owner, is_admin=True)
+    for u in (member, accountant, viewer):
         AccountUserFactory(account=account, user=u)
     memberships = 0
     for company in companies:
@@ -172,7 +171,7 @@ def _seed_account() -> DemoSummary:
     return DemoSummary(
         accounts=1,
         companies=len(companies),
-        users=5,
+        users=4,
         memberships=memberships,
         contacts=books.contacts,
         time_entries=books.time_entries,
@@ -186,9 +185,9 @@ def _seed_account() -> DemoSummary:
 def seed_demo(accounts: int = 3) -> DemoSummary:
     """Create demo accounts with companies, users and memberships.
 
-    Each account gets its own ``admin@<name>.com`` customer admin. Platform
-    admins are never added to demo accounts; they look inside with a
-    read-only "log in as" session.
+    Each account's owner is its customer admin. Platform admins are never
+    added to demo accounts; they look inside with a read-only "log in as"
+    session.
 
     Args:
         accounts: How many demo accounts to create (1 to 50).

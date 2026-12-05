@@ -6,7 +6,7 @@ import pytest
 
 from ledgerax.core.models import AuditEvent
 from ledgerax.tenancy import impersonation
-from ledgerax.tenancy.admins import customer_admin_email, ensure_customer_admin
+from ledgerax.tenancy.admins import LastAdminError, admin_candidate, set_customer_admin
 from ledgerax.tenancy.models import Account, AccountUser, Company, Membership
 from ledgerax.users.models import User
 
@@ -42,12 +42,13 @@ def test_platform_has_plans_and_customers(client, platform_admin):
     client.force_login(platform_admin)
     html = client.get("/platform/").content.decode()
     assert "Pricing plans" in html and "Customer accounts" in html
-    assert "Log in as a customer user" in html
+    assert "Customers and users" in html
     assert client.get("/platform/plans/plan/add/").status_code == 200
 
 
-def test_adding_account_on_platform_creates_customer_admin(client, platform_admin):
+def test_adding_account_on_platform_creates_no_extra_user(client, platform_admin):
     client.force_login(platform_admin)
+    users_before = User.objects.count()
     resp = client.post(
         "/platform/tenancy/account/add/",
         {
@@ -61,23 +62,51 @@ def test_adding_account_on_platform_creates_customer_admin(client, platform_admi
         },
     )
     assert resp.status_code == 302, resp.content.decode()[:2000]
-    account = Account.objects.get(name="David Group")
-    link = AccountUser.objects.get(account=account)
-    assert link.is_admin and link.user.email == "admin@davidgroup.com"
+    assert Account.objects.filter(name="David Group").exists()
+    assert User.objects.count() == users_before
 
 
 # --- Customer admin logins ----------------------------------------------------
 
 
-def test_customer_admin_email_from_account_name(two_tenants):
-    acme = two_tenants["acme"]
-    assert customer_admin_email(Account(name="David Group (demo)")) == "admin@davidgroup.com"
-    assert customer_admin_email(Account(name="Van der Berg & Zn.")) == "admin@vanderbergzn.com"
-    user = ensure_customer_admin(acme)
-    assert user.email == "admin@acme.com" and not user.has_usable_password()
-    assert ensure_customer_admin(acme) == user  # idempotent
-    other = Account.objects.create(name="Acme")
-    assert ensure_customer_admin(other).email == "admin@acme2.com"
+def test_customer_admin_is_chosen_from_existing_users(two_tenants):
+    t = two_tenants
+    acme_link = AccountUser.objects.get(account=t["acme"], user=t["alice"])
+    bob_link = AccountUser.objects.get(account=t["acme"], user=t["bob"])
+    # Alice owns both Acme companies, so she is the suggestion.
+    assert admin_candidate(t["acme"], exclude=set()) == acme_link
+    assert admin_candidate(t["acme"], exclude={t["alice"].pk}) == bob_link
+    set_customer_admin(t["acme"], bob_link, True)
+    set_customer_admin(t["acme"], acme_link, False)
+    with pytest.raises(LastAdminError):
+        set_customer_admin(t["acme"], bob_link, False)
+    with pytest.raises(ValueError, match="not part"):
+        set_customer_admin(t["beta"], bob_link, True)
+
+
+def test_migration_replaces_generated_admin_logins(two_tenants):
+    t = two_tenants
+    AccountUser.objects.filter(account=t["acme"]).update(is_admin=False)
+    generated = User.objects.create_user(
+        "admin@acme.com", None, first_name="Admin", last_name="Acme", is_demo=False
+    )
+    AccountUser.objects.create(account=t["acme"], user=generated, is_admin=True)
+    Membership.objects.create(company=t["acme_hold"], user=generated, role="owner")
+    # A lone generated admin stays: the account has nobody else to take over.
+    lonely = Account.objects.create(name="Lonely")
+    only = User.objects.create_user(
+        "admin@lonely.com", None, first_name="Admin", last_name="Lonely"
+    )
+    AccountUser.objects.create(account=lonely, user=only, is_admin=True)
+    migration = importlib.import_module(
+        "ledgerax.tenancy.migrations.0008_existing_user_as_customer_admin"
+    )
+    migration._replace_generated_admins(Account, AccountUser)
+    assert not User.objects.filter(pk=generated.pk).exists()
+    assert AccountUser.objects.get(account=t["acme"], user=t["alice"]).is_admin
+    assert not AccountUser.objects.get(account=t["acme"], user=t["bob"]).is_admin
+    assert AccountUser.objects.get(account=t["beta"], user=t["carol"]).is_admin
+    assert User.objects.filter(pk=only.pk).exists()
 
 
 def test_migration_moves_platform_admin_out_of_accounts(two_tenants, platform_admin):
@@ -100,8 +129,12 @@ def test_migration_moves_platform_admin_out_of_accounts(two_tenants, platform_ad
 def test_platform_login_as_is_read_only_and_recorded(client, two_tenants, platform_admin):
     t = two_tenants
     client.force_login(platform_admin)
-    assert "bob@example.com" in client.get("/platform/login-as/?q=bob").content.decode()
-    resp = client.post(f"/platform/login-as/{t['bob'].pk}/")
+    html = client.get("/platform/login-as/?q=bob@").content.decode()
+    assert "Acme" in html and "Beta" not in html
+    html = client.get(f"/platform/login-as/account/{t['acme'].pk}/").content.decode()
+    assert "Acme Ops B.V." in html and "bob@example.com" in html and "Member" in html
+    assert "Customer admin" in html and "alice@example.com" in html
+    resp = client.post(f"/platform/login-as/{t['bob'].pk}/", {"company": t["acme_ops"].pk})
     assert resp.status_code == 302 and resp["Location"] == "/"
     html = client.get("/").content.decode()
     assert "Read-only session" in html and "bob@example.com" in html
@@ -128,7 +161,9 @@ def test_platform_login_as_can_be_switched_off(client, settings, two_tenants, pl
     client.force_login(platform_admin)
     client.post(f"/platform/login-as/{two_tenants['bob'].pk}/")
     settings.LEDGERAX_PLATFORM_LOGIN_AS = False
-    assert client.get("/platform/login-as/").status_code == 404
+    html = client.get(f"/platform/login-as/account/{two_tenants['acme'].pk}/").content.decode()
+    assert "Log in as (read-only)" not in html
+    assert client.post(f"/platform/login-as/{two_tenants['bob'].pk}/").status_code == 404
     # A running session ends on the next request.
     assert client.get("/").status_code == 302
     assert impersonation.SESSION_KEY not in client.session
@@ -342,3 +377,27 @@ def test_every_screen_opens_in_a_read_only_session(client, books, platform_admin
                 assert resp.status_code == 200, url
             if resp.status_code == 200:
                 assert "Read-only session" in resp.content.decode(), url
+
+
+def test_platform_admin_sets_customer_admin(client, two_tenants, platform_admin):
+    t = two_tenants
+    client.force_login(platform_admin)
+    url = f"/platform/login-as/account/{t['acme'].pk}/admin/"
+    client.post(f"{url}{t['bob'].pk}/", {"is_admin": "1"})
+    assert AccountUser.objects.get(account=t["acme"], user=t["bob"]).is_admin
+    client.post(f"{url}{t['alice'].pk}/", {"is_admin": "0"})
+    assert not AccountUser.objects.get(account=t["acme"], user=t["alice"]).is_admin
+    resp = client.post(f"{url}{t['bob'].pk}/", {"is_admin": "0"}, follow=True)
+    assert "at least one customer admin" in resp.content.decode()
+    assert client.post(f"{url}{t['carol'].pk}/", {"is_admin": "1"}).status_code == 404
+    client.force_login(t["alice"])
+    assert client.post(f"{url}{t['alice'].pk}/", {"is_admin": "1"}).status_code == 302
+    assert not AccountUser.objects.get(account=t["acme"], user=t["alice"]).is_admin
+
+
+def test_account_without_admin_shows_suggestion(client, two_tenants, platform_admin):
+    t = two_tenants
+    AccountUser.objects.filter(account=t["acme"]).update(is_admin=False)
+    client.force_login(platform_admin)
+    html = client.get(f"/platform/login-as/account/{t['acme'].pk}/").content.decode()
+    assert "no customer admin yet" in html and "Suggested: " in html and "alice@example.com" in html

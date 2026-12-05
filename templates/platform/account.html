@@ -1,0 +1,52 @@
+{% extends "admin/base_site.html" %}
+{% block title %}{{ account.name }} | Ledgerax platform{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; <a href="{% url 'platform_login_as' %}">Customers and users</a> &rsaquo; {{ account.name }}</div>{% endblock %}
+{% block content_title %}<h1>{{ account.name }}</h1>{% endblock %}
+{% block content %}
+<div id="content-main">
+  <p class="lx-note">{% if account.plan %}Plan: <strong>{{ account.plan }}</strong>. {% endif %}{{ links|length }} user{{ links|length|pluralize }}. <a href="{% url 'admin:tenancy_account_change' account.pk %}">Edit account</a></p>
+
+  <section class="lx-card" style="margin-bottom:20px">
+    <div class="lx-card-head"><div><h2>Customer admin</h2><p>One of the customer's own users. Sees and edits every company below and manages the users.</p></div></div>
+    {% if admins %}
+    <table style="width:100%"><tbody>
+      {% for link in admins %}
+      <tr><td><strong>{{ link.user.display_name }}</strong><br><span class="quiet">{{ link.user.email }}</span></td><td><span class="lx-pill lx-pill-admin">Customer admin · all companies</span></td>
+        <td>{% include "platform/_user_actions.html" with link_user=link.user is_admin=True company=None %}</td></tr>
+      {% endfor %}
+    </tbody></table>
+    {% else %}
+    <div class="lx-body"><p><strong>This customer has no customer admin yet.</strong>{% if suggested %} Suggested: {{ suggested.user.display_name }} ({{ suggested.user.email }}), who owns the most companies.{% endif %} Use <em>Make customer admin</em> next to a user below.</p></div>
+    {% endif %}
+  </section>
+
+  {% for company, members in companies %}
+  <section class="lx-card" style="margin-bottom:16px">
+    <div class="lx-card-head"><div><h2>{{ company.name }}</h2><p>{{ company.get_legal_form_display }}{% if company.kvk_number %} · KvK {{ company.kvk_number }}{% endif %}{% if company.parent %} · owned by {{ company.parent.name }}{% if company.ownership_percentage %} ({{ company.ownership_percentage|floatformat:"-2" }}%){% endif %}{% endif %}</p></div></div>
+    <table style="width:100%"><thead><tr><th>User</th><th>Role in this company</th><th></th></tr></thead><tbody>
+      {% for m, member_is_admin in members %}
+      <tr><td><strong>{{ m.user.display_name }}</strong><br><span class="quiet">{{ m.user.email }}</span></td>
+        <td>{{ m.get_role_display }}{% if member_is_admin %} · <span class="lx-pill lx-pill-admin">customer admin</span>{% endif %}</td>
+        <td>{% include "platform/_user_actions.html" with link_user=m.user is_admin=member_is_admin %}</td></tr>
+      {% empty %}
+      <tr><td colspan="3" class="quiet">No users with a role here{% if admins %}; the customer admin sees it{% endif %}.</td></tr>
+      {% endfor %}
+    </tbody></table>
+  </section>
+  {% empty %}
+  <p>This customer has no companies yet.</p>
+  {% endfor %}
+
+  {% if unassigned %}
+  <section class="lx-card">
+    <div class="lx-card-head"><div><h2>Users without a company</h2><p>They can sign in but see nothing until they get a role.</p></div></div>
+    <table style="width:100%"><tbody>
+      {% for link in unassigned %}
+      <tr><td><strong>{{ link.user.display_name }}</strong><br><span class="quiet">{{ link.user.email }}</span></td>
+        <td>{% include "platform/_user_actions.html" with link_user=link.user is_admin=False company=None %}</td></tr>
+      {% endfor %}
+    </tbody></table>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

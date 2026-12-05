@@ -10,8 +10,7 @@ Ledgerax has two sign-in pages:
 
 Ledgerax is invite-only: a customer admin must invite you first. The
 invitation e-mail has a one-time link to choose your password (at least 12
-characters). Each customer account's own admin signs in as
-`admin@<account name>.com`; the platform admin sets its first password.
+characters). The platform admin can also set a password for a user.
 
 * Once Amazon Cognito is switched on, you sign in through the Ledgerax sign-in
   page hosted by Cognito and confirm with an authenticator app code.

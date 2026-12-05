@@ -12,7 +12,7 @@ from ledgerax.demo.services import DEMO_PASSWORD, DemoToolsDisabledError, seed_d
 class Command(BaseCommand):
     """Create demo accounts with Dutch sample companies, users and roles.
 
-    Each account gets its own ``admin@<name>.com`` customer admin.
+    Each account's owner is its customer admin.
     """
 
     help = "Create demo accounts (flagged is_demo) with companies, users and memberships."

@@ -2,15 +2,12 @@
 
 The platform area runs with the RLS bypass for staff users (see
 :mod:`ledgerax.tenancy.middleware`), so the platform admin sees every account.
-Adding an account also creates its ``admin@<name>.com`` customer admin.
+The customer admin is one of the account's users, ticked under *Users*
+(``is_admin``) or chosen on the platform's "Log in as" account page.
 """
 
-from typing import Any
+from django.contrib import admin
 
-from django.contrib import admin, messages
-from django.http import HttpRequest
-
-from ledgerax.tenancy.admins import ensure_customer_admin
 from ledgerax.tenancy.models import Account, AccountUser, Company, Membership
 
 
@@ -30,6 +27,8 @@ class AccountUserInline(admin.TabularInline):
     model = AccountUser
     extra = 0
     fields = ("user", "is_admin", "joined_at")
+    verbose_name = "user"
+    verbose_name_plural = "users (tick one or more as customer admin)"
     readonly_fields = ("joined_at",)
     autocomplete_fields = ("user",)
 
@@ -43,23 +42,6 @@ class AccountAdmin(admin.ModelAdmin):
     search_fields = ("name", "slug")
     readonly_fields = ("created_at",)
     inlines = (CompanyInline, AccountUserInline)
-
-    def save_model(self, request: HttpRequest, obj: Account, form: Any, change: bool) -> None:
-        """Save the account; for a new one, create its customer admin login.
-
-        Args:
-            request: The current request.
-            obj: The account.
-            form: The submitted form.
-            change: False when the account is new.
-        """
-        super().save_model(request, obj, form, change)
-        if not change:
-            user = ensure_customer_admin(obj)
-            messages.info(
-                request,
-                f"Customer admin {user.email} created. Set a password for it under Users.",
-            )
 
     @admin.display(description="Companies")
     def company_count(self, obj: Account) -> int:
