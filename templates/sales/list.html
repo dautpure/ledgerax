@@ -1,0 +1,59 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{% if kind == "invoice" %}Invoices{% else %}Credit notes{% endif %}{% endblock %}
+{% block crumb %}{% if kind == "invoice" %}Invoices{% else %}Credit notes{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}{% if contact %} · {{ contact.name }}{% endif %}</p>
+    <h1 class="page-title mt-1">{% if kind == "invoice" %}Invoices{% else %}Credit notes{% endif %}</h1>
+    <p class="page-subtitle">{% if kind == "invoice" %}Drafts can be edited. Finalising numbers the invoice, posts it to the ledger and links it to its VAT quarter.{% else %}A credit note corrects a final invoice. Start one from the invoice with “Credit”.{% endif %}</p>
+  </div>
+  {% if can_write and kind == "invoice" %}
+  <div class="flex gap-2">
+    <a href="{% url 'timesheets:list' %}?unbilled=1" class="btn btn-secondary">{% icon 'clock' 'size-4 text-neutral-500' %} Invoice time</a>
+    <a href="{% url 'sales:create' %}{% if contact %}?contact={{ contact.pk }}{% endif %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New invoice</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <nav class="flex gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Filter by status">
+    {% for value, label in tabs %}
+    <a href="?status={{ value }}{% if contact %}&contact={{ contact.pk }}{% endif %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if status == value %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <form method="get" class="flex items-center gap-2">
+    <input type="hidden" name="status" value="{{ status }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Number, customer or reference" class="input h-9 w-64">
+  </form>
+</div>
+
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Number</th><th>Customer</th><th>Date</th><th>Due</th><th>VAT quarter</th><th>Status</th><th class="num">Excl. VAT</th><th class="num">Total</th></tr></thead>
+    <tbody>
+      {% for d in documents %}
+      <tr>
+        <td><a href="{% url 'sales:detail' d.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ d.number|default:"Draft" }}</a></td>
+        <td class="text-neutral-700">{{ d.contact.name }}</td>
+        <td class="text-neutral-600 tabular-nums">{{ d.issue_date|date:"d-m-Y" }}</td>
+        <td class="tabular-nums {% if d.is_overdue %}font-medium text-danger-text{% else %}text-neutral-600{% endif %}">{{ d.due_date|date:"d-m-Y"|default:"—" }}</td>
+        <td class="text-neutral-600">{{ d.vat_period|default:"—" }}</td>
+        <td><span class="badge {{ d.display_status|status_badge }}">{{ d.display_status }}</span></td>
+        <td class="num text-neutral-600">{{ d.subtotal|eur }}</td>
+        <td class="num font-medium">{{ d.signed_total|eur }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8"><div class="empty"><span class="empty-icon">{% icon 'document' 'size-5' %}</span>
+        <p class="mt-4 text-sm font-semibold text-neutral-900">Nothing here yet</p>
+        {% if can_write and kind == "invoice" %}<p class="mt-1 text-sm text-neutral-500">Create an invoice, or bill your unbilled hours from Timesheets.</p>{% endif %}
+      </div></td></tr>
+      {% endfor %}
+    </tbody>
+    {% if documents %}
+    <tfoot><tr><td colspan="7" class="px-4 py-3 text-right text-[13px] font-medium text-neutral-500">Total of final documents shown</td><td class="num px-4 py-3 font-semibold">{{ total|eur }}</td></tr></tfoot>
+    {% endif %}
+  </table>
+</div>
+{% endblock %}

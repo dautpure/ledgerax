@@ -1,0 +1,57 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Bill {{ bill.supplier_reference }}{% endblock %}
+{% block crumb %}Bill {{ bill.supplier_reference }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p><span class="badge {{ bill.display_status|status_badge }}">{{ bill.display_status }}</span></p>
+    <h1 class="page-title mt-2">{{ bill.contact.name }} · {{ bill.supplier_reference }}</h1>
+    <p class="page-subtitle">{{ bill.bill_date|date:"j F Y" }}{% if bill.due_date %} · due {{ bill.due_date|date:"j F Y" }}{% endif %}</p>
+  </div>
+  {% if can_write and bill.is_draft %}
+  <div class="flex gap-2">
+    <form method="post" action="{% url 'purchases:bill_delete' bill.pk %}" onsubmit="return confirm('Delete this draft bill?')">{% csrf_token %}<button class="btn btn-ghost">Delete draft</button></form>
+    <a href="{% url 'purchases:bill_edit' bill.pk %}" class="btn btn-secondary">Edit</a>
+    <form method="post" action="{% url 'purchases:bill_approve' bill.pk %}">{% csrf_token %}<button class="btn btn-primary">{% icon 'check' 'size-4' %} Approve</button></form>
+  </div>
+  {% endif %}
+</div>
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <section class="card overflow-hidden lg:col-span-2">
+    <table class="table">
+      <thead><tr><th>Description</th><th>Account</th><th>VAT</th><th class="num">Excl. VAT</th><th class="num">VAT</th></tr></thead>
+      <tbody>
+        {% for ln in lines %}<tr><td class="text-neutral-800">{{ ln.description }}</td><td class="text-neutral-600">{{ ln.expense_account }}</td><td><span class="badge badge-draft">{{ ln.vat_code }}</span></td><td class="num">{{ ln.net_amount|eur }}</td><td class="num text-neutral-600">{{ ln.vat_amount|eur }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="py-6 text-center text-sm text-neutral-500">No lines yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <dl class="ml-auto w-full max-w-sm space-y-1.5 border-t border-neutral-100 px-5 py-4 text-sm">
+      <div class="flex justify-between"><dt class="text-neutral-500">Subtotal</dt><dd class="tabular-nums">{{ bill.subtotal|eur }}</dd></div>
+      <div class="flex justify-between"><dt class="text-neutral-500">VAT charged by supplier</dt><dd class="tabular-nums">{{ bill.vat_total|eur }}</dd></div>
+      <div class="flex justify-between border-t border-neutral-200 pt-2 text-base font-semibold"><dt>To pay</dt><dd class="tabular-nums">{{ bill.total|eur }}</dd></div>
+    </dl>
+    {% if bill.notes %}<p class="border-t border-neutral-100 px-5 py-3 text-sm whitespace-pre-line text-neutral-700">{{ bill.notes }}</p>{% endif %}
+  </section>
+  <div class="space-y-6">
+    {% if bill.status == "open" and can_write %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Record payment</h2></div>
+      <form method="post" action="{% url 'purchases:bill_pay' bill.pk %}" class="flex items-end gap-2 px-5 py-4">{% csrf_token %}
+        <div><label class="label" for="id_date">Date paid</label>{{ payment_form.date }}</div>
+        <button class="btn btn-primary btn-sm">Mark paid</button>
+      </form>
+    </section>
+    {% endif %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">In the books</h2></div>
+      <dl class="divide-y divide-neutral-100 text-sm">
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT quarter</dt><dd>{% if bill.vat_period %}<a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'books:vat_period' bill.vat_period.year bill.vat_period.quarter %}">{{ bill.vat_period }}</a>{% else %}<span class="text-neutral-400">When approved</span>{% endif %}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Ledger posting</dt><dd>{% if bill.journal_entry %}<a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' bill.journal_entry_id %}">{{ bill.journal_entry.number }}</a>{% else %}—{% endif %}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Payment</dt><dd>{% if bill.payment_entry %}<a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' bill.payment_entry_id %}">{{ bill.payment_entry.number }}</a> · {{ bill.paid_on|date:"d-m-Y" }}{% else %}—{% endif %}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Supplier</dt><dd><a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'crm:detail' bill.contact_id %}">{{ bill.contact.name }}</a></dd></div>
+      </dl>
+    </section>
+  </div>
+</div>
+{% endblock %}

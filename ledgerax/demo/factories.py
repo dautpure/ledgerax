@@ -64,6 +64,10 @@ class CompanyFactory(factory.django.DjangoModelFactory):
     legal_form = Company.LegalForm.BV
     kvk_number = factory.LazyFunction(kvk_number)
     vat_number = factory.LazyFunction(vat_number)
+    address_line = factory.LazyFunction(fake.street_address)
+    postal_code = factory.LazyFunction(fake.postcode)
+    city = factory.LazyFunction(fake.city)
+    iban = factory.LazyFunction(fake.iban)
 
 
 class AccountUserFactory(factory.django.DjangoModelFactory):

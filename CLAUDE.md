@@ -41,7 +41,10 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
 - `ledgerax/users`: e-mail `User`, Cognito OIDC backend
 - `ledgerax/tenancy`: `Account`, `Company`, `AccountUser`, `Membership`, tenant middleware
 - `ledgerax/demo`: factories, `seed_demo` / `purge_demo`, admin buttons
-- `ledgerax/web`: app shell, dashboard, navigation
+- `ledgerax/books`: chart of accounts, VAT codes and quarters, `post_entry` (the only way to write to the ledger), reports
+- `ledgerax/crm`: customers and suppliers; `ledgerax/sales`: invoices and credit notes; `ledgerax/timesheets`: time to invoice;
+  `ledgerax/purchases`: bills and expenses. Module screens use `ledgerax.web.access.company_view`
+- `ledgerax/web`: app shell, dashboard, navigation, company details
 - `infra/`: CDK (Python) stacks; `.github/workflows/`: CI, deploy, rollback
 
 ## Workflow

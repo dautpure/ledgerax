@@ -1,0 +1,18 @@
+# Expenses
+
+*Purchases → Expenses* is for receipts you paid on the spot: a train
+ticket, lunch with a client, a monitor.
+
+* Enter the **total on the receipt** (including VAT) and pick the VAT rate;
+  Ledgerax works out the VAT inside the amount.
+* **Paid from** decides where the money came from:
+    * *Company bank account* or *Cash*;
+    * *Paid privately*: you paid with your own card. The amount is booked to
+      the director's current account (rekening-courant DGA) so the company
+      owes it back to you.
+* Saving posts the expense to the ledger at once.
+
+Made a mistake? Open the expense and **Void** it: a reversal is posted and
+the expense is shown as void. Then enter it again correctly.
+
+Receipt photos and automatic reading of receipts come in a later phase.

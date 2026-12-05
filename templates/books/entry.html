@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ entry.number }}{% endblock %}
+{% block crumb %}{{ entry.number }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="flex items-center gap-2"><span class="badge badge-draft">{{ entry.get_source_display }}</span>{% if reversed_by %}<span class="badge badge-warning">Reversed</span>{% endif %}</p>
+    <h1 class="page-title mt-2"><span class="font-mono">{{ entry.number }}</span> · {{ entry.description }}</h1>
+    <p class="page-subtitle">{{ entry.date|date:"j F Y" }}{% if entry.vat_period %} · <a class="text-brand-600 hover:text-brand-700" href="{% url 'books:vat_period' entry.vat_period.year entry.vat_period.quarter %}">{{ entry.vat_period }}</a>{% endif %}{% if entry.reference %} · ref. {{ entry.reference }}{% endif %} · posted by {{ entry.created_by.display_name|default:"System" }} on {{ entry.created_at|date:"d-m-Y H:i" }}</p>
+  </div>
+  {% if can_write and not reversed_by and not entry.reversal_of_id and entry.source in "manual opening" %}
+  <form method="post" action="{% url 'books:entry_reverse' entry.pk %}" onsubmit="return confirm('Post a reversal of this entry?')">{% csrf_token %}<button class="btn btn-secondary">Reverse</button></form>
+  {% endif %}
+</div>
+{% if entry.reversal_of %}<p class="mb-4 text-sm text-neutral-600">Reverses <a class="font-mono text-brand-600 hover:text-brand-700" href="{% url 'books:entry' entry.reversal_of_id %}">{{ entry.reversal_of.number }}</a>.</p>{% endif %}
+{% if reversed_by %}<p class="mb-4 text-sm text-neutral-600">Reversed by <a class="font-mono text-brand-600 hover:text-brand-700" href="{% url 'books:entry' reversed_by.pk %}">{{ reversed_by.number }}</a>.</p>{% endif %}
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Account</th><th>Description</th><th>Contact</th><th>VAT</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+    <tbody>
+      {% for ln in lines %}
+      <tr>
+        <td><a href="{% url 'books:account_detail' ln.ledger_account_id %}" class="text-neutral-900 hover:text-brand-700"><span class="font-mono text-[13px]">{{ ln.ledger_account.code }}</span> {{ ln.ledger_account.name }}</a></td>
+        <td class="text-neutral-700">{{ ln.description }}</td>
+        <td class="text-neutral-600">{{ ln.contact.name|default:"" }}</td>
+        <td>{% if ln.vat_code %}<span class="badge badge-draft">{{ ln.vat_code }}</span>{% endif %}</td>
+        <td class="num">{% if ln.debit %}{{ ln.debit|eur }}{% endif %}</td>
+        <td class="num">{% if ln.credit %}{{ ln.credit|eur }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="4" class="px-4 py-3 text-right text-[13px] font-medium text-neutral-500">Total</td><td class="num px-4 py-3 font-semibold">{{ entry.total|eur }}</td><td class="num px-4 py-3 font-semibold">{{ entry.total|eur }}</td></tr></tfoot>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,193 @@
+"""Sales invoices and credit notes.
+
+An :class:`Invoice` starts as a draft that can be edited freely. Finalising
+it gives it the next number in its series, posts it to the ledger and links
+it to the VAT period of its date; from then on it can't change. Mistakes are
+corrected with a credit note, which is an ``Invoice`` of kind
+``credit_note`` pointing at the invoice it corrects.
+
+Amounts on credit notes are stored as positive numbers; the kind decides the
+direction of the posting and the sign shown on screen.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from decimal import Decimal
+from typing import ClassVar
+
+from django.db import models
+from django.db.models import Q
+
+from ledgerax.books.models import JournalEntry, LedgerAccount, VatPeriod
+from ledgerax.books.vat import VatCode
+from ledgerax.crm.models import Contact
+from ledgerax.tenancy.models import Company, TenantModel
+
+
+class Invoice(TenantModel):
+    """A sales invoice or credit note.
+
+    Attributes:
+        company: The seller.
+        contact: The customer.
+        kind: Invoice or credit note.
+        number: Gap-free number per company, year and kind; empty for drafts.
+        status: Draft, open (finalised, unpaid), paid or credited.
+        issue_date: Invoice date; decides the VAT period.
+        due_date: Payment deadline.
+        reference: Customer's purchase order or project reference.
+        notes: Text printed under the lines.
+        credited_invoice: For credit notes, the invoice being corrected.
+        subtotal: Total excluding VAT.
+        vat_total: Total VAT.
+        total: Total including VAT.
+        journal_entry: Ledger posting made when finalised.
+        payment_entry: Ledger posting of the payment.
+        paid_on: Date the customer paid.
+        vat_period: VAT quarter the invoice is reported in.
+        created_at: When the draft was created.
+        finalised_at: When it was numbered and posted.
+    """
+
+    class Kind(models.TextChoices):
+        """Document type."""
+
+        INVOICE = "invoice", "Invoice"
+        CREDIT_NOTE = "credit_note", "Credit note"
+
+    class Status(models.TextChoices):
+        """Lifecycle."""
+
+        DRAFT = "draft", "Draft"
+        OPEN = "open", "Open"
+        PAID = "paid", "Paid"
+        CREDITED = "credited", "Credited"
+
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="invoices")
+    contact = models.ForeignKey(Contact, on_delete=models.RESTRICT, related_name="invoices")
+    kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.INVOICE)
+    number = models.CharField(max_length=20, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    issue_date = models.DateField(default=dt.date.today)
+    due_date = models.DateField(null=True, blank=True)
+    reference = models.CharField("Your reference", max_length=100, blank=True)
+    notes = models.TextField(blank=True)
+    credited_invoice = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.RESTRICT, related_name="credit_notes"
+    )
+    subtotal = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    vat_total = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    total = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    journal_entry = models.OneToOneField(
+        JournalEntry, null=True, blank=True, on_delete=models.RESTRICT, related_name="+"
+    )
+    payment_entry = models.OneToOneField(
+        JournalEntry, null=True, blank=True, on_delete=models.RESTRICT, related_name="+"
+    )
+    paid_on = models.DateField(null=True, blank=True)
+    vat_period = models.ForeignKey(
+        VatPeriod, null=True, blank=True, on_delete=models.RESTRICT, related_name="invoices"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    finalised_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-issue_date", "-id"]
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=["company", "number"],
+                condition=~Q(number=""),
+                name="invoice_unique_number",
+            ),
+            models.CheckConstraint(
+                condition=Q(status="draft") | ~Q(number=""),
+                name="invoice_number_when_final",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        """Return the number, or "Draft" with the customer for drafts."""
+        label = "Credit note" if self.is_credit_note else "Invoice"
+        return f"{label} {self.number}" if self.number else f"Draft {label.lower()} {self.contact}"
+
+    @property
+    def is_credit_note(self) -> bool:
+        """True for credit notes."""
+        return self.kind == self.Kind.CREDIT_NOTE
+
+    @property
+    def is_draft(self) -> bool:
+        """True while the document can still be edited."""
+        return self.status == self.Status.DRAFT
+
+    @property
+    def sign(self) -> int:
+        """+1 for invoices, -1 for credit notes (for display and totals)."""
+        return -1 if self.is_credit_note else 1
+
+    @property
+    def signed_total(self) -> Decimal:
+        """Total with the credit-note sign applied."""
+        return self.total * self.sign
+
+    @property
+    def is_overdue(self) -> bool:
+        """True for an open invoice past its due date."""
+        return bool(
+            self.status == self.Status.OPEN
+            and not self.is_credit_note
+            and self.due_date
+            and self.due_date < dt.date.today()
+        )
+
+    @property
+    def display_status(self) -> str:
+        """Status label, with "Overdue" for late open invoices."""
+        return "Overdue" if self.is_overdue else self.get_status_display()
+
+
+class InvoiceLine(TenantModel):
+    """One line of an invoice or credit note.
+
+    Attributes:
+        invoice: The document.
+        position: Sort order.
+        description: What was delivered.
+        quantity: Number of units or hours.
+        unit_price: Price per unit excluding VAT.
+        vat_code: Sales VAT code.
+        revenue_account: Ledger account the net amount is posted to.
+        net_amount: ``quantity * unit_price`` rounded to cents.
+    """
+
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="lines")
+    position = models.PositiveSmallIntegerField(default=0)
+    description = models.CharField(max_length=300)
+    quantity = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("1.00"))
+    unit_price = models.DecimalField(max_digits=18, decimal_places=2)
+    vat_code = models.CharField(max_length=4, choices=VatCode.choices, default=VatCode.SALES_HIGH)
+    revenue_account = models.ForeignKey(
+        LedgerAccount, on_delete=models.RESTRICT, related_name="+", null=True, blank=True
+    )
+    net_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+
+    class Meta:
+        ordering = ["position", "id"]
+
+    def __str__(self) -> str:
+        """Return the description."""
+        return self.description
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        """Copy the tenant from the invoice and compute the net amount.
+
+        Args:
+            *args: Passed to ``Model.save``.
+            **kwargs: Passed to ``Model.save``.
+        """
+        from ledgerax.core.money import money
+
+        self.account_id = self.invoice.account_id
+        self.net_amount = money(self.quantity * self.unit_price)
+        super().save(*args, **kwargs)  # type: ignore[arg-type]

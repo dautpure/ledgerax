@@ -27,7 +27,9 @@ def test_setup_steps_follow_real_data(two_tenants):
     company.kvk_number, company.vat_number = "12345678", "NL123456789B01"
     steps = setup_steps(company, member_count=2)
     assert [s.done for s in steps[:2]] == [True, True]
-    assert all(s.phase for s in steps[2:])
+    assert all(s.phase for s in steps[3:])
+    assert steps[2].url_name == "sales:create" and not steps[2].done
+    assert setup_steps(company, member_count=2, invoices=1)[2].done
 
 
 def test_dashboard_shows_checklist(client, two_tenants):

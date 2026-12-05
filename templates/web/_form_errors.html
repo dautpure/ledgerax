@@ -1,0 +1,1 @@
+{% load ui %}{% if form.non_field_errors %}<div class="alert-error mb-4">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div></div>{% endif %}

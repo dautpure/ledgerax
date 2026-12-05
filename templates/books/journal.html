@@ -1,0 +1,48 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}General ledger{% endblock %}
+{% block crumb %}General ledger{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">General ledger</h1>
+    <p class="page-subtitle">Every posting, newest first. Entries always balance and can't be edited; corrections are reversals.</p>
+  </div>
+  {% if can_write %}<a href="{% url 'books:entry_create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} Manual entry</a>{% endif %}
+</div>
+{% include "books/_tabs.html" with tab="journal" %}
+<form method="get" class="mb-4 flex flex-wrap items-end gap-3">
+  <input type="search" name="q" value="{{ q }}" placeholder="Number, description or reference" class="input h-9 w-72">
+  <select name="source" class="input h-9 w-48"><option value="">All sources</option>{% for value, label in sources %}<option value="{{ value }}" {% if value == source %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <button class="btn btn-secondary btn-sm">Filter</button>
+</form>
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Number</th><th>Date</th><th>Description</th><th>Source</th><th>VAT quarter</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+      {% for e in page %}
+      <tr>
+        <td><a href="{% url 'books:entry' e.pk %}" class="font-mono text-[13px] font-medium text-neutral-900 hover:text-brand-700">{{ e.number }}</a></td>
+        <td class="text-neutral-600 tabular-nums">{{ e.date|date:"d-m-Y" }}</td>
+        <td class="text-neutral-800">{{ e.description }}</td>
+        <td><span class="badge badge-draft">{{ e.get_source_display }}</span></td>
+        <td class="text-neutral-600">{{ e.vat_period|default:"—" }}</td>
+        <td class="num">{{ e.total|eur }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6"><div class="empty"><span class="empty-icon">{% icon 'book' 'size-5' %}</span><p class="mt-4 text-sm font-semibold text-neutral-900">No postings yet</p><p class="mt-1 text-sm text-neutral-500">Finalised invoices, approved bills and expenses appear here automatically.</p></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page.has_other_pages %}
+<nav class="mt-4 flex items-center justify-between text-sm text-neutral-500" aria-label="Pagination">
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  <span class="flex gap-2">
+    {% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="?page={{ page.previous_page_number }}&q={{ q|urlencode }}&source={{ source }}">Previous</a>{% endif %}
+    {% if page.has_next %}<a class="btn btn-secondary btn-sm" href="?page={{ page.next_page_number }}&q={{ q|urlencode }}&source={{ source }}">Next</a>{% endif %}
+  </span>
+</nav>
+{% endif %}
+{% endblock %}

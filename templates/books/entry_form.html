@@ -1,0 +1,45 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Manual journal entry{% endblock %}
+{% block crumb %}Manual journal entry{% endblock %}
+{% block content %}
+<div class="mb-6"><h1 class="page-title">Manual journal entry</h1><p class="page-subtitle">For opening balances, accruals and corrections. Debits must equal credits; posted entries can only be reversed.</p></div>
+<form method="post" class="space-y-6">{% csrf_token %}
+  {% include "web/_form_errors.html" %}
+  <section class="card"><div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-4">
+    {% include "web/_field.html" with field=form.date %}
+    {% include "web/_field.html" with field=form.description wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.reference %}
+  </div></section>
+  <section class="card overflow-hidden" data-formset="{{ formset.prefix }}">
+    {{ formset.management_form }}
+    {% for e in formset.non_form_errors %}<p class="alert-error m-4">{{ e }}</p>{% endfor %}
+    <table class="table">
+      <thead><tr><th class="w-[30%]">Account</th><th>Description</th><th class="w-36">VAT code</th><th class="w-36 text-right">Debit</th><th class="w-36 text-right">Credit</th></tr></thead>
+      <tbody data-formset-body>{% for f in formset %}{% include "books/_entry_row.html" with f=f %}{% endfor %}</tbody>
+      <tfoot><tr><td colspan="3" class="px-4 py-3 text-right text-[13px] font-medium text-neutral-500">Totals <span id="balance-note" class="ml-2"></span></td><td class="num px-4 py-3 font-semibold" id="total-debit">€ 0,00</td><td class="num px-4 py-3 font-semibold" id="total-credit">€ 0,00</td></tr></tfoot>
+    </table>
+    <template>{% include "books/_entry_row.html" with f=formset.empty_form %}</template>
+    <div class="border-t border-neutral-100 px-4 py-3"><button type="button" class="btn btn-ghost btn-sm" data-formset-add>{% icon 'plus' 'size-4' %} Add line</button></div>
+  </section>
+  <div class="flex justify-end gap-2"><a href="{% url 'books:journal' %}" class="btn btn-secondary">Cancel</a><button class="btn btn-primary">Post entry</button></div>
+</form>
+{% include "sales/_lines_script.html" %}
+<script>
+  // Live totals so the user sees whether the entry balances before posting.
+  const fmt = (n) => "€ " + n.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function totals() {
+    let d = 0, c = 0;
+    document.querySelectorAll("input[name$='-debit']").forEach((i) => (d += parseFloat(i.value) || 0));
+    document.querySelectorAll("input[name$='-credit']").forEach((i) => (c += parseFloat(i.value) || 0));
+    document.getElementById("total-debit").textContent = fmt(d);
+    document.getElementById("total-credit").textContent = fmt(c);
+    const diff = Math.round((d - c) * 100) / 100;
+    const note = document.getElementById("balance-note");
+    note.textContent = diff === 0 ? (d ? "balanced" : "") : "difference " + fmt(Math.abs(diff));
+    note.className = "ml-2 " + (diff === 0 ? "text-success-text" : "text-danger-text");
+  }
+  document.addEventListener("input", totals);
+  totals();
+</script>
+{% endblock %}

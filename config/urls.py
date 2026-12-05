@@ -12,4 +12,9 @@ urlpatterns = [
     path("oidc/", include("mozilla_django_oidc.urls")),
     path("", include("ledgerax.users.urls")),
     path("", include("ledgerax.web.urls")),
+    path("", include("ledgerax.crm.urls")),
+    path("", include("ledgerax.sales.urls")),
+    path("", include("ledgerax.timesheets.urls")),
+    path("", include("ledgerax.purchases.urls")),
+    path("", include("ledgerax.books.urls")),
 ]

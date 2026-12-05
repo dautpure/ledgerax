@@ -1,0 +1,25 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Company details{% endblock %}
+{% block crumb %}Company details{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.get_legal_form_display }}</p>
+  <h1 class="page-title mt-1">Company details</h1>
+  <p class="page-subtitle">Printed on every invoice: Dutch law requires your name, address, KvK and VAT numbers.{% if not may_edit %} Only owners can change them.{% endif %}</p>
+</div>
+<form method="post" class="card max-w-3xl">{% csrf_token %}
+  <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-6">
+    <div class="sm:col-span-6">{% include "web/_form_errors.html" %}</div>
+    {% include "web/_field.html" with field=form.name wrap="sm:col-span-6" %}
+    {% include "web/_field.html" with field=form.kvk_number wrap="sm:col-span-3" %}
+    {% include "web/_field.html" with field=form.vat_number wrap="sm:col-span-3" %}
+    {% include "web/_field.html" with field=form.address_line wrap="sm:col-span-6" %}
+    {% include "web/_field.html" with field=form.postal_code wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.city wrap="sm:col-span-4" %}
+    {% include "web/_field.html" with field=form.email wrap="sm:col-span-3" %}
+    {% include "web/_field.html" with field=form.iban wrap="sm:col-span-3" %}
+  </div>
+  {% if may_edit %}<div class="flex justify-end border-t border-neutral-100 px-5 py-3.5"><button class="btn btn-primary">Save</button></div>{% endif %}
+</form>
+{% endblock %}

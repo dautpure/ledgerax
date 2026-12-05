@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}VAT {{ period }}{% endblock %}
+{% block crumb %}VAT {{ period }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p><span class="badge {{ period.status|status_badge }}">{{ period.get_status_display }}</span></p>
+    <h1 class="page-title mt-2">VAT {{ period }}</h1>
+    <p class="page-subtitle">{{ period.start|date:"j M" }} – {{ period.end|date:"j M Y" }} · return and payment due {{ period.due_date|date:"j F Y" }}. Filing the return arrives in phase 3; these figures come straight from the ledger.</p>
+  </div>
+  {% if periods %}<nav class="flex flex-wrap gap-1">{% for p in periods %}<a href="{% url 'books:vat_period' p.year p.quarter %}" class="rounded-md px-2.5 py-1 text-[13px] font-medium {% if p.pk == period.pk %}bg-brand-50 text-brand-700 ring-1 ring-brand-200 ring-inset{% else %}text-neutral-600 hover:bg-neutral-100{% endif %}">{{ p }}</a>{% endfor %}</nav>{% endif %}
+</div>
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <section class="card overflow-hidden lg:col-span-3">
+    <div class="card-header"><h2 class="card-title">VAT return preview</h2></div>
+    <table class="table">
+      <thead><tr><th class="w-14">Box</th><th>Description</th><th class="num">Turnover</th><th class="num">VAT</th></tr></thead>
+      <tbody>
+        {% for b in boxes %}<tr><td class="font-mono text-[13px] text-neutral-600">{{ b.box }}</td><td class="text-neutral-800">{{ b.label }}</td><td class="num">{% if b.box != "5b" %}{{ b.turnover|eur }}{% endif %}</td><td class="num">{{ b.vat|eur }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="py-8 text-center text-sm text-neutral-500">Nothing posted in this quarter yet.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="3" class="px-4 py-3 text-right text-[13px] font-medium text-neutral-500">{% if payable < 0 %}To reclaim{% else %}To pay{% endif %}</td><td class="num px-4 py-3 text-base font-semibold">{{ payable|eur }}</td></tr></tfoot>
+    </table>
+  </section>
+  <div class="space-y-6 lg:col-span-2">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Documents in this quarter</h2></div>
+      <ul class="divide-y divide-neutral-100 text-sm">
+        {% for inv in invoices %}<li class="flex justify-between gap-3 px-5 py-2"><a href="{% url 'sales:detail' inv.pk %}" class="text-brand-600 hover:text-brand-700">{{ inv }}</a><span class="text-neutral-500 truncate">{{ inv.contact.name }}</span><span class="tabular-nums">{{ inv.signed_total|eur }}</span></li>{% endfor %}
+        {% for b in bills %}<li class="flex justify-between gap-3 px-5 py-2"><a href="{% url 'purchases:bill_detail' b.pk %}" class="text-brand-600 hover:text-brand-700">Bill {{ b.supplier_reference }}</a><span class="text-neutral-500 truncate">{{ b.contact.name }}</span><span class="tabular-nums">{{ b.total|eur }}</span></li>{% endfor %}
+        {% for e in expenses %}<li class="flex justify-between gap-3 px-5 py-2"><a href="{% url 'purchases:expense_detail' e.pk %}" class="text-brand-600 hover:text-brand-700">Expense</a><span class="text-neutral-500 truncate">{{ e.merchant }}</span><span class="tabular-nums">{{ e.gross_amount|eur }}</span></li>{% endfor %}
+        {% if not invoices and not bills and not expenses %}<li class="px-5 py-6 text-center text-neutral-500">No documents yet.</li>{% endif %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

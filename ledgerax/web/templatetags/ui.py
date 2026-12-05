@@ -88,3 +88,46 @@ def eur(value: object) -> str:
         groups.insert(0, whole[-3:])
         whole = whole[:-3]
     return f"€ {sign}{'.'.join(groups)},{frac}"
+
+
+#: Document status -> badge class (see ``assets/app.css``).
+STATUS_BADGES = {
+    "draft": "badge-draft",
+    "open": "badge-sent",
+    "paid": "badge-paid",
+    "overdue": "badge-overdue",
+    "credited": "badge-filed",
+    "void": "badge-draft",
+    "filed": "badge-filed",
+    "locked": "badge-locked",
+}
+
+
+@register.filter
+def status_badge(status: object) -> str:
+    """Return the badge class for a document status.
+
+    Args:
+        status: A status value or label such as ``"open"`` or ``"Overdue"``.
+
+    Returns:
+        A ``badge-*`` class; ``badge-draft`` for unknown values.
+    """
+    return STATUS_BADGES.get(str(status).lower(), "badge-draft")
+
+
+@register.filter
+def hours(value: object) -> str:
+    """Format decimal hours as ``7:30`` (hours and minutes).
+
+    Args:
+        value: Hours as a Decimal or number, e.g. ``7.5``.
+
+    Returns:
+        ``h:mm``, or an empty string for non-numeric input.
+    """
+    try:
+        minutes = int((Decimal(str(value)) * 60).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    except (InvalidOperation, ValueError, TypeError):
+        return ""
+    return f"{minutes // 60}:{minutes % 60:02d}"

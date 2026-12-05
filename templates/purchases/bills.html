@@ -1,0 +1,42 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Bills{% endblock %}
+{% block crumb %}Bills{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}{% if contact %} · {{ contact.name }}{% endif %}</p>
+    <h1 class="page-title mt-1">Bills</h1>
+    <p class="page-subtitle">Supplier invoices you pay by transfer. Approving a bill posts the costs and input VAT; marking it paid clears the payable.</p>
+  </div>
+  {% if can_write %}<a href="{% url 'purchases:bill_create' %}{% if contact %}?contact={{ contact.pk }}{% endif %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New bill</a>{% endif %}
+</div>
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <nav class="flex gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Filter by status">
+    {% for value, label in tabs %}<a href="?status={{ value }}{% if contact %}&contact={{ contact.pk }}{% endif %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if status == value %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">{{ label }}</a>{% endfor %}
+  </nav>
+  <form method="get"><input type="hidden" name="status" value="{{ status }}"><input type="search" name="q" value="{{ q }}" placeholder="Supplier or their number" class="input h-9 w-64"></form>
+</div>
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Supplier</th><th>Their number</th><th>Date</th><th>Due</th><th>VAT quarter</th><th>Status</th><th class="num">VAT</th><th class="num">Total</th></tr></thead>
+    <tbody>
+      {% for b in bills %}
+      <tr>
+        <td><a href="{% url 'purchases:bill_detail' b.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ b.contact.name }}</a></td>
+        <td class="font-mono text-xs text-neutral-600">{{ b.supplier_reference }}</td>
+        <td class="text-neutral-600 tabular-nums">{{ b.bill_date|date:"d-m-Y" }}</td>
+        <td class="tabular-nums {% if b.is_overdue %}font-medium text-danger-text{% else %}text-neutral-600{% endif %}">{{ b.due_date|date:"d-m-Y"|default:"—" }}</td>
+        <td class="text-neutral-600">{{ b.vat_period|default:"—" }}</td>
+        <td><span class="badge {{ b.display_status|status_badge }}">{{ b.display_status }}</span></td>
+        <td class="num text-neutral-600">{{ b.vat_total|eur }}</td>
+        <td class="num font-medium">{{ b.total|eur }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8"><div class="empty"><span class="empty-icon">{% icon 'inbox' 'size-5' %}</span><p class="mt-4 text-sm font-semibold text-neutral-900">No bills here</p></div></td></tr>
+      {% endfor %}
+    </tbody>
+    {% if bills %}<tfoot><tr><td colspan="7" class="px-4 py-3 text-right text-[13px] font-medium text-neutral-500">Total of approved bills shown</td><td class="num px-4 py-3 font-semibold">{{ total|eur }}</td></tr></tfoot>{% endif %}
+  </table>
+</div>
+{% endblock %}

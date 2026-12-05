@@ -2,6 +2,8 @@
 
 ::: ledgerax.web.views
 
+::: ledgerax.web.access
+
 ::: ledgerax.web.navigation
 
 ::: ledgerax.web.onboarding

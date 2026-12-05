@@ -37,6 +37,11 @@ INSTALLED_APPS = [
     "ledgerax.core",
     "ledgerax.users",
     "ledgerax.tenancy",
+    "ledgerax.crm",
+    "ledgerax.books",
+    "ledgerax.sales",
+    "ledgerax.timesheets",
+    "ledgerax.purchases",
     "ledgerax.demo",
     "ledgerax.web",
 ]

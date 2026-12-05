@@ -1,7 +1,8 @@
 """Sidebar navigation for the app shell.
 
-Sections follow the Gemini design brief. Modules that are not built yet point
-to a "coming soon" page that names the roadmap phase delivering them.
+Sections follow the Gemini design brief. Built modules link to their URL name;
+modules that are not built yet point to a "coming soon" page that names the
+roadmap phase delivering them.
 """
 
 from __future__ import annotations
@@ -18,12 +19,15 @@ class NavItem:
         slug: Module identifier, used in the coming-soon URL.
         icon: Name of the inline SVG icon (see ``templates/web/_icon.html``).
         phase: Roadmap phase that delivers the module; 0 means available now.
+        url_name: Django URL name of the module's main screen; empty for
+            modules that are not built yet.
     """
 
     label: str
     slug: str
     icon: str
     phase: int = 0
+    url_name: str = ""
 
 
 @dataclass(frozen=True)
@@ -43,23 +47,24 @@ NAVIGATION: tuple[NavSection, ...] = (
     NavSection(
         "Overview",
         (
-            NavItem("Dashboard", "dashboard", "home"),
+            NavItem("Dashboard", "dashboard", "home", url_name="web:dashboard"),
             NavItem("Compliance calendar", "compliance", "calendar", 4),
         ),
     ),
     NavSection(
         "Sales",
         (
-            NavItem("Customers", "customers", "users", 2),
-            NavItem("Invoices", "invoices", "document", 2),
-            NavItem("Credit notes", "credit-notes", "receipt", 2),
+            NavItem("Customers", "customers", "users", url_name="crm:customers"),
+            NavItem("Invoices", "invoices", "document", url_name="sales:invoices"),
+            NavItem("Credit notes", "credit-notes", "receipt", url_name="sales:credit_notes"),
         ),
     ),
     NavSection(
         "Purchases",
         (
-            NavItem("Bills", "bills", "inbox", 2),
-            NavItem("Expenses", "expenses", "card", 2),
+            NavItem("Suppliers", "suppliers", "building", url_name="crm:suppliers"),
+            NavItem("Bills", "bills", "inbox", url_name="purchases:bills"),
+            NavItem("Expenses", "expenses", "card", url_name="purchases:expenses"),
         ),
     ),
     NavSection(
@@ -67,19 +72,23 @@ NAVIGATION: tuple[NavSection, ...] = (
         (
             NavItem("Bank & reconciliation", "bank", "bank", 3),
             NavItem("VAT returns", "vat", "percent", 3),
-            NavItem("General ledger", "ledger", "book", 2),
+            NavItem("General ledger", "ledger", "book", url_name="books:journal"),
+            NavItem("Chart of accounts", "accounts", "database", url_name="books:accounts"),
         ),
     ),
     NavSection(
         "Team",
         (
-            NavItem("Timesheets", "timesheets", "clock", 2),
+            NavItem("Timesheets", "timesheets", "clock", url_name="timesheets:list"),
             NavItem("Payroll", "payroll", "wallet", 5),
         ),
     ),
     NavSection(
         "Settings",
-        (NavItem("Activity log", "activity", "shield"),),
+        (
+            NavItem("Company details", "company", "settings", url_name="web:company"),
+            NavItem("Activity log", "activity", "shield", url_name="web:activity"),
+        ),
     ),
 )
 

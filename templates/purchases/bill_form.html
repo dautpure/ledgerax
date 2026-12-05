@@ -1,0 +1,47 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{% if bill %}Edit bill{% else %}New bill{% endif %}{% endblock %}
+{% block crumb %}{% if bill %}{{ bill }}{% else %}New bill{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p><span class="badge badge-draft">Draft</span></p>
+  <h1 class="page-title mt-2">{% if bill %}Edit bill{% else %}New bill{% endif %}</h1>
+  <p class="page-subtitle">Copy the amounts excluding VAT from the supplier's invoice. VAT is calculated per line; reverse-charged VAT is declared and deducted for you.</p>
+</div>
+<form method="post" class="space-y-6">{% csrf_token %}
+  {% include "web/_form_errors.html" %}
+  <section class="card"><div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-4">
+    {% include "web/_field.html" with field=form.contact wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.supplier_reference wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.bill_date %}
+    {% include "web/_field.html" with field=form.due_date %}
+  </div></section>
+  <section class="card overflow-hidden" data-formset="{{ formset.prefix }}">
+    {{ formset.management_form }}
+    {% for e in formset.non_form_errors %}<p class="alert-error m-4">{{ e }}</p>{% endfor %}
+    <table class="table">
+      <thead><tr><th class="w-[36%]">Description</th><th>Account</th><th class="w-72">VAT</th><th class="w-36 text-right">Excl. VAT</th><th class="w-10"><span class="sr-only">Remove</span></th></tr></thead>
+      <tbody data-formset-body>{% for f in formset %}{% include "purchases/_line_row.html" with f=f %}{% endfor %}</tbody>
+    </table>
+    <template>{% include "purchases/_line_row.html" with f=formset.empty_form %}</template>
+    <div class="border-t border-neutral-100 px-4 py-3"><button type="button" class="btn btn-ghost btn-sm" data-formset-add>{% icon 'plus' 'size-4' %} Add line</button></div>
+  </section>
+  <section class="card"><div class="card-body">{% include "web/_field.html" with field=form.notes %}</div></section>
+  <div class="flex justify-end gap-2">
+    <a href="{% if bill %}{% url 'purchases:bill_detail' bill.pk %}{% else %}{% url 'purchases:bills' %}{% endif %}" class="btn btn-secondary">Cancel</a>
+    <button class="btn btn-secondary" name="save">Save draft</button>
+    <button class="btn btn-primary" name="approve" value="1">Save and approve</button>
+  </div>
+</form>
+{{ contact_vat|json_script:"contact-vat" }}
+{% include "sales/_lines_script.html" %}
+<script>
+  const vatByContact = JSON.parse(document.getElementById("contact-vat").textContent);
+  const contactSelect = document.getElementById("id_contact");
+  document.querySelector("[data-formset]").addEventListener("formset:added", (e) => {
+    const code = vatByContact[contactSelect.value];
+    const select = document.getElementById(`id_lines-${e.detail.index}-vat_code`);
+    if (code && select) select.value = code;
+  });
+</script>
+{% endblock %}

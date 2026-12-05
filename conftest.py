@@ -7,6 +7,8 @@ check isolation switch to a tenant context explicitly, and requests through
 the test client get their context from the real middleware.
 """
 
+from decimal import Decimal
+
 import pytest
 
 from ledgerax.core.rls import RlsContext, set_context
@@ -56,4 +58,53 @@ def two_tenants():
         "alice": alice,
         "bob": bob,
         "carol": carol,
+    }
+
+
+@pytest.fixture
+def books(two_tenants):
+    """Acme Ops B.V. with the default chart, a Dutch customer and supplier, and an EU customer."""
+    from ledgerax.books.chart import ensure_chart
+    from ledgerax.crm.models import Contact
+
+    company = two_tenants["acme_ops"]
+    ensure_chart(company)
+    customer = Contact.objects.create(
+        account=company.account,
+        company=company,
+        name="Klant B.V.",
+        vat_number="NL001234567B01",
+        hourly_rate=Decimal("95.00"),
+        payment_terms_days=14,
+    )
+    eu_customer = Contact.objects.create(
+        account=company.account,
+        company=company,
+        name="Kunde GmbH",
+        country="DE",
+        vat_number="DE123456789",
+    )
+    supplier = Contact.objects.create(
+        account=company.account,
+        company=company,
+        name="Leverancier B.V.",
+        is_customer=False,
+        is_supplier=True,
+    )
+    eu_supplier = Contact.objects.create(
+        account=company.account,
+        company=company,
+        name="Software Ltd",
+        country="IE",
+        vat_number="IE1234567X",
+        is_customer=False,
+        is_supplier=True,
+    )
+    return {
+        **two_tenants,
+        "company": company,
+        "customer": customer,
+        "eu_customer": eu_customer,
+        "supplier": supplier,
+        "eu_supplier": eu_supplier,
     }

@@ -2,19 +2,29 @@
 
 from __future__ import annotations
 
+import datetime as dt
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import Http404, HttpRequest, HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from ledgerax.books.models import VatPeriod
+from ledgerax.books.reports import balance, vat_summary
 from ledgerax.core.models import AuditEvent
+from ledgerax.core.money import ZERO
+from ledgerax.purchases.services import payables_summary
+from ledgerax.sales.models import Invoice
+from ledgerax.sales.services import receivables_summary
 from ledgerax.tenancy.context import SESSION_KEY, resolve
-from ledgerax.tenancy.models import Membership
-from ledgerax.web.navigation import NAVIGATION, find_item
+from ledgerax.tenancy.models import Company, Membership
+from ledgerax.web.access import company_view, shell
+from ledgerax.web.company_forms import CompanyDetailsForm
+from ledgerax.web.navigation import find_item
 from ledgerax.web.onboarding import greeting, setup_steps
 
 PHASE_NAMES = {
@@ -26,7 +36,7 @@ PHASE_NAMES = {
 
 
 def _shell(request: HttpRequest, template: str, context: dict, active: str) -> HttpResponse:
-    """Render a page inside the app shell.
+    """Render a page inside the app shell (see :func:`ledgerax.web.access.shell`).
 
     Args:
         request: The current request.
@@ -37,15 +47,37 @@ def _shell(request: HttpRequest, template: str, context: dict, active: str) -> H
     Returns:
         The rendered response.
     """
-    return render(request, template, {"navigation": NAVIGATION, "active_nav": active, **context})
+    return shell(request, template, context, active)
+
+
+def key_figures(company: Company, today: dt.date) -> dict[str, object]:
+    """The dashboard's four headline figures, all read from the books.
+
+    Args:
+        company: The active company.
+        today: Local date, which picks the current VAT quarter.
+
+    Returns:
+        Bank balance, receivables, payables, and the VAT payable for the
+        current quarter with its period.
+    """
+    quarter = (today.month - 1) // 3 + 1
+    period = VatPeriod.objects.filter(company=company, year=today.year, quarter=quarter).first()
+    vat_payable = vat_summary(period)[1] if period else ZERO
+    return {
+        "bank": balance(company, "bank"),
+        "receivable": receivables_summary(company),
+        "payable": payables_summary(company),
+        "vat_period": period or VatPeriod(company=company, year=today.year, quarter=quarter),
+        "vat_payable": vat_payable,
+    }
 
 
 @login_required
 def dashboard(request: HttpRequest) -> HttpResponse:
     """Show the overview for the active company.
 
-    Figures are placeholders until the ledger exists (phase 2); the layout is
-    final so the numbers can be wired in without redesign.
+    The key figures come from the ledger, so they always agree with the books.
 
     Args:
         request: The current request.
@@ -64,7 +96,12 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     )
     now = timezone.localtime()
     today = now.date()
-    steps = setup_steps(tenant.company, len(members)) if tenant.company else []
+    steps = []
+    figures: dict[str, object] = {}
+    if tenant.company:
+        invoices = Invoice.objects.filter(company=tenant.company).exclude(status="draft").count()
+        steps = setup_steps(tenant.company, len(members), invoices)
+        figures = key_figures(tenant.company, today)
     context = {
         "recent_activity": recent,
         "members": members,
@@ -73,6 +110,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         "setup_done": sum(1 for s in steps if s.done),
         "quarter": f"Q{(today.month - 1) // 3 + 1} {today.year}",
         "today": today,
+        "figures": figures,
     }
     return _shell(request, "web/dashboard.html", context, "dashboard")
 
@@ -139,13 +177,37 @@ def coming_soon(request: HttpRequest, module: str) -> HttpResponse:
     item = find_item(module)
     if item is None:
         raise Http404("Unknown module")
-    if item.slug == "dashboard":
-        return redirect("web:dashboard")
-    if item.slug == "activity":
-        return redirect("web:activity")
+    if item.url_name:
+        return redirect(item.url_name)
     return _shell(
         request,
         "web/coming_soon.html",
         {"item": item, "phase_name": PHASE_NAMES.get(item.phase, "")},
         item.slug,
     )
+
+
+@company_view("company")
+def company_details(request: HttpRequest) -> HttpResponse:
+    """Show and edit the active company's details printed on invoices.
+
+    Owners and account admins may edit; other roles see the details read-only.
+
+    Args:
+        request: GET to show the form, POST to save it.
+
+    Returns:
+        The form page, or a redirect after saving.
+    """
+    company = request.company  # type: ignore[attr-defined]
+    tenant = request.tenant  # type: ignore[attr-defined]
+    may_edit = tenant.role in {"owner", "admin"}
+    form = CompanyDetailsForm(request.POST or None, instance=company)
+    if not may_edit:
+        for field in form.fields.values():
+            field.disabled = True
+    if request.method == "POST" and may_edit and form.is_valid():
+        form.save()
+        messages.success(request, "Company details saved.")
+        return redirect("web:company")
+    return _shell(request, "web/company.html", {"form": form, "may_edit": may_edit}, "company")
