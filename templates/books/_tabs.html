@@ -1,0 +1,5 @@
+<nav class="mb-6 flex gap-1 rounded-lg bg-neutral-100 p-1 w-fit" aria-label="Ledger views">
+  <a href="{% url 'books:journal' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'journal' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">Journal</a>
+  <a href="{% url 'books:trial_balance' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'trial' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">Trial balance</a>
+  <a href="{% url 'books:accounts' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'accounts' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">Chart of accounts</a>
+</nav>

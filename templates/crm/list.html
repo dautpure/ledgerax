@@ -1,0 +1,47 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ role|capfirst }}{% endblock %}
+{% block crumb %}{{ role|capfirst }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">{{ role|capfirst }}</h1>
+    <p class="page-subtitle">{% if role == "customers" %}Who you invoice. Country and VAT number decide the VAT on their invoices.{% else %}Who sends you bills. Foreign suppliers default to reverse-charged VAT.{% endif %}</p>
+  </div>
+  {% if can_write %}<a href="{% url 'crm:create' %}{% if role == 'suppliers' %}?role=supplier{% endif %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New {{ role|slice:":-1" }}</a>{% endif %}
+</div>
+
+<form method="get" class="mb-4 flex flex-wrap items-center gap-3">
+  <label class="relative w-72"><span class="sr-only">Search</span>
+    <span class="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-neutral-400">{% icon 'search' 'size-4' %}</span>
+    <input type="search" name="q" value="{{ q }}" placeholder="Name, city, e-mail, VAT or KvK" class="input h-9 pl-8">
+  </label>
+  {% if archived %}<input type="hidden" name="archived" value="1">{% endif %}
+  <button class="btn btn-secondary btn-sm">Search</button>
+  <a class="ml-auto text-[13px] font-medium text-brand-600 hover:text-brand-700" href="?{% if not archived %}archived=1{% endif %}">{% if archived %}Show active{% else %}Show archived{% endif %}</a>
+</form>
+
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Name</th><th>City</th><th>Country</th><th>VAT number</th><th>Default VAT</th><th class="num">Terms</th></tr></thead>
+    <tbody>
+      {% for c in contacts %}
+      <tr>
+        <td><a href="{% url 'crm:detail' c.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ c.name }}</a>{% if c.email %}<span class="block text-xs text-neutral-500">{{ c.email }}</span>{% endif %}</td>
+        <td class="text-neutral-600">{{ c.city|default:"—" }}</td>
+        <td class="text-neutral-600">{{ c.country }}</td>
+        <td class="font-mono text-xs text-neutral-600">{{ c.vat_number|default:"—" }}</td>
+        <td><span class="badge badge-draft">{% if role == "customers" %}{{ c.sales_vat_code }}{% else %}{{ c.purchase_vat_code }}{% endif %}</span></td>
+        <td class="num text-neutral-600">{{ c.payment_terms_days }} days</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6"><div class="empty"><span class="empty-icon">{% icon 'users' 'size-5' %}</span>
+        <p class="mt-4 text-sm font-semibold text-neutral-900">{% if q %}Nothing matches “{{ q }}”{% else %}No {{ role }} yet{% endif %}</p>
+        {% if can_write and not q %}<a href="{% url 'crm:create' %}{% if role == 'suppliers' %}?role=supplier{% endif %}" class="btn btn-secondary btn-sm mt-4">Add your first {{ role|slice:":-1" }}</a>{% endif %}
+      </div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+<script>
+  // Adds a line to a Django formset by cloning its empty form template.
+  document.querySelectorAll("[data-formset]").forEach((root) => {
+    const prefix = root.dataset.formset;
+    const total = root.querySelector(`#id_${prefix}-TOTAL_FORMS`);
+    const body = root.querySelector("[data-formset-body]");
+    const tpl = root.querySelector("template");
+    root.querySelector("[data-formset-add]").addEventListener("click", () => {
+      const index = parseInt(total.value, 10);
+      body.insertAdjacentHTML("beforeend", tpl.innerHTML.replaceAll("__prefix__", index));
+      total.value = index + 1;
+      root.dispatchEvent(new CustomEvent("formset:added", { detail: { index } }));
+    });
+  });
+</script>

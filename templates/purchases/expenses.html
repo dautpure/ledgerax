@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Expenses{% endblock %}
+{% block crumb %}Expenses{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Expenses</h1>
+    <p class="page-subtitle">Receipts paid on the spot, by bank card, cash or privately. Each one is posted to the ledger when you save it.</p>
+  </div>
+  {% if can_write %}<a href="{% url 'purchases:expense_create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} Add expense</a>{% endif %}
+</div>
+<form method="get" class="mb-4"><input type="search" name="q" value="{{ q }}" placeholder="Shop or description" class="input h-9 w-72"></form>
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Date</th><th>Shop</th><th>Description</th><th>Account</th><th>Paid from</th><th class="num">VAT</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+      {% for e in expenses %}
+      <tr class="{% if e.is_void %}opacity-60{% endif %}">
+        <td class="whitespace-nowrap text-neutral-600 tabular-nums">{{ e.date|date:"d-m-Y" }}</td>
+        <td><a href="{% url 'purchases:expense_detail' e.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ e.merchant }}</a>{% if e.is_void %} <span class="badge badge-draft">Void</span>{% endif %}</td>
+        <td class="text-neutral-700">{{ e.description }}</td>
+        <td class="text-neutral-600">{{ e.expense_account.name }}</td>
+        <td class="text-neutral-600">{{ e.get_paid_from_display|truncatechars:24 }}</td>
+        <td class="num text-neutral-600">{{ e.vat_amount|eur }}</td>
+        <td class="num font-medium">{{ e.gross_amount|eur }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7"><div class="empty"><span class="empty-icon">{% icon 'card' 'size-5' %}</span><p class="mt-4 text-sm font-semibold text-neutral-900">No expenses yet</p></div></td></tr>
+      {% endfor %}
+    </tbody>
+    {% if expenses %}<tfoot><tr><td colspan="5" class="px-4 py-3 text-right text-[13px] font-medium text-neutral-500">Total shown (excluding void)</td><td class="num px-4 py-3">{{ vat|eur }}</td><td class="num px-4 py-3 font-semibold">{{ total|eur }}</td></tr></tfoot>{% endif %}
+  </table>
+</div>
+{% endblock %}

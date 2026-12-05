@@ -1,0 +1,53 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{% if invoice %}Edit {{ invoice }}{% else %}New invoice{% endif %}{% endblock %}
+{% block crumb %}{% if invoice %}{{ invoice }}{% else %}New invoice{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500"><span class="badge badge-draft">Draft</span></p>
+  <h1 class="page-title mt-2">{% if invoice.is_credit_note %}Credit note{% if invoice.credited_invoice %} for {{ invoice.credited_invoice.number }}{% endif %}{% elif invoice %}Edit draft invoice{% else %}New invoice{% endif %}</h1>
+  <p class="page-subtitle">Prices are excluding VAT. VAT is worked out per rate on the totals.</p>
+</div>
+<form method="post" class="space-y-6">{% csrf_token %}
+  {% include "web/_form_errors.html" %}
+  <section class="card"><div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-4">
+    {% include "web/_field.html" with field=form.contact wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.issue_date %}
+    {% include "web/_field.html" with field=form.due_date %}
+    {% include "web/_field.html" with field=form.reference wrap="sm:col-span-2" %}
+  </div></section>
+
+  <section class="card overflow-hidden" data-formset="{{ formset.prefix }}">
+    {{ formset.management_form }}
+    {% for e in formset.non_form_errors %}<p class="alert-error m-4">{{ e }}</p>{% endfor %}
+    <table class="table">
+      <thead><tr><th class="w-[38%]">Description</th><th class="w-24 text-right">Qty</th><th class="w-32 text-right">Price</th><th class="w-48">VAT</th><th>Revenue account</th><th class="w-10"><span class="sr-only">Remove</span></th></tr></thead>
+      <tbody data-formset-body>
+        {% for f in formset %}{% include "sales/_line_row.html" with f=f %}{% endfor %}
+      </tbody>
+    </table>
+    <template>{% include "sales/_line_row.html" with f=formset.empty_form %}</template>
+    <div class="border-t border-neutral-100 px-4 py-3"><button type="button" class="btn btn-ghost btn-sm" data-formset-add>{% icon 'plus' 'size-4' %} Add line</button></div>
+  </section>
+
+  <section class="card"><div class="card-body">{% include "web/_field.html" with field=form.notes %}</div></section>
+
+  <div class="flex flex-wrap justify-end gap-2">
+    <a href="{% if invoice %}{% url 'sales:detail' invoice.pk %}{% else %}{% url 'sales:invoices' %}{% endif %}" class="btn btn-secondary">Cancel</a>
+    <button class="btn btn-secondary" name="save">Save draft</button>
+    <button class="btn btn-primary" name="finalise" value="1">Save and finalise</button>
+  </div>
+</form>
+{{ contact_vat|json_script:"contact-vat" }}
+{% include "sales/_lines_script.html" %}
+<script>
+  // New lines start with the customer's default VAT code.
+  const vatByContact = JSON.parse(document.getElementById("contact-vat").textContent);
+  const contactSelect = document.getElementById("id_contact");
+  document.querySelector("[data-formset]").addEventListener("formset:added", (e) => {
+    const code = vatByContact[contactSelect.value];
+    const select = document.getElementById(`id_lines-${e.detail.index}-vat_code`);
+    if (code && select) select.value = code;
+  });
+</script>
+{% endblock %}

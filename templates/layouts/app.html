@@ -48,7 +48,7 @@
       <ul class="space-y-px">
         {% for item in section.items %}
         <li>
-          <a class="nav-link" href="{% if item.slug == 'dashboard' %}{% url 'web:dashboard' %}{% elif item.slug == 'activity' %}{% url 'web:activity' %}{% else %}{% url 'web:coming_soon' item.slug %}{% endif %}"
+          <a class="nav-link" href="{% if item.url_name %}{% url item.url_name %}{% else %}{% url 'web:coming_soon' item.slug %}{% endif %}"
              {% if active_nav == item.slug %}aria-current="page"{% endif %}>
             {% icon item.icon 'size-4' %}
             <span class="flex-1">{{ item.label }}</span>

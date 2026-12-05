@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
+from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Model
 from django.db.models.signals import post_delete, post_save
 from django.forms.models import model_to_dict
@@ -25,6 +26,8 @@ AUDITED_MODELS = (
     "tenancy.Company",
     "tenancy.AccountUser",
     "tenancy.Membership",
+    "crm.Contact",
+    "books.LedgerAccount",
 )
 
 
@@ -97,7 +100,7 @@ def record(
         "action": action,
         "object_type": obj._meta.label_lower if obj is not None else "",
         "object_id": str(obj.pk) if obj is not None and obj.pk is not None else "",
-        "summary": (summary or (str(obj) if obj is not None else ""))[:300],
+        "summary": (summary or (_describe(obj) if obj is not None else ""))[:300],
         "changes": changes or {},
         "ip_address": actor.ip_address,
     }
@@ -108,6 +111,24 @@ def record(
             AuditEvent.objects.create(**fields)
     else:
         AuditEvent.objects.create(**fields)
+
+
+def _describe(obj: Model) -> str:
+    """Return ``str(obj)``, or "Model #pk" when that needs a row that is already gone.
+
+    During a cascading delete a membership can be deleted after its company,
+    so its ``__str__`` can no longer load the company.
+
+    Args:
+        obj: Any model instance.
+
+    Returns:
+        A short description.
+    """
+    try:
+        return str(obj)
+    except ObjectDoesNotExist:
+        return f"{obj._meta.verbose_name} #{obj.pk}"
 
 
 def _jsonable(obj: Model) -> dict[str, Any]:

@@ -8,13 +8,15 @@ is hard-wired to false in production settings.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import astuple, dataclass
 
 from django.conf import settings
 from django.db import transaction
 
 from ledgerax.core import audit
 from ledgerax.core.rls import bypass_rls
+from ledgerax.crm.models import Contact
+from ledgerax.demo.books_demo import BooksCounts, seed_company_books
 from ledgerax.demo.factories import (
     AccountFactory,
     AccountUserFactory,
@@ -23,7 +25,10 @@ from ledgerax.demo.factories import (
     UserFactory,
     fake,
 )
+from ledgerax.purchases.models import Bill, Expense
+from ledgerax.sales.models import Invoice
 from ledgerax.tenancy.models import Account, AccountUser, Company, Membership
+from ledgerax.timesheets.models import TimeEntry
 from ledgerax.users.models import User
 
 
@@ -40,19 +45,42 @@ class DemoSummary:
         companies: Number of companies.
         users: Number of users.
         memberships: Number of company memberships.
+        contacts: Customers and suppliers.
+        time_entries: Timesheet entries.
+        invoices: Invoices and credit notes.
+        bills: Supplier bills.
+        expenses: Expenses.
     """
 
     accounts: int = 0
     companies: int = 0
     users: int = 0
     memberships: int = 0
+    contacts: int = 0
+    time_entries: int = 0
+    invoices: int = 0
+    bills: int = 0
+    expenses: int = 0
 
     def __str__(self) -> str:
         """Return a one-line summary for messages and logs."""
         return (
             f"{self.accounts} accounts, {self.companies} companies, "
-            f"{self.users} users, {self.memberships} memberships"
+            f"{self.users} users, {self.memberships} memberships, "
+            f"{self.invoices} invoices, {self.bills} bills, {self.expenses} expenses, "
+            f"{self.time_entries} time entries"
         )
+
+    def __add__(self, other: DemoSummary) -> DemoSummary:
+        """Add two summaries field by field.
+
+        Args:
+            other: Another summary.
+
+        Returns:
+            The sum.
+        """
+        return DemoSummary(*(a + b for a, b in zip(astuple(self), astuple(other), strict=True)))
 
 
 def ensure_enabled() -> None:
@@ -67,6 +95,9 @@ def ensure_enabled() -> None:
 
 def _seed_account(admin_user: User | None) -> DemoSummary:
     """Create one demo account: a holding with one or two operating BVs and four users.
+
+    Each operating BV also gets about four months of books (see
+    :mod:`ledgerax.demo.books_demo`).
 
     Args:
         admin_user: Optional real user to add as account admin, so a developer
@@ -106,7 +137,21 @@ def _seed_account(admin_user: User | None) -> DemoSummary:
     memberships += 2
     if admin_user is not None:
         AccountUser.objects.create(account=account, user=admin_user, is_admin=True)  # type: ignore[misc]
-    return DemoSummary(accounts=1, companies=len(companies), users=4, memberships=memberships)
+    books = BooksCounts()
+    for company in werk_bvs:
+        c = seed_company_books(company, owner)  # type: ignore[arg-type]
+        books = BooksCounts(*(getattr(books, f) + getattr(c, f) for f in vars(books)))
+    return DemoSummary(
+        accounts=1,
+        companies=len(companies),
+        users=4,
+        memberships=memberships,
+        contacts=books.contacts,
+        time_entries=books.time_entries,
+        invoices=books.invoices,
+        bills=books.bills,
+        expenses=books.expenses,
+    )
 
 
 def seed_demo(accounts: int = 3, *, admin_user: User | None = None) -> DemoSummary:
@@ -129,13 +174,7 @@ def seed_demo(accounts: int = 3, *, admin_user: User | None = None) -> DemoSumma
     total = DemoSummary()
     with bypass_rls(), transaction.atomic():
         for _ in range(accounts):
-            s = _seed_account(admin_user)
-            total = DemoSummary(
-                total.accounts + s.accounts,
-                total.companies + s.companies,
-                total.users + s.users,
-                total.memberships + s.memberships,
-            )
+            total = total + _seed_account(admin_user)
         audit.record("demo.seed", summary=f"Generated demo data: {total}")
     return total
 
@@ -153,6 +192,11 @@ def demo_counts() -> DemoSummary:
             companies=Company.objects.filter(account__in=demo_accounts).count(),
             users=User.objects.filter(is_demo=True).count(),
             memberships=Membership.objects.filter(account__in=demo_accounts).count(),
+            contacts=Contact.objects.filter(account__in=demo_accounts).count(),
+            time_entries=TimeEntry.objects.filter(account__in=demo_accounts).count(),
+            invoices=Invoice.objects.filter(account__in=demo_accounts).count(),
+            bills=Bill.objects.filter(account__in=demo_accounts).count(),
+            expenses=Expense.objects.filter(account__in=demo_accounts).count(),
         )
 
 

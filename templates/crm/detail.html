@@ -1,0 +1,110 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ contact.name }}{% endblock %}
+{% block crumb %}{{ contact.name }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="flex items-center gap-2 text-[13px] font-medium text-neutral-500">
+      {% if contact.is_customer %}<span class="badge badge-sent">Customer</span>{% endif %}
+      {% if contact.is_supplier %}<span class="badge badge-filed">Supplier</span>{% endif %}
+      {% if not contact.is_active %}<span class="badge badge-draft">Archived</span>{% endif %}
+    </p>
+    <h1 class="page-title mt-2">{{ contact.name }}</h1>
+  </div>
+  {% if can_write %}
+  <div class="flex gap-2">
+    <a href="{% url 'crm:edit' contact.pk %}" class="btn btn-secondary">Edit</a>
+    {% if contact.is_supplier %}<a href="{% url 'purchases:bill_create' %}?contact={{ contact.pk }}" class="btn btn-secondary">{% icon 'inbox' 'size-4 text-neutral-500' %} New bill</a>{% endif %}
+    {% if contact.is_customer %}<a href="{% url 'sales:create' %}?contact={{ contact.pk }}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New invoice</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <div class="space-y-6 lg:col-span-2">
+    {% if contact.is_customer %}
+    {% if unbilled_hours %}
+    <section class="card flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+      <div><p class="card-title">Unbilled time</p><p class="mt-0.5 text-sm text-neutral-500"><span class="tabular-nums">{{ unbilled_hours|hours }}</span> hours worth <span class="tabular-nums">{{ unbilled_amount|eur }}</span> excl. VAT</p></div>
+      {% if can_write %}<form method="post" action="{% url 'timesheets:invoice' %}">{% csrf_token %}<input type="hidden" name="contact" value="{{ contact.pk }}"><button class="btn btn-primary btn-sm">{% icon 'clock' 'size-4' %} Invoice this time</button></form>{% endif %}
+    </section>
+    {% endif %}
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Invoices and credit notes</h2><a href="{% url 'sales:invoices' %}?contact={{ contact.pk }}" class="text-xs font-medium text-brand-600 hover:text-brand-700">View all</a></div>
+      <table class="table">
+        <thead><tr><th>Number</th><th>Date</th><th>Status</th><th class="num">Total</th></tr></thead>
+        <tbody>
+        {% for inv in invoices %}
+          <tr><td><a class="font-medium text-neutral-900 hover:text-brand-700" href="{% url 'sales:detail' inv.pk %}">{{ inv.number|default:"Draft" }}</a>{% if inv.is_credit_note %} <span class="text-xs text-neutral-500">credit note</span>{% endif %}</td>
+            <td class="text-neutral-600 tabular-nums">{{ inv.issue_date|date:"d-m-Y" }}</td>
+            <td><span class="badge {{ inv.display_status|status_badge }}">{{ inv.display_status }}</span></td>
+            <td class="num">{{ inv.signed_total|eur }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="py-6 text-center text-sm text-neutral-500">No invoices yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+    {% if contact.is_supplier %}
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Bills</h2><a href="{% url 'purchases:bills' %}?contact={{ contact.pk }}" class="text-xs font-medium text-brand-600 hover:text-brand-700">View all</a></div>
+      <table class="table">
+        <thead><tr><th>Their number</th><th>Date</th><th>Status</th><th class="num">Total</th></tr></thead>
+        <tbody>
+        {% for bill in bills %}
+          <tr><td><a class="font-medium text-neutral-900 hover:text-brand-700" href="{% url 'purchases:bill_detail' bill.pk %}">{{ bill.supplier_reference }}</a></td>
+            <td class="text-neutral-600 tabular-nums">{{ bill.bill_date|date:"d-m-Y" }}</td>
+            <td><span class="badge {{ bill.display_status|status_badge }}">{{ bill.display_status }}</span></td>
+            <td class="num">{{ bill.total|eur }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="py-6 text-center text-sm text-neutral-500">No bills yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="space-y-6">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Details</h2></div>
+      <dl class="divide-y divide-neutral-100 text-sm">
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Address</dt><dd class="text-right text-neutral-900">{% for l in contact.address_lines %}{{ l }}<br>{% empty %}—{% endfor %}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">E-mail</dt><dd class="text-neutral-900">{{ contact.email|default:"—" }}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Phone</dt><dd class="text-neutral-900">{{ contact.phone|default:"—" }}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">KvK</dt><dd class="font-mono text-[13px] text-neutral-900">{{ contact.kvk_number|default:"—" }}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT number</dt><dd class="font-mono text-[13px] text-neutral-900">{{ contact.vat_number|default:"—" }}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Payment terms</dt><dd class="text-neutral-900">{{ contact.payment_terms_days }} days</dd></div>
+        {% if contact.hourly_rate %}<div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Hourly rate</dt><dd class="tabular-nums text-neutral-900">{{ contact.hourly_rate|eur }}</dd></div>{% endif %}
+      </dl>
+      {% if contact.notes %}<p class="border-t border-neutral-100 px-5 py-3 text-sm whitespace-pre-line text-neutral-700">{{ contact.notes }}</p>{% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">People</h2><span class="text-xs font-medium text-neutral-500 tabular-nums">{{ people|length }}</span></div>
+      <ul class="divide-y divide-neutral-100">
+        {% for p in people %}
+        <li class="flex items-start gap-3 px-5 py-2.5">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-medium text-neutral-900">{{ p.name }}{% if p.is_primary %} <span class="badge badge-sent ml-1">Primary</span>{% endif %}</p>
+            <p class="text-xs text-neutral-500">{{ p.role }}{% if p.role and p.email %} · {% endif %}{{ p.email }}{% if p.phone %} · {{ p.phone }}{% endif %}</p>
+          </div>
+          {% if can_write %}<form method="post" action="{% url 'crm:person_delete' p.pk %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" aria-label="Remove {{ p.name }}">Remove</button></form>{% endif %}
+        </li>
+        {% empty %}<li class="px-5 py-5 text-center text-sm text-neutral-500">No contact people yet.</li>{% endfor %}
+      </ul>
+      {% if can_write %}
+      <details class="border-t border-neutral-100">
+        <summary class="cursor-pointer list-none px-5 py-3 text-[13px] font-medium text-brand-600 hover:text-brand-700">+ Add a person</summary>
+        <form method="post" action="{% url 'crm:person_create' contact.pk %}" class="grid grid-cols-1 gap-3 px-5 pb-4">{% csrf_token %}
+          {% include "web/_field.html" with field=person_form.name %}
+          {% include "web/_field.html" with field=person_form.role %}
+          {% include "web/_field.html" with field=person_form.email %}
+          {% include "web/_field.html" with field=person_form.phone %}
+          {% include "web/_field.html" with field=person_form.is_primary %}
+          <button class="btn btn-secondary btn-sm justify-self-start">Add person</button>
+        </form>
+      </details>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+"""Access rules shared by every module screen.
+
+Module views are wrapped in :func:`company_view`: the user must be signed in
+and have an active company, and only roles that may write can send POST
+requests. Read-only users and accountants with a read-only role can look but
+not change anything.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from functools import wraps
+from typing import Any
+
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import render
+
+from ledgerax.web.navigation import NAVIGATION
+
+#: Roles allowed to create and change bookkeeping data.
+WRITE_ROLES = frozenset({"owner", "member", "accountant", "admin"})
+
+
+def can_write(request: HttpRequest) -> bool:
+    """Whether the signed-in user may change data in the active company.
+
+    Args:
+        request: The current request (``request.tenant`` set by the middleware).
+
+    Returns:
+        True for owners, members, accountants and account admins.
+    """
+    tenant = getattr(request, "tenant", None)
+    return bool(tenant and tenant.company and tenant.role in WRITE_ROLES)
+
+
+def shell(
+    request: HttpRequest, template: str, context: dict[str, Any], active: str
+) -> HttpResponse:
+    """Render a page inside the app shell (sidebar, top bar).
+
+    Args:
+        request: The current request.
+        template: Template name.
+        context: Page-specific context.
+        active: Slug of the sidebar item to highlight.
+
+    Returns:
+        The rendered response.
+    """
+    return render(
+        request,
+        template,
+        {
+            "navigation": NAVIGATION,
+            "active_nav": active,
+            "can_write": can_write(request),
+            **context,
+        },
+    )
+
+
+def company_view(
+    active: str,
+) -> Callable[[Callable[..., HttpResponse]], Callable[..., HttpResponse]]:
+    """Decorate a module view: sign-in, active company, and write permission for POST.
+
+    The wrapped view receives the active company as ``request.company``.
+
+    Args:
+        active: Sidebar slug to highlight, also used for the "no access" page.
+
+    Returns:
+        The decorator.
+    """
+
+    def decorator(view: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:
+        """Wrap ``view`` with the checks."""
+
+        @login_required
+        @wraps(view)
+        def wrapped(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+            """Run the checks, then the view.
+
+            Raises:
+                PermissionDenied: For a POST by a user who may only read.
+            """
+            tenant = request.tenant  # type: ignore[attr-defined]
+            if tenant.company is None:
+                return shell(request, "web/no_access.html", {}, active)
+            if request.method == "POST" and not can_write(request):
+                raise PermissionDenied("Your role in this company is read-only.")
+            request.company = tenant.company  # type: ignore[attr-defined]
+            return view(request, *args, **kwargs)
+
+        return wrapped
+
+    return decorator

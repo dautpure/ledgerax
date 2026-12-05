@@ -10,8 +10,8 @@
     <p class="page-subtitle">Here is where {{ tenant.company.name|default:tenant.account.name }} stands today.</p>
   </div>
   <div class="flex gap-2">
-    <a href="{% url 'web:coming_soon' 'expenses' %}" class="btn btn-secondary">{% icon 'receipt' 'size-4 text-neutral-500' %} Add expense</a>
-    <a href="{% url 'web:coming_soon' 'invoices' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New invoice</a>
+    <a href="{% url 'purchases:expense_create' %}" class="btn btn-secondary">{% icon 'receipt' 'size-4 text-neutral-500' %} Add expense</a>
+    <a href="{% url 'sales:create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New invoice</a>
   </div>
 </div>
 
@@ -27,23 +27,23 @@
 <section aria-label="Key figures" class="card grid grid-cols-1 divide-y divide-neutral-100 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x">
   <div class="p-5">
     <div class="flex items-center justify-between"><p class="kpi-label">Bank balance</p><span class="kpi-icon">{% icon 'bank' 'size-4' %}</span></div>
-    <p class="kpi-value is-empty">{{ 0|eur }}</p>
-    <p class="mt-1.5 text-xs text-neutral-500">Bank feeds arrive in phase 3</p>
+    <p class="kpi-value {% if not figures.bank %}is-empty{% endif %}">{{ figures.bank|eur }}</p>
+    <p class="mt-1.5 text-xs text-neutral-500">Per the ledger · bank feeds in phase 3</p>
   </div>
   <div class="p-5">
     <div class="flex items-center justify-between"><p class="kpi-label">Receivable</p><span class="kpi-icon">{% icon 'document' 'size-4' %}</span></div>
-    <p class="kpi-value is-empty">{{ 0|eur }}</p>
-    <p class="mt-1.5 text-xs text-neutral-500">{{ 0|eur }} overdue</p>
+    <a href="{% url 'sales:invoices' %}?status=open" class="kpi-value block hover:text-brand-700 {% if not figures.receivable.open %}is-empty{% endif %}">{{ figures.receivable.open|eur }}</a>
+    <p class="mt-1.5 text-xs {% if figures.receivable.overdue %}font-medium text-danger-text{% else %}text-neutral-500{% endif %}">{{ figures.receivable.overdue|eur }} overdue</p>
   </div>
   <div class="p-5">
     <div class="flex items-center justify-between"><p class="kpi-label">Payable</p><span class="kpi-icon">{% icon 'inbox' 'size-4' %}</span></div>
-    <p class="kpi-value is-empty">{{ 0|eur }}</p>
-    <p class="mt-1.5 text-xs text-neutral-500">{{ 0|eur }} awaiting payment</p>
+    <a href="{% url 'purchases:bills' %}?status=open" class="kpi-value block hover:text-brand-700 {% if not figures.payable.open %}is-empty{% endif %}">{{ figures.payable.open|eur }}</a>
+    <p class="mt-1.5 text-xs {% if figures.payable.overdue %}font-medium text-warning-text{% else %}text-neutral-500{% endif %}">{{ figures.payable.overdue|eur }} overdue</p>
   </div>
   <div class="p-5">
     <div class="flex items-center justify-between"><p class="kpi-label">VAT to pay · {{ quarter }}</p><span class="kpi-icon">{% icon 'percent' 'size-4' %}</span></div>
-    <p class="kpi-value is-empty">{{ 0|eur }}</p>
-    <p class="mt-1.5 flex items-center gap-1.5 text-xs text-neutral-500"><span class="badge badge-draft"><span class="dot text-emerald-500"></span>Open period</span></p>
+    <a href="{% url 'books:vat_period' figures.vat_period.year figures.vat_period.quarter %}" class="kpi-value block hover:text-brand-700 {% if not figures.vat_payable %}is-empty{% endif %}">{{ figures.vat_payable|eur }}</a>
+    <p class="mt-1.5 flex items-center gap-1.5 text-xs text-neutral-500"><span class="badge badge-draft"><span class="dot text-emerald-500"></span>{{ figures.vat_period.get_status_display }}</span> due {{ figures.vat_period.due_date|date:"j M Y" }}</p>
   </div>
 </section>
 
@@ -60,7 +60,7 @@
       <ol class="border-t border-neutral-100">
         {% for step in setup_steps %}
         <li>
-          <{% if step.slug %}a href="{% url 'web:coming_soon' step.slug %}"{% else %}div{% endif %} class="group flex items-center gap-3.5 border-b border-neutral-100 px-5 py-3 last:border-b-0 {% if step.slug %}hover:bg-neutral-50/70{% endif %}">
+          <{% if step.url_name %}a href="{% url step.url_name %}"{% elif step.slug %}a href="{% url 'web:coming_soon' step.slug %}"{% else %}div{% endif %} class="group flex items-center gap-3.5 border-b border-neutral-100 px-5 py-3 last:border-b-0 {% if step.slug or step.url_name %}hover:bg-neutral-50/70{% endif %}">
             {% if step.done %}
             <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white">{% icon 'check' 'size-3.5' %}</span>
             {% else %}
@@ -71,8 +71,8 @@
               <span class="block text-xs text-neutral-500">{{ step.detail }}</span>
             </span>
             {% if step.phase %}<span class="badge badge-draft">Phase {{ step.phase }}</span>{% endif %}
-            {% if step.slug %}{% icon 'arrow-right' 'size-4 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600' %}{% endif %}
-          </{% if step.slug %}a{% else %}div{% endif %}>
+            {% if step.slug or step.url_name %}{% icon 'arrow-right' 'size-4 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600' %}{% endif %}
+          </{% if step.slug or step.url_name %}a{% else %}div{% endif %}>
         </li>
         {% endfor %}
       </ol>

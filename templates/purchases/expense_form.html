@@ -1,0 +1,23 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Add expense{% endblock %}
+{% block crumb %}Add expense{% endblock %}
+{% block content %}
+<div class="mb-6"><h1 class="page-title">Add expense</h1><p class="page-subtitle">Enter the total on the receipt. Saving posts it to the ledger straight away; to undo, void it.</p></div>
+<form method="post" class="card max-w-2xl">{% csrf_token %}
+  <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="sm:col-span-2">{% include "web/_form_errors.html" %}</div>
+    {% include "web/_field.html" with field=form.date %}
+    {% include "web/_field.html" with field=form.merchant %}
+    {% include "web/_field.html" with field=form.description wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.expense_account %}
+    {% include "web/_field.html" with field=form.vat_code %}
+    {% include "web/_field.html" with field=form.gross_amount %}
+    {% include "web/_field.html" with field=form.paid_from %}
+  </div>
+  <div class="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <a href="{% url 'purchases:expenses' %}" class="btn btn-secondary">Cancel</a>
+    <button class="btn btn-primary">Save and post</button>
+  </div>
+</form>
+{% endblock %}

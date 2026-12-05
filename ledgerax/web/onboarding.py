@@ -20,8 +20,9 @@ class SetupStep:
         title: Short imperative label, e.g. "Create your first invoice".
         detail: One sentence on why the step matters.
         done: True when the data shows the step is complete.
-        slug: Navigation slug the step links to ("" for no link).
+        slug: Navigation slug of a module that is not built yet ("" for none).
         phase: Roadmap phase that delivers the step; 0 means available now.
+        url_name: URL name of the screen that completes the step, if built.
     """
 
     title: str
@@ -29,6 +30,7 @@ class SetupStep:
     done: bool
     slug: str = ""
     phase: int = 0
+    url_name: str = ""
 
 
 def greeting(hour: int) -> str:
@@ -47,12 +49,13 @@ def greeting(hour: int) -> str:
     return "Good evening"
 
 
-def setup_steps(company: Company, member_count: int) -> list[SetupStep]:
+def setup_steps(company: Company, member_count: int, invoices: int = 0) -> list[SetupStep]:
     """Build the getting-started checklist for a company.
 
     Args:
         company: The active company.
         member_count: Number of people with a role in the company.
+        invoices: Number of finalised invoices.
 
     Returns:
         The steps in the order a new company should do them.
@@ -62,6 +65,7 @@ def setup_steps(company: Company, member_count: int) -> list[SetupStep]:
             "Add KvK and VAT numbers",
             "They appear on every invoice and VAT return.",
             bool(company.kvk_number and company.vat_number),
+            url_name="web:company",
         ),
         SetupStep(
             "Invite your accountant or team",
@@ -71,9 +75,8 @@ def setup_steps(company: Company, member_count: int) -> list[SetupStep]:
         SetupStep(
             "Create your first invoice",
             "Numbered, VAT-correct and posted to the ledger.",
-            False,
-            "invoices",
-            2,
+            invoices > 0,
+            url_name="sales:create",
         ),
         SetupStep(
             "Connect your bank",

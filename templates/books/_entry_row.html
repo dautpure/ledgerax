@@ -1,0 +1,7 @@
+<tr class="align-top">
+  <td>{{ f.account }}{% for e in f.account.errors %}<p class="mt-1 text-xs text-danger-text">{{ e }}</p>{% endfor %}{% for e in f.non_field_errors %}<p class="mt-1 text-xs text-danger-text">{{ e }}</p>{% endfor %}</td>
+  <td>{{ f.description }}</td>
+  <td>{{ f.vat_code }}</td>
+  <td>{{ f.debit }}</td>
+  <td>{{ f.credit }}</td>
+</tr>

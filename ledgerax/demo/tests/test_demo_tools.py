@@ -96,3 +96,20 @@ def test_demo_user_can_open_demo_account(client):
     assert client.login(username=user.email, password="ledgerax-demo")
     html = client.get("/").content.decode()
     assert "Holding B.V." in html
+
+
+def test_seed_covers_the_books_and_purge_removes_them():
+    from ledgerax.books.models import JournalEntry, JournalLine
+    from ledgerax.books.reports import trial_balance
+    from ledgerax.sales.models import Invoice
+
+    summary = seed_demo(1)
+    assert summary.invoices and summary.bills and summary.expenses and summary.time_entries
+    for company in Company.objects.filter(account__is_demo=True, parent__isnull=False):
+        rows = trial_balance(company)
+        assert sum(r.debit for r in rows) == sum(r.credit for r in rows) > 0
+    assert Invoice.objects.filter(kind="credit_note").exists()
+    assert Invoice.objects.filter(status="draft").exists()
+    purge_demo()
+    assert not JournalEntry.objects.exists() and not JournalLine.objects.exists()
+    assert demo_counts().invoices == 0

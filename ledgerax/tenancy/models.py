@@ -84,6 +84,11 @@ class Company(TenantModel):
         vat_number: VAT (btw) identification number, e.g. NL123456789B01.
         fiscal_year_start_month: First month of the financial year (1 = January).
         parent: Holding company that owns this one, if any.
+        address_line: Street and number, printed on invoices.
+        postal_code: Postcode, printed on invoices.
+        city: City, printed on invoices.
+        email: Address customers reply to, printed on invoices.
+        iban: Bank account customers pay to, printed on invoices.
         created_at: When the company was added.
     """
 
@@ -103,6 +108,11 @@ class Company(TenantModel):
     parent = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="subsidiaries"
     )
+    address_line = models.CharField("Address", max_length=200, blank=True, db_default="")
+    postal_code = models.CharField(max_length=12, blank=True, db_default="")
+    city = models.CharField(max_length=100, blank=True, db_default="")
+    email = models.EmailField(blank=True, db_default="")
+    iban = models.CharField("IBAN", max_length=34, blank=True, db_default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

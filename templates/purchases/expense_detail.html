@@ -1,0 +1,27 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ expense.merchant }}{% endblock %}
+{% block crumb %}{{ expense.merchant }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p>{% if expense.is_void %}<span class="badge badge-draft">Void</span>{% else %}<span class="badge badge-paid">Posted</span>{% endif %}</p>
+    <h1 class="page-title mt-2">{{ expense.merchant }} · {{ expense.gross_amount|eur }}</h1>
+    <p class="page-subtitle">{{ expense.description }} · {{ expense.date|date:"j F Y" }}</p>
+  </div>
+  {% if can_write and not expense.is_void %}
+  <form method="post" action="{% url 'purchases:expense_void' expense.pk %}" onsubmit="return confirm('Void this expense? A reversal is posted.')">{% csrf_token %}<button class="btn btn-danger">Void expense</button></form>
+  {% endif %}
+</div>
+<section class="card max-w-2xl">
+  <dl class="divide-y divide-neutral-100 text-sm">
+    <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Account</dt><dd>{{ expense.expense_account }}</dd></div>
+    <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT</dt><dd>{{ expense.get_vat_code_display }}</dd></div>
+    <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Excl. VAT</dt><dd class="tabular-nums">{{ expense.net_amount|eur }}</dd></div>
+    <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT amount</dt><dd class="tabular-nums">{{ expense.vat_amount|eur }}</dd></div>
+    <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Paid from</dt><dd>{{ expense.get_paid_from_display }}</dd></div>
+    <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT quarter</dt><dd>{% if expense.vat_period %}<a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'books:vat_period' expense.vat_period.year expense.vat_period.quarter %}">{{ expense.vat_period }}</a>{% else %}—{% endif %}</dd></div>
+    <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Ledger posting</dt><dd>{% if expense.journal_entry %}<a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' expense.journal_entry_id %}">{{ expense.journal_entry.number }}</a>{% endif %}{% if expense.reversal_entry %} · reversed by <a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' expense.reversal_entry_id %}">{{ expense.reversal_entry.number }}</a>{% endif %}</dd></div>
+  </dl>
+</section>
+{% endblock %}

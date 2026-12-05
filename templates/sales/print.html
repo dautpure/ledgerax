@@ -1,0 +1,69 @@
+{% load static ui %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ invoice }} · {{ company.name }}</title>
+  <link rel="stylesheet" href="{% static 'build/app.css' %}">
+  <style>@page { size: A4; margin: 16mm; } @media print { .no-print { display: none; } body { background: #fff; } }</style>
+</head>
+<body class="bg-app">
+<div class="no-print mx-auto flex max-w-[210mm] justify-end gap-2 py-4">
+  <a href="{% url 'sales:detail' invoice.pk %}" class="btn btn-secondary">Back</a>
+  <button class="btn btn-primary" onclick="window.print()">Print or save as PDF</button>
+</div>
+<main class="mx-auto mb-10 max-w-[210mm] bg-white p-12 text-[13px] text-neutral-800 shadow-card print:p-0 print:shadow-none">
+  {% if invoice.is_draft %}<p class="mb-6 rounded-md bg-warning-bg px-3 py-2 text-center text-sm font-semibold text-warning-text">DRAFT · not a valid invoice until finalised</p>{% endif %}
+  <header class="flex items-start justify-between gap-8">
+    <div>
+      <p class="text-lg font-semibold text-neutral-900">{{ company.name }}</p>
+      {% if company.address_line %}<p>{{ company.address_line }}</p>{% endif %}
+      {% if company.postal_code or company.city %}<p>{{ company.postal_code }} {{ company.city }}</p>{% endif %}
+      {% if company.email %}<p>{{ company.email }}</p>{% endif %}
+    </div>
+    <div class="text-right">
+      <p class="text-2xl font-semibold tracking-tight text-neutral-900">{% if invoice.is_credit_note %}Credit note{% else %}Invoice{% endif %}</p>
+      <p class="mt-1 font-mono">{{ invoice.number|default:"DRAFT" }}</p>
+    </div>
+  </header>
+
+  <section class="mt-10 grid grid-cols-2 gap-8">
+    <div>
+      <p class="eyebrow mb-1">Bill to</p>
+      <p class="font-medium text-neutral-900">{{ invoice.contact.name }}</p>
+      {% for l in invoice.contact.address_lines %}<p>{{ l }}</p>{% endfor %}
+      {% if invoice.contact.vat_number %}<p class="mt-1">VAT {{ invoice.contact.vat_number }}</p>{% endif %}
+    </div>
+    <dl class="grid grid-cols-2 gap-x-4 gap-y-1 self-start">
+      <dt class="text-neutral-500">{% if invoice.is_credit_note %}Credit note{% else %}Invoice{% endif %} date</dt><dd class="text-right">{{ invoice.issue_date|date:"d-m-Y" }}</dd>
+      {% if invoice.due_date and not invoice.is_credit_note %}<dt class="text-neutral-500">Due date</dt><dd class="text-right">{{ invoice.due_date|date:"d-m-Y" }}</dd>{% endif %}
+      {% if invoice.reference %}<dt class="text-neutral-500">Your reference</dt><dd class="text-right">{{ invoice.reference }}</dd>{% endif %}
+      {% if invoice.credited_invoice %}<dt class="text-neutral-500">Credits invoice</dt><dd class="text-right">{{ invoice.credited_invoice.number }}</dd>{% endif %}
+    </dl>
+  </section>
+
+  <table class="mt-10 w-full text-left">
+    <thead><tr class="border-b border-neutral-300 text-[11px] tracking-wider text-neutral-500 uppercase"><th class="py-2">Description</th><th class="py-2 text-right">Qty</th><th class="py-2 text-right">Price</th><th class="py-2 text-right">VAT</th><th class="py-2 text-right">Amount</th></tr></thead>
+    <tbody>
+      {% for ln in lines %}<tr class="border-b border-neutral-100"><td class="py-2 pr-4">{{ ln.description }}</td><td class="py-2 text-right tabular-nums">{{ ln.quantity }}</td><td class="py-2 text-right tabular-nums">{{ ln.unit_price|eur }}</td><td class="py-2 text-right">{% for r in vat_rows %}{% if r.code == ln.vat_code %}{% if r.rate %}{{ r.rate|floatformat:0 }}%{% else %}0%{% endif %}{% endif %}{% endfor %}</td><td class="py-2 text-right tabular-nums">{{ ln.net_amount|eur }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+  <dl class="mt-6 ml-auto w-80 space-y-1">
+    <div class="flex justify-between"><dt>Subtotal</dt><dd class="tabular-nums">{{ invoice.subtotal|eur }}</dd></div>
+    {% for r in vat_rows %}<div class="flex justify-between"><dt>VAT {% if r.rate %}{{ r.rate|floatformat:0 }}%{% else %}0%{% endif %} over {{ r.base|eur }}</dt><dd class="tabular-nums">{{ r.vat|eur }}</dd></div>{% endfor %}
+    <div class="flex justify-between border-t border-neutral-300 pt-2 text-base font-semibold text-neutral-900"><dt>Total</dt><dd class="tabular-nums">{% if invoice.is_credit_note %}-{% endif %}{{ invoice.total|eur }}</dd></div>
+  </dl>
+
+  {% for r in vat_rows %}{% if r.note %}<p class="mt-6 font-medium">{{ r.note }}</p>{% endif %}{% endfor %}
+  {% if invoice.notes %}<p class="mt-6 whitespace-pre-line">{{ invoice.notes }}</p>{% endif %}
+  {% if not invoice.is_credit_note %}<p class="mt-6">Please pay {{ invoice.total|eur }}{% if invoice.due_date %} before {{ invoice.due_date|date:"d-m-Y" }}{% endif %}{% if company.iban %} to {{ company.iban }} in the name of {{ company.name }}{% endif %}, quoting {{ invoice.number|default:"the invoice number" }}.</p>{% endif %}
+
+  <footer class="mt-12 flex flex-wrap gap-x-6 gap-y-1 border-t border-neutral-200 pt-4 text-xs text-neutral-500">
+    <span>{{ company.name }}</span>
+    {% if company.kvk_number %}<span>KvK {{ company.kvk_number }}</span>{% endif %}
+    {% if company.vat_number %}<span>VAT {{ company.vat_number }}</span>{% endif %}
+    {% if company.iban %}<span>IBAN {{ company.iban }}</span>{% endif %}
+  </footer>
+</main>
+</body>
+</html>

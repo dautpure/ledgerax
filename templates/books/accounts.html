@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Chart of accounts{% endblock %}
+{% block crumb %}Chart of accounts{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Chart of accounts</h1>
+    <p class="page-subtitle">The Dutch standard layout (grootboekschema). Accounts marked “system” are used by invoices, bills and VAT and can be renamed but not switched off.</p>
+  </div>
+  {% if can_write %}<a href="{% url 'books:account_create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New account</a>{% endif %}
+</div>
+{% include "books/_tabs.html" with tab="accounts" %}
+<div class="space-y-6">
+  {% for group, items in groups.items %}
+  <section class="card overflow-hidden">
+    <div class="card-header"><h2 class="card-title">{{ group }}</h2><span class="text-xs text-neutral-500 tabular-nums">{{ items|length }} accounts</span></div>
+    <table class="table">
+      <thead><tr><th class="w-24">Code</th><th>Name</th><th>Default VAT</th><th class="num">Balance</th><th class="w-16"></th></tr></thead>
+      <tbody>
+        {% for account, bal in items %}
+        <tr class="{% if not account.is_active %}opacity-50{% endif %}">
+          <td class="font-mono text-[13px] text-neutral-600">{{ account.code }}</td>
+          <td><a href="{% url 'books:account_detail' account.pk %}" class="text-neutral-900 hover:text-brand-700">{{ account.name }}</a>{% if account.system_key %} <span class="badge badge-sent ml-1">system</span>{% endif %}{% if not account.is_active %} <span class="badge badge-draft ml-1">inactive</span>{% endif %}</td>
+          <td class="text-neutral-600">{{ account.default_vat_code|default:"—" }}</td>
+          <td class="num {% if bal is None %}text-neutral-300{% endif %}">{% if bal is None %}—{% else %}{{ bal|eur }}{% endif %}</td>
+          <td>{% if can_write %}<a href="{% url 'books:account_edit' account.pk %}" class="btn btn-ghost btn-sm">Edit</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
