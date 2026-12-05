@@ -23,6 +23,8 @@ class GithubOidcStack(Stack):
         construct_id: str,
         *,
         github_repo: str,
+        github_owner_id: str,
+        github_repo_id: str,
         github_environments: list[str],
         create_provider: bool = True,
         **kwargs: object,
@@ -39,7 +41,14 @@ class GithubOidcStack(Stack):
                 client_ids=["sts.amazonaws.com"],
             )
             provider_arn = provider.open_id_connect_provider_arn
-        subjects = [f"repo:{github_repo}:environment:{env}" for env in github_environments]
+        owner, name = github_repo.split("/")
+        immutable = f"{owner}@{github_owner_id}/{name}@{github_repo_id}"
+        # Accept the classic and the immutable (GitHub, 2026) subject formats.
+        subjects = [
+            f"repo:{repo}:environment:{env}"
+            for repo in (github_repo, immutable)
+            for env in github_environments
+        ]
         role = iam.Role(
             self,
             "DeployRole",

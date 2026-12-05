@@ -41,6 +41,8 @@ for name, env_cfg in cfg.environments.items():
             app,
             f"Ledgerax-GithubOidc-{name}",
             github_repo=cfg.github_repo,
+            github_owner_id=cfg.github_owner_id,
+            github_repo_id=cfg.github_repo_id,
             github_environments=github_envs,
             env=aws_env,
         )

@@ -61,6 +61,11 @@ class LedgeraxConfig:
 
     Attributes:
         github_repo: ``owner/name`` allowed to deploy through OIDC.
+        github_owner_id: Numeric GitHub id of the owner.
+        github_repo_id: Numeric GitHub id of the repository. Repositories
+            created after 15 July 2026 get OIDC subjects in the immutable form
+            ``repo:owner@OWNER_ID/name@REPO_ID:...``, so the trust policy
+            needs both ids.
         region: Default AWS region.
         ecr_account: Account holding the shared ECR repository (images are
             built once and promoted from staging to prod unchanged).
@@ -68,6 +73,8 @@ class LedgeraxConfig:
     """
 
     github_repo: str
+    github_owner_id: str
+    github_repo_id: str
     region: str
     ecr_account: str
     environments: dict[str, EnvConfig]
@@ -101,6 +108,8 @@ def load(raw: dict[str, Any]) -> LedgeraxConfig:
         envs[name] = cfg
     return LedgeraxConfig(
         github_repo=raw["github_repo"],
+        github_owner_id=str(raw["github_owner_id"]),
+        github_repo_id=str(raw["github_repo_id"]),
         region=raw["region"],
         ecr_account=raw["ecr_account"],
         environments=envs,
