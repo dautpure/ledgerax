@@ -1,0 +1,4 @@
+<nav class="mb-6 flex w-fit gap-1 rounded-lg bg-neutral-100 p-1" aria-label="VAT views">
+  <a href="{% url 'books:vat_returns' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'returns' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">Quarterly returns</a>
+  <a href="{% url 'books:vat_unities' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'unity' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">VAT unity (btw-eenheid)</a>
+</nav>

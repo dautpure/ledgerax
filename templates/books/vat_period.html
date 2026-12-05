@@ -1,35 +1,89 @@
 {% extends "layouts/app.html" %}
 {% load ui %}
-{% block title %}VAT {{ period }}{% endblock %}
-{% block crumb %}VAT {{ period }}{% endblock %}
+{% block title %}VAT return {{ period }}{% endblock %}
+{% block crumb %}VAT return {{ period }}{% endblock %}
 {% block content %}
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
   <div>
-    <p><span class="badge {{ period.status|status_badge }}">{{ period.get_status_display }}</span></p>
-    <h1 class="page-title mt-2">VAT {{ period }}</h1>
-    <p class="page-subtitle">{{ period.start|date:"j M" }} – {{ period.end|date:"j M Y" }} · return and payment due {{ period.due_date|date:"j F Y" }}. Filing the return arrives in phase 3; these figures come straight from the ledger.</p>
+    <p class="flex items-center gap-2">{% if period.is_open %}{% if period.has_ended %}<span class="badge badge-warning">Ready to finalise</span>{% else %}<span class="badge badge-sent">Running</span>{% endif %}{% else %}<span class="badge {{ period.status|status_badge }}">{% icon 'lock' 'size-3 inline' %} {{ period.get_status_display }}</span>{% endif %}<a href="{% url 'books:vat_returns' %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">All quarters</a></p>
+    <h1 class="page-title mt-2">VAT return {{ period }}</h1>
+    <p class="page-subtitle">{{ tenant.company.name }} · {{ period.start|date:"j M" }} – {{ period.end|date:"j M Y" }} · file and pay by {{ period.due_date|date:"j F Y" }}{% if period.finalised_at %} · finalised {{ period.finalised_at|date:"j M Y" }}{% if period.finalised_by %} by {{ period.finalised_by }}{% endif %}{% endif %}{% if period.filed_at %} · filed {{ period.filed_at|date:"j M Y" }}{% if period.filing_reference %} (ref. {{ period.filing_reference }}){% endif %}{% endif %}</p>
   </div>
   {% if periods %}<nav class="flex flex-wrap gap-1">{% for p in periods %}<a href="{% url 'books:vat_period' p.year p.quarter %}" class="rounded-md px-2.5 py-1 text-[13px] font-medium {% if p.pk == period.pk %}bg-brand-50 text-brand-700 ring-1 ring-brand-200 ring-inset{% else %}text-neutral-600 hover:bg-neutral-100{% endif %}">{{ p }}</a>{% endfor %}</nav>{% endif %}
 </div>
+
+{% if unity %}<div class="alert-info mb-6">{% icon 'network' 'size-4 mt-0.5 shrink-0' %}<div>{{ tenant.company.name }} is part of the VAT unity <strong>{{ unity }}</strong>: this is its share. Finalise and file on the <a class="font-medium underline" href="{% url 'books:vat_unity_return' unity.pk period.year period.quarter %}">combined return</a>.</div></div>{% endif %}
+{% if ret.late_entries %}
+<div class="{% if ret.needs_suppletie %}alert-error{% else %}alert-info{% endif %} mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>
+  <p>{{ ret.late_entries|length }} posting{{ ret.late_entries|length|pluralize }} dated in an earlier, already finalised quarter {{ ret.late_entries|length|pluralize:"is,are" }} reported here, with <strong class="tabular-nums">{{ ret.late_vat|eur }}</strong> VAT.{% if ret.needs_suppletie %} That is more than € 1.000: file a supplementary return (suppletie) for the earlier quarter instead of including it here.{% else %} Corrections up to € 1.000 VAT may be included in this return.{% endif %}</p>
+  <p class="mt-1 text-xs">{% for e in ret.late_entries %}<a class="font-mono underline" href="{% url 'books:entry' e.pk %}">{{ e.number }}</a> ({{ e.date|date:"d-m-Y" }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>
+</div></div>
+{% endif %}
+
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
-  <section class="card overflow-hidden lg:col-span-3">
-    <div class="card-header"><h2 class="card-title">VAT return preview</h2></div>
-    <table class="table">
-      <thead><tr><th class="w-14">Box</th><th>Description</th><th class="num">Turnover</th><th class="num">VAT</th></tr></thead>
-      <tbody>
-        {% for b in boxes %}<tr><td class="font-mono text-[13px] text-neutral-600">{{ b.box }}</td><td class="text-neutral-800">{{ b.label }}</td><td class="num">{% if b.box != "5b" %}{{ b.turnover|eur }}{% endif %}</td><td class="num">{{ b.vat|eur }}</td></tr>
-        {% empty %}<tr><td colspan="4" class="py-8 text-center text-sm text-neutral-500">Nothing posted in this quarter yet.</td></tr>{% endfor %}
-      </tbody>
-      <tfoot><tr><td colspan="3" class="px-4 py-3 text-right text-[13px] font-medium text-neutral-500">{% if payable < 0 %}To reclaim{% else %}To pay{% endif %}</td><td class="num px-4 py-3 text-base font-semibold">{{ payable|eur }}</td></tr></tfoot>
-    </table>
-  </section>
+  <div class="space-y-6 lg:col-span-3">
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Return form</h2><span class="text-xs text-neutral-500">Whole euros, rounded in your favour, as you enter them</span></div>
+      <table class="table">
+        <thead><tr><th class="w-12">Box</th><th>Description</th><th class="num">Turnover</th><th class="num">VAT</th></tr></thead>
+        <tbody>
+          {% for r in ret.rows %}
+          <tr class="{% if r.is_total %}bg-neutral-50 font-semibold{% endif %}">
+            <td class="font-mono text-[13px] text-neutral-600">{{ r.box }}</td>
+            <td class="{% if r.is_total %}text-neutral-900{% else %}text-neutral-800{% endif %}">{{ r.label }}</td>
+            <td class="num" title="{{ r.turnover|default_if_none:'' }}">{% if r.form_turnover is not None %}{{ r.form_turnover|whole }}{% endif %}</td>
+            <td class="num" title="{{ r.vat|default_if_none:'' }}">{% if r.form_vat is not None %}{{ r.form_vat|whole }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><td colspan="3" class="px-4 py-3 text-right text-[13px] font-medium text-neutral-500">{% if ret.form_payable < 0 %}To reclaim{% else %}To pay{% endif %}</td><td class="num px-4 py-3 text-base font-semibold">{{ ret.form_payable|eur }}</td></tr></tfoot>
+      </table>
+      <p class="border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-500">Exact amount in the books: {{ ret.payable|eur }}. Hover a figure to see it in cents. Boxes 1d and 3c (private use, distance sales) are not used by Ledgerax yet.</p>
+    </section>
+
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">ICP listing (opgaaf intracommunautaire prestaties)</h2><span class="text-xs text-neutral-500">Sales to EU businesses, box 3b</span></div>
+      <table class="table">
+        <thead><tr><th>Country</th><th>VAT number</th><th>Customer</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+          {% for row in icp %}<tr><td class="font-mono text-[13px]">{{ row.country }}</td><td class="font-mono text-[13px] {% if not row.vat_number %}text-danger-text{% endif %}">{{ row.vat_number|default:"Missing" }}</td><td><a class="text-brand-600 hover:text-brand-700" href="{% url 'crm:detail' row.contact_id %}">{{ row.name }}</a></td><td class="num">{{ row.form_amount|whole }}</td></tr>
+          {% empty %}<tr><td colspan="4" class="py-6 text-center text-sm text-neutral-500">No intra-EU supplies this quarter, so no ICP return is needed.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      {% if icp %}<p class="border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-500">File these lines in the ICP return in Mijn Belastingdienst Zakelijk, under services or goods as applies.</p>{% endif %}
+    </section>
+  </div>
+
   <div class="space-y-6 lg:col-span-2">
+    {% if can_write and not unity %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Next step</h2></div>
+      <div class="card-body space-y-3 text-sm text-neutral-700">
+        {% if period.is_open %}
+          {% if blocker %}<p class="text-neutral-600">{{ blocker }}</p>{% else %}
+          <p>Check the figures and the documents. Finalising freezes them, books the VAT to the settlement account (1530) and locks the quarter: anything with VAT dated in it later goes to the next quarter.</p>
+          <form method="post" action="{% url 'books:vat_finalise' period.year period.quarter %}" onsubmit="return confirm('Finalise and lock VAT return {{ period }}?')">{% csrf_token %}<button class="btn btn-primary w-full">{% icon 'lock' 'size-4' %} Finalise return</button></form>
+          {% endif %}
+        {% elif period.status == "locked" %}
+          <p>Enter the boxes in <strong>Mijn Belastingdienst Zakelijk</strong>, submit, then record it here.</p>
+          <form method="post" action="{% url 'books:vat_file' period.year period.quarter %}" class="space-y-2">{% csrf_token %}
+            <input name="reference" maxlength="60" placeholder="Reference from the receipt (optional)" class="input">
+            <button class="btn btn-primary w-full">{% icon 'check' 'size-4' %} Mark as filed</button>
+          </form>
+          <form method="post" action="{% url 'books:vat_reopen' period.year period.quarter %}" onsubmit="return confirm('Reopen VAT return {{ period }}? The settlement posting is reversed.')">{% csrf_token %}<button class="btn btn-ghost btn-sm w-full">Reopen to make changes</button></form>
+        {% else %}
+          <p>Filed. Corrections to this quarter are reported in the next open return; above € 1.000 VAT, file a supplementary return.</p>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+    {% if bank %}{% include "bank/_doc_bank.html" %}{% endif %}
     <section class="card">
       <div class="card-header"><h2 class="card-title">Documents in this quarter</h2></div>
-      <ul class="divide-y divide-neutral-100 text-sm">
-        {% for inv in invoices %}<li class="flex justify-between gap-3 px-5 py-2"><a href="{% url 'sales:detail' inv.pk %}" class="text-brand-600 hover:text-brand-700">{{ inv }}</a><span class="text-neutral-500 truncate">{{ inv.contact.name }}</span><span class="tabular-nums">{{ inv.signed_total|eur }}</span></li>{% endfor %}
-        {% for b in bills %}<li class="flex justify-between gap-3 px-5 py-2"><a href="{% url 'purchases:bill_detail' b.pk %}" class="text-brand-600 hover:text-brand-700">Bill {{ b.supplier_reference }}</a><span class="text-neutral-500 truncate">{{ b.contact.name }}</span><span class="tabular-nums">{{ b.total|eur }}</span></li>{% endfor %}
-        {% for e in expenses %}<li class="flex justify-between gap-3 px-5 py-2"><a href="{% url 'purchases:expense_detail' e.pk %}" class="text-brand-600 hover:text-brand-700">Expense</a><span class="text-neutral-500 truncate">{{ e.merchant }}</span><span class="tabular-nums">{{ e.gross_amount|eur }}</span></li>{% endfor %}
+      <ul class="max-h-96 divide-y divide-neutral-100 overflow-y-auto text-sm">
+        {% for inv in invoices %}<li class="flex justify-between gap-3 px-5 py-2"><a href="{% url 'sales:detail' inv.pk %}" class="text-brand-600 hover:text-brand-700">{{ inv }}</a><span class="truncate text-neutral-500">{{ inv.contact.name }}</span><span class="tabular-nums">{{ inv.signed_total|eur }}</span></li>{% endfor %}
+        {% for b in bills %}<li class="flex justify-between gap-3 px-5 py-2"><a href="{% url 'purchases:bill_detail' b.pk %}" class="text-brand-600 hover:text-brand-700">Bill {{ b.supplier_reference }}</a><span class="truncate text-neutral-500">{{ b.contact.name }}</span><span class="tabular-nums">{{ b.total|eur }}</span></li>{% endfor %}
+        {% for e in expenses %}<li class="flex justify-between gap-3 px-5 py-2"><a href="{% url 'purchases:expense_detail' e.pk %}" class="text-brand-600 hover:text-brand-700">Expense</a><span class="truncate text-neutral-500">{{ e.merchant }}</span><span class="tabular-nums">{{ e.gross_amount|eur }}</span></li>{% endfor %}
         {% if not invoices and not bills and not expenses %}<li class="px-5 py-6 text-center text-neutral-500">No documents yet.</li>{% endif %}
       </ul>
     </section>

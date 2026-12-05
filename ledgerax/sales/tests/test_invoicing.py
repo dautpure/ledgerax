@@ -131,7 +131,7 @@ def test_cannot_credit_a_draft(books):
         create_credit_note(_invoice(books))
 
 
-def test_filed_period_blocks_finalise_and_keeps_draft(books):
+def test_invoice_dated_in_a_filed_quarter_is_reported_in_the_next_one(books):
     VatPeriod.objects.create(
         account=books["acme"],
         company=books["company"],
@@ -139,11 +139,10 @@ def test_filed_period_blocks_finalise_and_keeps_draft(books):
         quarter=4,
         status=VatPeriod.Status.FILED,
     )
-    inv = _invoice(books)
-    with pytest.raises(PostingError, match="filed"):
-        finalise(inv)
-    inv.refresh_from_db()
-    assert inv.is_draft and inv.number == ""
+    inv = finalise(_invoice(books))
+    assert inv.issue_date == dt.date(2026, 11, 2)
+    assert inv.vat_period is not None
+    assert (inv.vat_period.year, inv.vat_period.quarter) == (2027, 1)
 
 
 def test_overdue_and_summary(books):

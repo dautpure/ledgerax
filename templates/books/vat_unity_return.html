@@ -1,0 +1,55 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Combined VAT return Q{{ ur.quarter }} {{ ur.year }}{% endblock %}
+{% block crumb %}Combined VAT return{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="flex items-center gap-2"><span class="badge {{ ur.status_label|status_badge }}">{{ ur.status_label }}</span><span class="text-[13px] text-neutral-500">{{ ur.unity.vat_number }}</span></p>
+    <h1 class="page-title mt-2">{{ ur.unity.name }} · Q{{ ur.quarter }} {{ ur.year }}</h1>
+    <p class="page-subtitle">Combined return of {{ ur.members|length }} companies{% if due %} · file and pay by {{ due|date:"j F Y" }}{% endif %}. Each company's figures come from its own books.</p>
+  </div>
+  <nav class="flex gap-2"><a class="btn btn-secondary btn-sm" href="{% url 'books:vat_unity_return' ur.unity.pk prev.0 prev.1 %}">← Q{{ prev.1 }} {{ prev.0 }}</a><a class="btn btn-secondary btn-sm" href="{% url 'books:vat_unity_return' ur.unity.pk next.0 next.1 %}">Q{{ next.1 }} {{ next.0 }} →</a></nav>
+</div>
+{% if ur.combined.late_entries %}<div class="{% if ur.combined.needs_suppletie %}alert-error{% else %}alert-info{% endif %} mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>Late postings from earlier quarters are included, with {{ ur.combined.late_vat|eur }} VAT.{% if ur.combined.needs_suppletie %} Above € 1.000: file a supplementary return instead.{% endif %}</div></div>{% endif %}
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-4">
+  <section class="card overflow-x-auto xl:col-span-3">
+    <table class="table">
+      <thead><tr><th class="w-12">Box</th><th>Description</th>{% for c, p, r in ur.members %}<th class="num">{{ c.name }}</th>{% endfor %}<th class="num">Combined</th></tr></thead>
+      <tbody>
+        {% for row, cols in boxes %}
+        <tr class="{% if row.is_total %}bg-neutral-50 font-semibold{% endif %}">
+          <td class="font-mono text-[13px] text-neutral-600">{{ row.box }}</td>
+          <td class="text-neutral-800">{{ row.label }}</td>
+          {% for c in cols %}<td class="num text-neutral-600">{% if c.vat is not None %}{{ c.vat|eur }}{% elif c.turnover is not None %}{{ c.turnover|eur }}{% endif %}</td>{% endfor %}
+          <td class="num">{% if row.form_vat is not None %}{{ row.form_vat|whole }}{% elif row.form_turnover is not None %}{{ row.form_turnover|whole }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-500">Member columns show VAT (or turnover for boxes without VAT) in cents. The combined column is what you enter on the form: whole euros, rounded in your favour.</p>
+  </section>
+  <div class="space-y-6">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">{% if ur.combined.form_payable < 0 %}To reclaim{% else %}To pay{% endif %}</h2><span class="text-lg font-semibold tabular-nums">{{ ur.combined.form_payable|eur }}</span></div>
+      {% if can_write %}
+      <div class="card-body space-y-3 text-sm text-neutral-700">
+        {% if ur.is_open %}
+          {% if blocker %}<p>{{ blocker }}</p>{% else %}
+          <p>Finalising locks the quarter of every member and books each one's VAT to its settlement account. The representative also books the rounding.</p>
+          <form method="post" action="{% url 'books:vat_unity_finalise' ur.unity.pk ur.year ur.quarter %}" onsubmit="return confirm('Finalise the combined return?')">{% csrf_token %}<button class="btn btn-primary w-full">{% icon 'lock' 'size-4' %} Finalise combined return</button></form>
+          {% endif %}
+        {% elif ur.status_label == "Finalised" %}
+          <form method="post" action="{% url 'books:vat_unity_file' ur.unity.pk ur.year ur.quarter %}" class="space-y-2">{% csrf_token %}<input name="reference" maxlength="60" placeholder="Reference from the receipt (optional)" class="input"><button class="btn btn-primary w-full">{% icon 'check' 'size-4' %} Mark as filed</button></form>
+        {% else %}<p>Filed.</p>{% endif %}
+      </div>
+      {% endif %}
+      <p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">Pay from the representative's bank account and link the payment on its VAT return page. Settling the members' shares between the companies is a journal entry for now.</p>
+    </section>
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">ICP listing</h2></div>
+      <ul class="divide-y divide-neutral-100 text-sm">{% for row in icp %}<li class="flex justify-between gap-3 px-5 py-2"><span class="font-mono text-[13px]">{{ row.vat_number|default:"Missing" }}</span><span class="truncate text-neutral-500">{{ row.name }}</span><span class="tabular-nums">{{ row.form_amount|whole }}</span></li>{% empty %}<li class="px-5 py-4 text-center text-neutral-500">No intra-EU supplies.</li>{% endfor %}</ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

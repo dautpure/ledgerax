@@ -11,6 +11,7 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from ledgerax.bank.services import document_box
 from ledgerax.books.chart import ensure_chart
 from ledgerax.books.posting import PostingError
 from ledgerax.books.tax import contact_rate_map
@@ -206,6 +207,7 @@ def detail(request: HttpRequest, pk: int) -> HttpResponse:
         "time_entries": sum(len(ln.time_entries.all()) for ln in lines),
         "payment_form": PaymentForm(initial={"date": dt.date.today()}),
         "credit_notes": invoice.credit_notes.all(),
+        "bank": None if invoice.is_draft else document_box(invoice),
     }
     active = "credit-notes" if invoice.is_credit_note else "invoices"
     return shell(request, "sales/detail.html", context, active)

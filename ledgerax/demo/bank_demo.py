@@ -1,0 +1,161 @@
+"""Demo bank statements and VAT returns.
+
+For every demo company with books this finalises the VAT quarters that have
+ended, writes a bank statement covering the customer receipts, supplier
+payments, expenses paid from the bank, bank charges and the VAT payment, and
+imports it through the real import code. It then presses "Match all" once,
+like a user would, and leaves a few lines unmatched so the screens show both
+states.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from decimal import Decimal
+
+from ledgerax.bank.csv_import import ParsedLine
+from ledgerax.bank.models import BankRule, BankTransaction
+from ledgerax.bank.services import auto_match, default_bank_account, import_lines
+from ledgerax.books.models import LedgerAccount, VatPeriod
+from ledgerax.books.posting import PostingError
+from ledgerax.books.vat_return import finalise_period, finalise_unity, unity_of
+from ledgerax.demo.factories import fake
+from ledgerax.purchases.models import Bill, Expense
+from ledgerax.sales.models import Invoice
+from ledgerax.tenancy.models import Company
+from ledgerax.users.models import User
+
+D = Decimal
+
+
+def finalise_ended_quarters(company: Company, owner: User, today: dt.date) -> int:
+    """Finalise, in order, every quarter of a company that ended before today.
+
+    Companies in a VAT unity are finalised through the unity.
+
+    Args:
+        company: A demo company.
+        owner: Who finalises.
+        today: Reference date.
+
+    Returns:
+        The number of quarters finalised.
+    """
+    done = 0
+    unity = unity_of(company)
+    for period in VatPeriod.objects.filter(company=company, status=VatPeriod.Status.OPEN).order_by(
+        "year", "quarter"
+    ):
+        if period.end >= today:
+            continue
+        try:
+            if unity is not None:
+                finalise_unity(unity, period.year, period.quarter, owner)
+            else:
+                finalise_period(period, owner)
+        except PostingError:
+            continue
+        done += 1
+    return done
+
+
+def _statement(company: Company, today: dt.date) -> list[ParsedLine]:
+    """Make up the bank lines a real statement would show for the demo books.
+
+    Args:
+        company: A demo company with books.
+        today: Reference date; nothing is dated after it.
+
+    Returns:
+        Statement lines, oldest first.
+    """
+    lines: list[ParsedLine] = []
+    for inv in Invoice.objects.filter(
+        company=company, status=Invoice.Status.OPEN, kind=Invoice.Kind.INVOICE
+    ).select_related("contact"):
+        paid_on = inv.issue_date + dt.timedelta(days=fake.random_int(7, 40))
+        if paid_on >= today - dt.timedelta(days=5):
+            continue
+        # Most customers quote the invoice number; some only show their name.
+        text = f"Factuur {inv.number}" if fake.random_int(0, 3) else "Betaling openstaande post"
+        lines.append(
+            ParsedLine(
+                paid_on,
+                inv.total,
+                inv.contact.name,
+                f"NL{fake.numerify('##')}RABO0{fake.numerify('#########')}",
+                text,
+            )
+        )
+    for bill in Bill.objects.filter(company=company, status=Bill.Status.OPEN).select_related(
+        "contact"
+    ):
+        paid_on = bill.bill_date + dt.timedelta(days=12)
+        if paid_on >= today - dt.timedelta(days=18):
+            continue
+        lines.append(
+            ParsedLine(paid_on, -bill.total, bill.contact.name, "", bill.supplier_reference)
+        )
+    for exp in Expense.objects.filter(
+        company=company, paid_from=Expense.PaidFrom.BANK, reversal_entry__isnull=True
+    ):
+        lines.append(ParsedLine(exp.date, -exp.gross_amount, exp.merchant, "", "Betaalautomaat"))
+    for period in VatPeriod.objects.filter(company=company).exclude(status=VatPeriod.Status.OPEN):
+        pay_on = period.due_date - dt.timedelta(days=3)
+        if period.payable and pay_on < today:
+            lines.append(
+                ParsedLine(
+                    pay_on,
+                    -period.payable,
+                    "Belastingdienst",
+                    "NL86INGB0002445588",
+                    f"Omzetbelasting {period}",
+                )
+            )
+    month = dt.date(today.year, today.month, 1)
+    for _ in range(4):
+        month = (month - dt.timedelta(days=1)).replace(day=1)
+        lines.append(
+            ParsedLine(month, D("-12.95"), "ING Bank", "", "Kosten zakelijk betalingsverkeer")
+        )
+    # Lines left for the user: a partial payment with no reference and a transfer.
+    lines.append(
+        ParsedLine(today - dt.timedelta(days=2), D("500.00"), "Onbekend B.V.", "", "Termijn 1")
+    )
+    lines.append(
+        ParsedLine(
+            today - dt.timedelta(days=1), D("-2500.00"), company.name, "", "Naar spaarrekening"
+        )
+    )
+    return sorted(lines, key=lambda ln: ln.date)
+
+
+def seed_company_bank(company: Company, owner: User, today: dt.date | None = None) -> int:
+    """Finalise ended VAT quarters, import a bank statement and press Match all once.
+
+    Args:
+        company: A demo company with books.
+        owner: The demo user doing it.
+        today: Reference date (defaults to today).
+
+    Returns:
+        The number of bank lines imported.
+    """
+    today = today or dt.date.today()
+    finalise_ended_quarters(company, owner, today)
+    account = default_bank_account(company)
+    account.name = "ING business account"
+    account.iban = f"NL{fake.numerify('##')}INGB000{fake.numerify('#######')}"
+    account.save(update_fields=["name", "iban"])
+    BankRule.objects.create(
+        account_id=company.account_id,
+        company=company,
+        name="ING charges",
+        match_text="Kosten zakelijk betalingsverkeer",
+        direction=BankRule.Direction.OUT,
+        ledger_account=LedgerAccount.objects.get(company=company, code="4900"),
+    )
+    lines = _statement(company, today)
+    import_lines(account, lines, f"ING_{today:%Y%m%d}.csv", owner)
+    auto_match(company, owner)
+    return BankTransaction.objects.filter(company=company).count()

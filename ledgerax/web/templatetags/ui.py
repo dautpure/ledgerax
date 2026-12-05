@@ -102,6 +102,11 @@ STATUS_BADGES = {
     "void": "badge-draft",
     "filed": "badge-filed",
     "locked": "badge-locked",
+    "finalised": "badge-locked",
+    "unmatched": "badge-warning",
+    "partly matched": "badge-sent",
+    "partial": "badge-sent",
+    "matched": "badge-paid",
 }
 
 
@@ -175,3 +180,19 @@ def initials(name: object) -> str:
     if len(words) == 1:
         return words[0][:2].upper()
     return (words[0][0] + words[1][0]).upper()
+
+
+@register.filter
+def whole(value: object) -> str:
+    """Format a whole-euro amount the Dutch way, as on the VAT return form.
+
+    Args:
+        value: A Decimal or int, e.g. ``4785`` or ``-1200``.
+
+    Returns:
+        E.g. ``4.785`` or ``-1.200``; empty for None.
+    """
+    if value is None or value == "":
+        return ""
+    number = int(Decimal(str(value)))
+    return f"{number:,}".replace(",", ".")

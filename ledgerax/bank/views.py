@@ -1,0 +1,633 @@
+"""Bank screens: bank lines, upload, linking, Match buttons, bank accounts and rules."""
+
+from __future__ import annotations
+
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.db.models import Count, Q, QuerySet, Sum
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import get_object_or_404, redirect
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from ledgerax.bank import services
+from ledgerax.bank.csv_import import TEMPLATE_HEADER, StatementError
+from ledgerax.bank.forms import BankAccountForm, BankRuleForm, LedgerLinkForm, UploadForm
+from ledgerax.bank.models import BankAccount, BankImport, BankMatch, BankRule, BankTransaction
+from ledgerax.books.models import VatPeriod
+from ledgerax.books.posting import PostingError
+from ledgerax.books.reports import balance_of
+from ledgerax.purchases.models import Bill, Expense
+from ledgerax.sales.models import Invoice
+from ledgerax.web.access import company_view, shell
+
+#: Document kinds that can be linked, with their model.
+KINDS = {"invoice": Invoice, "bill": Bill, "expense": Expense, "vat": VatPeriod}
+#: Status filter tabs on the bank lines screen.
+TABS = [("todo", "To match"), ("matched", "Matched"), ("all", "All")]
+
+
+def _back(request: HttpRequest, fallback: str, *args: object) -> HttpResponse:
+    """Redirect to the safe ``next`` URL of a form, or to a fallback view.
+
+    Args:
+        request: The POST request.
+        fallback: URL name to use when ``next`` is absent or unsafe.
+        *args: Arguments for the fallback URL.
+
+    Returns:
+        The redirect.
+    """
+    nxt = request.POST.get("next", "")
+    if nxt and url_has_allowed_host_and_scheme(nxt, {request.get_host()}):
+        return redirect(nxt)
+    return redirect(fallback, *args)
+
+
+def _transactions(request: HttpRequest) -> QuerySet[BankTransaction]:
+    """Bank lines of the active company.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        A queryset.
+    """
+    return BankTransaction.objects.filter(company=request.company)  # type: ignore[attr-defined]
+
+
+def _accounts(request: HttpRequest) -> QuerySet[BankAccount]:
+    """Bank accounts of the active company, creating the first one on first use.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        A queryset.
+    """
+    services.default_bank_account(request.company)  # type: ignore[attr-defined]
+    return BankAccount.objects.filter(company=request.company).select_related("ledger_account")  # type: ignore[attr-defined]
+
+
+@company_view("bank")
+def transactions(request: HttpRequest) -> HttpResponse:
+    """List bank lines with their match status, per bank account.
+
+    Args:
+        request: GET with optional ``status`` (todo, matched, all),
+            ``account``, ``q`` and ``page``.
+
+    Returns:
+        The bank page.
+    """
+    accounts = list(_accounts(request))
+    stats: dict[int, Any] = {
+        row["bank_account"]: row
+        for row in _transactions(request)
+        .values("bank_account")
+        .annotate(
+            total=Sum("amount"),
+            todo=Count("id", filter=~Q(status=BankTransaction.Status.MATCHED)),
+        )
+    }
+    cards: list[dict[str, Any]] = [
+        {
+            "account": a,
+            "statement": (stats.get(a.pk) or {}).get("total") or Decimal("0.00"),
+            "ledger": balance_of(a.ledger_account),
+            "todo": (stats.get(a.pk) or {}).get("todo") or 0,
+        }
+        for a in accounts
+    ]
+    qs = (
+        _transactions(request)
+        .select_related("bank_account")
+        .prefetch_related(
+            "matches__invoice",
+            "matches__bill__contact",
+            "matches__expense",
+            "matches__vat_period",
+            "matches__ledger_account",
+        )
+    )
+    status = request.GET.get("status", "todo")
+    if status == "todo":
+        qs = qs.exclude(status=BankTransaction.Status.MATCHED)
+    elif status == "matched":
+        qs = qs.filter(status=BankTransaction.Status.MATCHED)
+    account_id = request.GET.get("account", "")
+    if account_id.isdigit():
+        qs = qs.filter(bank_account_id=int(account_id))
+    q = request.GET.get("q", "").strip()
+    if q:
+        qs = qs.filter(
+            Q(counterparty_name__icontains=q)
+            | Q(description__icontains=q)
+            | Q(reference__icontains=q)
+        )
+    page = Paginator(qs, 50).get_page(request.GET.get("page"))
+    context = {
+        "cards": cards,
+        "page": page,
+        "status": status,
+        "tabs": TABS,
+        "q": q,
+        "account_id": account_id,
+        "todo_total": sum(c["todo"] for c in cards),
+    }
+    return shell(request, "bank/transactions.html", context, "bank")
+
+
+@company_view("bank")
+def transaction_detail(request: HttpRequest, pk: int) -> HttpResponse:
+    """One bank line: its links, suggestions, and forms to link it by hand.
+
+    Args:
+        request: GET with optional ``kind`` and ``q`` for the document picker.
+        pk: Bank line id.
+
+    Returns:
+        The bank line page.
+    """
+    tx = get_object_or_404(
+        _transactions(request).select_related("bank_account__ledger_account", "company"), pk=pk
+    )
+    company = request.company  # type: ignore[attr-defined]
+    kind = request.GET.get("kind", "invoice" if tx.amount > 0 else "bill")
+    kind = kind if kind in KINDS else "invoice"
+    q = request.GET.get("q", "")
+    remaining = tx.remaining
+    context = {
+        "tx": tx,
+        "matches": tx.matches.select_related(
+            "invoice__contact",
+            "bill__contact",
+            "expense",
+            "vat_period",
+            "ledger_account",
+            "journal_entry",
+        ),
+        "remaining": remaining,
+        "suggestions": services.suggestions(tx) if remaining else [],
+        "kind": kind,
+        "kinds": [
+            ("invoice", "Invoices"),
+            ("bill", "Bills"),
+            ("expense", "Expenses"),
+            ("vat", "VAT returns"),
+        ],
+        "q": q,
+        "results": services.search_documents(company, kind, q) if remaining else [],
+        "ledger_form": LedgerLinkForm(
+            company=company,
+            exclude_pk=tx.bank_account.ledger_account_id,
+            initial={"description": tx.description[:200]},
+        ),
+    }
+    return shell(request, "bank/transaction.html", context, "bank")
+
+
+def _get_doc(request: HttpRequest, kind: str, pk: str) -> object:
+    """Load a document of the active company for linking.
+
+    Args:
+        request: The current request.
+        kind: Key of :data:`KINDS`.
+        pk: Its id.
+
+    Returns:
+        The document.
+    """
+    model = KINDS[kind]
+    return get_object_or_404(model.objects.filter(company=request.company), pk=pk)  # type: ignore[attr-defined]
+
+
+def _amount(request: HttpRequest) -> Decimal | None:
+    """Read an optional amount typed in a form.
+
+    Args:
+        request: The POST request.
+
+    Returns:
+        The amount, or None when left empty.
+
+    Raises:
+        services.BankError: If it isn't a number.
+    """
+    raw = request.POST.get("amount", "").strip().replace(",", ".")
+    if not raw:
+        return None
+    try:
+        return Decimal(raw)
+    except InvalidOperation as exc:
+        raise services.BankError("Enter the amount as a number.") from exc
+
+
+@company_view("bank")
+@require_POST
+def link(request: HttpRequest, pk: int) -> HttpResponse:
+    """Link a bank line to a document picked by hand.
+
+    Args:
+        request: POST with ``kind``, ``doc`` (id), optional ``amount`` and ``next``.
+        pk: Bank line id.
+
+    Returns:
+        A redirect back.
+    """
+    tx = get_object_or_404(_transactions(request), pk=pk)
+    kind = request.POST.get("kind", "")
+    if kind not in KINDS:
+        messages.error(request, "Pick what this bank line pays.")
+        return _back(request, "bank:transaction", pk)
+    doc = _get_doc(request, kind, request.POST.get("doc", ""))
+    user = request.user
+    try:
+        amount = _amount(request)
+        if amount is not None:
+            # People type positive numbers; the document decides the direction.
+            open_amount = {
+                "invoice": services.invoice_open_amount,
+                "bill": services.bill_open_amount,
+                "vat": services.vat_open_amount,
+            }.get(kind, lambda d: tx.amount)(doc)  # type: ignore[operator]
+            amount = abs(amount) if open_amount > 0 else -abs(amount)
+        if kind == "invoice":
+            m = services.link_invoice(tx, doc, amount, user)  # type: ignore[arg-type]
+        elif kind == "bill":
+            m = services.link_bill(tx, doc, amount, user)  # type: ignore[arg-type]
+        elif kind == "expense":
+            m = services.link_expense(tx, doc, user)  # type: ignore[arg-type]
+        else:
+            m = services.link_vat(tx, doc, amount, user)  # type: ignore[arg-type]
+    except (services.BankError, PostingError) as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, f"Linked to {m.target_label}.")
+    return _back(request, "bank:transaction", pk)
+
+
+@company_view("bank")
+@require_POST
+def link_ledger(request: HttpRequest, pk: int) -> HttpResponse:
+    """Book a bank line to a ledger account, optionally saving a bank rule.
+
+    Args:
+        request: POST with the :class:`LedgerLinkForm` fields.
+        pk: Bank line id.
+
+    Returns:
+        A redirect back to the bank line.
+    """
+    tx = get_object_or_404(_transactions(request).select_related("bank_account"), pk=pk)
+    company = request.company  # type: ignore[attr-defined]
+    form = LedgerLinkForm(
+        request.POST, company=company, exclude_pk=tx.bank_account.ledger_account_id
+    )
+    if not form.is_valid():
+        messages.error(request, "Pick an account to book to.")
+        return redirect("bank:transaction", pk)
+    data = form.cleaned_data
+    try:
+        services.link_ledger(
+            tx,
+            data["ledger_account"],
+            data["amount"],
+            data["description"],
+            request.user,  # type: ignore[arg-type]
+        )
+    except (services.BankError, PostingError) as exc:
+        messages.error(request, str(exc))
+        return redirect("bank:transaction", pk)
+    messages.success(request, f"Booked to {data['ledger_account']}.")
+    text = (tx.counterparty_name or tx.description).strip()[:100]
+    if data["make_rule"] and text:
+        BankRule.objects.create(
+            account_id=company.account_id,
+            company=company,
+            name=text[:100],
+            match_text=text,
+            direction=BankRule.Direction.IN if tx.amount > 0 else BankRule.Direction.OUT,
+            ledger_account=data["ledger_account"],
+        )
+        messages.info(
+            request, f"Rule saved: lines with “{text}” go to {data['ledger_account']} on Match all."
+        )
+    return redirect("bank:transaction", pk)
+
+
+@company_view("bank")
+@require_POST
+def unlink(request: HttpRequest, pk: int) -> HttpResponse:
+    """Remove a link and reverse its posting.
+
+    Args:
+        request: POST with optional ``next``.
+        pk: Link id.
+
+    Returns:
+        A redirect back.
+    """
+    match = get_object_or_404(BankMatch.objects.filter(transaction__company=request.company), pk=pk)  # type: ignore[attr-defined]
+    tx_pk = match.transaction_id
+    try:
+        services.unlink(match, request.user)  # type: ignore[arg-type]
+    except PostingError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "Link removed and its posting reversed.")
+    return _back(request, "bank:transaction", tx_pk)
+
+
+@company_view("bank")
+@require_POST
+def match_all(request: HttpRequest) -> HttpResponse:
+    """The Match all button: link unlinked bank lines that have one certain match.
+
+    Args:
+        request: POST.
+
+    Returns:
+        A redirect to the bank lines.
+    """
+    result = services.auto_match(request.company, request.user)  # type: ignore[attr-defined,arg-type]
+    if result.linked:
+        messages.success(
+            request,
+            f"Matched {len(result.linked)} bank line{'s' if len(result.linked) != 1 else ''}. "
+            f"{result.skipped} need{'s' if result.skipped == 1 else ''} a look.",
+        )
+    else:
+        messages.info(request, "No certain matches found. Open a line to link it by hand.")
+    return redirect("bank:transactions")
+
+
+@company_view("bank")
+@require_POST
+def match_document(request: HttpRequest, kind: str, pk: int) -> HttpResponse:
+    """The Find bank payment button on a document page.
+
+    Args:
+        request: POST with ``next``.
+        kind: ``invoice``, ``bill``, ``expense`` or ``vat``.
+        pk: Document id.
+
+    Returns:
+        A redirect back to the document.
+    """
+    if kind not in KINDS:
+        return redirect("bank:transactions")
+    doc = _get_doc(request, kind, str(pk))
+    try:
+        m = services.match_document(doc, request.user)  # type: ignore[arg-type]
+    except (services.BankError, PostingError) as exc:
+        messages.error(request, str(exc))
+    else:
+        if m is None:
+            messages.info(
+                request, "No single bank line fits for certain. Pick one from the list below."
+            )
+        else:
+            messages.success(
+                request, f"Matched with the bank line of {m.transaction.date:%d-%m-%Y}."
+            )
+    return _back(request, "bank:transactions")
+
+
+@company_view("bank")
+def upload(request: HttpRequest) -> HttpResponse:
+    """Upload a CSV statement, and list earlier uploads.
+
+    Args:
+        request: GET, or POST with the :class:`UploadForm` fields.
+
+    Returns:
+        The upload page, or a redirect to the bank lines.
+    """
+    company = request.company  # type: ignore[attr-defined]
+    _accounts(request)
+    form = UploadForm(request.POST or None, request.FILES or None, company=company)
+    if request.method == "POST" and form.is_valid():
+        f = form.cleaned_data["file"]
+        try:
+            result = services.import_statement(
+                form.cleaned_data["bank_account"],
+                f.read(),
+                f.name,
+                request.user,  # type: ignore[arg-type]
+            )
+        except (StatementError, services.BankError) as exc:
+            form.add_error("file", str(exc))
+        else:
+            messages.success(
+                request,
+                f"Imported {result.new} new line{'s' if result.new != 1 else ''}"
+                + (f"; {result.duplicates} were already there." if result.duplicates else ".")
+                + " Press Match all or open a line to link it.",
+            )
+            return redirect("bank:transactions")
+    uploads = BankImport.objects.filter(company=company).select_related(
+        "bank_account", "created_by"
+    )[:20]
+    return shell(request, "bank/upload.html", {"form": form, "uploads": uploads}, "bank")
+
+
+@company_view("bank")
+@require_POST
+def upload_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    """Remove an upload and its lines (only while none of them is linked).
+
+    Args:
+        request: POST.
+        pk: Upload id.
+
+    Returns:
+        A redirect to the upload page.
+    """
+    upload_obj = get_object_or_404(BankImport.objects.filter(company=request.company), pk=pk)  # type: ignore[attr-defined]
+    try:
+        n = services.delete_import(upload_obj, request.user)  # type: ignore[arg-type]
+    except services.BankError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, f"Removed the upload and its {n} lines.")
+    return redirect("bank:upload")
+
+
+@company_view("bank")
+def template_csv(request: HttpRequest) -> HttpResponse:
+    """Download the Ledgerax CSV template with two example lines.
+
+    Args:
+        request: GET.
+
+    Returns:
+        A CSV file.
+    """
+    rows = [
+        ",".join(TEMPLATE_HEADER),
+        "2026-11-20,1149.50,Klant B.V.,NL20RABO0123456789,Invoice 2026-0001,",
+        "2026-11-21,-12.95,ING Bank,,Bank charges,",
+    ]
+    response = HttpResponse("\n".join(rows) + "\n", content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="ledgerax-bank-template.csv"'
+    return response
+
+
+@company_view("bank")
+def accounts(request: HttpRequest) -> HttpResponse:
+    """List the company's bank accounts.
+
+    Args:
+        request: GET.
+
+    Returns:
+        The bank accounts page.
+    """
+    return shell(request, "bank/accounts.html", {"accounts": _accounts(request)}, "bank")
+
+
+def _account_form(request: HttpRequest, account: BankAccount | None) -> HttpResponse:
+    """Shared create/edit screen for a bank account.
+
+    Args:
+        request: GET or POST.
+        account: The account to edit, or None.
+
+    Returns:
+        The form, or a redirect to the list.
+    """
+    company = request.company  # type: ignore[attr-defined]
+    form = BankAccountForm(request.POST or None, instance=account, company=company)
+    if request.method == "POST" and form.is_valid():
+        obj = form.save(commit=False)
+        if account is None:
+            obj.company = company
+            obj.account_id = company.account_id
+        obj.save()
+        messages.success(request, f"Bank account {obj} saved.")
+        return redirect("bank:accounts")
+    return shell(request, "bank/account_form.html", {"form": form, "account": account}, "bank")
+
+
+@company_view("bank")
+def account_create(request: HttpRequest) -> HttpResponse:
+    """Add a bank account.
+
+    Args:
+        request: GET or POST.
+
+    Returns:
+        The form, or a redirect.
+    """
+    return _account_form(request, None)
+
+
+@company_view("bank")
+def account_edit(request: HttpRequest, pk: int) -> HttpResponse:
+    """Edit a bank account.
+
+    Args:
+        request: GET or POST.
+        pk: Bank account id.
+
+    Returns:
+        The form, or a redirect.
+    """
+    return _account_form(request, get_object_or_404(_accounts(request), pk=pk))
+
+
+def _rules(request: HttpRequest) -> QuerySet[BankRule]:
+    """Bank rules of the active company.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        A queryset.
+    """
+    return BankRule.objects.filter(company=request.company).select_related("ledger_account")  # type: ignore[attr-defined]
+
+
+@company_view("bank")
+def rules(request: HttpRequest) -> HttpResponse:
+    """List the bank rules used by Match all.
+
+    Args:
+        request: GET.
+
+    Returns:
+        The rules page.
+    """
+    return shell(request, "bank/rules.html", {"rules": _rules(request)}, "bank")
+
+
+def _rule_form(request: HttpRequest, rule: BankRule | None) -> HttpResponse:
+    """Shared create/edit screen for a bank rule.
+
+    Args:
+        request: GET or POST.
+        rule: The rule to edit, or None.
+
+    Returns:
+        The form, or a redirect to the list.
+    """
+    company = request.company  # type: ignore[attr-defined]
+    form = BankRuleForm(request.POST or None, instance=rule, company=company)
+    if request.method == "POST" and form.is_valid():
+        obj = form.save(commit=False)
+        if rule is None:
+            obj.company = company
+            obj.account_id = company.account_id
+        obj.save()
+        messages.success(request, f"Rule {obj} saved.")
+        return redirect("bank:rules")
+    return shell(request, "bank/rule_form.html", {"form": form, "rule": rule}, "bank")
+
+
+@company_view("bank")
+def rule_create(request: HttpRequest) -> HttpResponse:
+    """Add a bank rule.
+
+    Args:
+        request: GET or POST.
+
+    Returns:
+        The form, or a redirect.
+    """
+    return _rule_form(request, None)
+
+
+@company_view("bank")
+def rule_edit(request: HttpRequest, pk: int) -> HttpResponse:
+    """Edit a bank rule.
+
+    Args:
+        request: GET or POST.
+        pk: Rule id.
+
+    Returns:
+        The form, or a redirect.
+    """
+    return _rule_form(request, get_object_or_404(_rules(request), pk=pk))
+
+
+@company_view("bank")
+@require_POST
+def rule_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    """Delete a bank rule (links it made stay).
+
+    Args:
+        request: POST.
+        pk: Rule id.
+
+    Returns:
+        A redirect to the list.
+    """
+    rule = get_object_or_404(_rules(request), pk=pk)
+    rule.delete()
+    messages.success(request, f"Rule {rule} deleted.")
+    return redirect("bank:rules")

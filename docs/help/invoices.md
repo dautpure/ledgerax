@@ -32,8 +32,8 @@ Finalising cannot be undone. It:
 * posts it to the general ledger: accounts receivable against revenue and
   VAT payable;
 * links it to the **VAT quarter** of its date, so it shows up in that
-  quarter's VAT figures. A quarter that has been filed accepts no new
-  invoices.
+  quarter's VAT figures. If that quarter's return is already final, the
+  invoice is reported in the next open quarter instead.
 
 Reverse-charged invoices need the customer's VAT number and print the
 mandatory "VAT reverse-charged" text.
@@ -43,8 +43,10 @@ mandatory "VAT reverse-charged" text.
 * **Print / PDF** opens a printable invoice with your company details
   (set them under *Settings → Company details*): name, address, KvK, VAT
   number and IBAN. Use your browser's *Save as PDF*.
-* **Record payment** books the amount from receivables to the bank. In
-  phase 3 this happens automatically when the bank transaction is matched.
+* The **Bank** card shows the payment. Press **Find bank payment** to link
+  the bank line that fits, or pick one of the possible lines (see
+  [Bank and reconciliation](bank.md)). *Paid another way* is only for a
+  payment that will never show on a bank statement, such as cash.
 * **Credit** starts a credit note to correct the invoice (see
   [Credit notes](credit-notes.md)).
 

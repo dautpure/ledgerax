@@ -1,0 +1,21 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{% if unity %}Edit {{ unity }}{% else %}New VAT unity{% endif %}{% endblock %}
+{% block crumb %}{% if unity %}{{ unity }}{% else %}New VAT unity{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6"><h1 class="page-title">{% if unity %}Edit VAT unity{% else %}New VAT unity{% endif %}</h1><p class="page-subtitle">Use the name and VAT number from the Belastingdienst decision (beschikking).</p></div>
+<form method="post" class="card max-w-2xl">{% csrf_token %}
+  <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="sm:col-span-2">{% include "web/_form_errors.html" %}</div>
+    {% include "web/_field.html" with field=form.name %}
+    {% include "web/_field.html" with field=form.vat_number %}
+    {% include "web/_field.html" with field=form.representative wrap="sm:col-span-2" %}
+    <div class="sm:col-span-2">
+      <p class="label">Members</p>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">{% for cb in form.members %}<label class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ring-1 ring-neutral-200 ring-inset">{{ cb.tag }}<span>{{ cb.choice_label }}</span></label>{% endfor %}</div>
+      {% for e in form.members.errors %}<p class="mt-1 text-xs font-medium text-danger-text">{{ e }}</p>{% endfor %}
+    </div>
+  </div>
+  <div class="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3.5"><a href="{% url 'books:vat_unities' %}" class="btn btn-secondary">Cancel</a><button class="btn btn-primary">Save</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Bank rules{% endblock %}
+{% block crumb %}Bank rules{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Bank rules</h1>
+    <p class="page-subtitle">Rules book recurring lines, such as bank charges or interest, to a fixed account. They are only used when you press Match all, and only on lines that have no link yet.</p>
+  </div>
+  {% if can_write %}<a href="{% url 'bank:rule_create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New rule</a>{% endif %}
+</div>
+{% include "bank/_tabs.html" with tab="rules" %}
+<section class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Text contains</th><th>Applies to</th><th>Book to</th><th class="w-28">Status</th><th class="w-16"></th></tr></thead>
+    <tbody>
+      {% for r in rules %}
+      <tr class="{% if not r.is_active %}opacity-50{% endif %}">
+        <td class="font-medium text-neutral-900">{{ r.name }}</td>
+        <td class="font-mono text-[13px] text-neutral-600">{{ r.match_text }}</td>
+        <td class="text-neutral-600">{{ r.get_direction_display }}</td>
+        <td class="text-neutral-600">{{ r.ledger_account }}</td>
+        <td>{% if r.is_active %}<span class="badge badge-paid">Active</span>{% else %}<span class="badge badge-draft">Inactive</span>{% endif %}</td>
+        <td>{% if can_write %}<a href="{% url 'bank:rule_edit' r.pk %}" class="btn btn-ghost btn-sm">Edit</a>{% endif %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="6" class="py-8 text-center text-sm text-neutral-500">No rules yet. Tick “Do this for similar lines” when you book a bank line to an account.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

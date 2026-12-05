@@ -96,6 +96,29 @@ def period_for(company: Company, date: dt.date) -> VatPeriod:
     return period
 
 
+def next_open_period(company: Company, period: VatPeriod) -> VatPeriod:
+    """Return the first open VAT quarter after a finalised one, creating it if needed.
+
+    VAT on documents dated in a quarter whose return is already final is
+    reported in this quarter instead. The Belastingdienst accepts that for
+    corrections of up to EUR 1,000 VAT; larger ones need a supplementary
+    return (suppletie), which the VAT return screen points out.
+
+    Args:
+        company: The company.
+        period: A finalised or filed quarter.
+
+    Returns:
+        The next open quarter.
+    """
+    year, quarter = period.year, period.quarter
+    while True:
+        year, quarter = (year + 1, 1) if quarter == 4 else (year, quarter + 1)
+        nxt = period_for(company, dt.date(year, 3 * quarter - 2, 1))
+        if nxt.is_open:
+            return nxt
+
+
 def _check(company: Company, lines: list[Line]) -> list[Line]:
     """Validate and normalise lines before posting.
 
@@ -164,17 +187,20 @@ def post_entry(
         The saved entry.
 
     Raises:
-        PostingError: If the lines don't balance, an account is wrong, or the
-            VAT period of ``date`` is already filed.
+        PostingError: If the lines don't balance or an account is wrong.
+
+    Entries with VAT lines dated in a quarter whose VAT return is final are
+    linked to the next open quarter (see :func:`next_open_period`); entries
+    without VAT keep the quarter of their date, because the return only adds
+    up VAT-coded lines.
     """
     clean = _check(company, lines)
     with transaction.atomic():
         period = period_for(company, date)
-        if not period.is_open:
-            raise PostingError(
-                f"The VAT period {period} is {period.get_status_display().lower()}; "
-                "post the correction in an open period."
-            )
+        if not period.is_open and any(ln.vat_code for ln in clean):
+            # The return for that quarter is final: report the VAT in the
+            # first open quarter instead (a late correction).
+            period = next_open_period(company, period)
         seq = next_number(company, f"journal-{date.year}")
         entry = JournalEntry.objects.create(
             account_id=company.account_id,
@@ -221,8 +247,9 @@ def reverse_entry(
 
     Args:
         entry: The entry to cancel.
-        date: Booking date of the reversal; defaults to the original date when
-            its VAT period is open, else today.
+        date: Booking date of the reversal; defaults to the original date. If
+            that quarter's VAT return is final, the VAT part is reported in
+            the next open quarter.
         description: Text for the reversal; defaults to "Reversal of ...".
         user: Who reverses it.
 
@@ -235,7 +262,7 @@ def reverse_entry(
     if entry.reversal_of_id or JournalEntry.objects.filter(reversal_of=entry).exists():
         raise PostingError(f"{entry.number} was already reversed or is a reversal.")
     if date is None:
-        date = entry.date if entry.vat_period and entry.vat_period.is_open else dt.date.today()
+        date = entry.date
     lines = [
         Line(
             account=ln.ledger_account,

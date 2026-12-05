@@ -19,5 +19,7 @@ For a supplier in another EU country, use *Purchase from EU business,
 reverse charge*: the bill has no VAT to pay, and Ledgerax declares the 21%
 VAT (box 4b) and deducts it again (box 5b) for you.
 
-**Record payment** books the payment from the bank once you've paid. In
-phase 3 bank matching does this automatically.
+Once the payment is on an uploaded bank statement, press **Find bank
+payment** on the bill or link the bank line by hand (see
+[Bank and reconciliation](bank.md)). *Paid another way* is only for a
+payment that will never show on a bank statement.

@@ -34,21 +34,23 @@
     {% if bill.notes %}<p class="border-t border-neutral-100 px-5 py-3 text-sm whitespace-pre-line text-neutral-700">{{ bill.notes }}</p>{% endif %}
   </section>
   <div class="space-y-6">
-    {% if bill.status == "open" and can_write %}
-    <section class="card">
-      <div class="card-header"><h2 class="card-title">Record payment</h2></div>
+    {% if bank %}{% include "bank/_doc_bank.html" %}{% endif %}
+    {% if bill.status == "open" and can_write and not bank.links %}
+    <details class="card group">
+      <summary class="card-header cursor-pointer list-none"><h2 class="card-title">Paid another way</h2><span class="text-xs text-neutral-500 group-open:hidden">Cash or offset</span></summary>
       <form method="post" action="{% url 'purchases:bill_pay' bill.pk %}" class="flex items-end gap-2 px-5 py-4">{% csrf_token %}
         <div><label class="label" for="id_date">Date paid</label>{{ payment_form.date }}</div>
-        <button class="btn btn-primary btn-sm">Mark paid</button>
+        <button class="btn btn-secondary btn-sm">Mark paid</button>
       </form>
-    </section>
+      <p class="px-5 pb-4 text-xs text-neutral-500">Use this only when no bank statement will show the payment.</p>
+    </details>
     {% endif %}
     <section class="card">
       <div class="card-header"><h2 class="card-title">In the books</h2></div>
       <dl class="divide-y divide-neutral-100 text-sm">
         <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT quarter</dt><dd>{% if bill.vat_period %}<a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'books:vat_period' bill.vat_period.year bill.vat_period.quarter %}">{{ bill.vat_period }}</a>{% else %}<span class="text-neutral-400">When approved</span>{% endif %}</dd></div>
         <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Ledger posting</dt><dd>{% if bill.journal_entry %}<a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' bill.journal_entry_id %}">{{ bill.journal_entry.number }}</a>{% else %}—{% endif %}</dd></div>
-        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Payment</dt><dd>{% if bill.payment_entry %}<a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' bill.payment_entry_id %}">{{ bill.payment_entry.number }}</a> · {{ bill.paid_on|date:"d-m-Y" }}{% else %}—{% endif %}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Payment</dt><dd>{% if bill.payment_entry %}<a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' bill.payment_entry_id %}">{{ bill.payment_entry.number }}</a> · {{ bill.paid_on|date:"d-m-Y" }}{% elif bill.paid_on %}Via bank · {{ bill.paid_on|date:"d-m-Y" }}{% else %}—{% endif %}</dd></div>
         <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Supplier</dt><dd><a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'crm:detail' bill.contact_id %}">{{ bill.contact.name }}</a></dd></div>
       </dl>
     </section>

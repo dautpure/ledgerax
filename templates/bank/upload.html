@@ -1,0 +1,41 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Upload bank statement{% endblock %}
+{% block crumb %}Upload statement{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+  <h1 class="page-title mt-1">Upload bank statement</h1>
+  <p class="page-subtitle">In your online banking, download the transactions as CSV and upload the file here. Lines you uploaded before are skipped, so overlapping periods are fine.</p>
+</div>
+{% include "bank/_tabs.html" with tab="upload" %}
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <form method="post" enctype="multipart/form-data" class="card lg:col-span-2 self-start">{% csrf_token %}
+    <div class="card-body space-y-4">
+      {% include "web/_form_errors.html" %}
+      {% include "web/_field.html" with field=form.bank_account %}
+      {% include "web/_field.html" with field=form.file %}
+      <p class="text-xs text-neutral-500">Another bank? Use the <a href="{% url 'bank:template_csv' %}" class="font-medium text-brand-600 hover:text-brand-700">Ledgerax CSV template</a>: date, amount (minus for money out), counterparty name, IBAN, description, reference.</p>
+    </div>
+    <div class="flex justify-end border-t border-neutral-100 px-5 py-3.5">{% if can_write %}<button class="btn btn-primary">{% icon 'inbox' 'size-4' %} Upload</button>{% endif %}</div>
+  </form>
+  <section class="card overflow-hidden lg:col-span-3 self-start">
+    <div class="card-header"><h2 class="card-title">Earlier uploads</h2></div>
+    <table class="table">
+      <thead><tr><th>File</th><th>Account</th><th>Uploaded</th><th class="num">New</th><th class="num">Skipped</th><th class="w-20"></th></tr></thead>
+      <tbody>
+        {% for u in uploads %}
+        <tr>
+          <td class="font-medium text-neutral-900">{{ u.file_name }}</td>
+          <td class="text-neutral-600">{{ u.bank_account.name }}</td>
+          <td class="text-neutral-600 tabular-nums">{{ u.created_at|date:"d-m-Y H:i" }}{% if u.created_by %}<span class="block text-xs text-neutral-500">{{ u.created_by }}</span>{% endif %}</td>
+          <td class="num">{{ u.rows_new }}</td>
+          <td class="num text-neutral-500">{{ u.rows_duplicate }}</td>
+          <td>{% if can_write %}<form method="post" action="{% url 'bank:upload_delete' u.pk %}" onsubmit="return confirm('Remove this upload and its lines?')">{% csrf_token %}<button class="btn btn-ghost btn-sm">Remove</button></form>{% endif %}</td>
+        </tr>
+        {% empty %}<tr><td colspan="6" class="py-8 text-center text-sm text-neutral-500">No uploads yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

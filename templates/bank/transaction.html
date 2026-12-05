@@ -1,0 +1,102 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Bank line {{ tx.date|date:"d-m-Y" }}{% endblock %}
+{% block crumb %}Bank line{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="flex items-center gap-2"><span class="badge {{ tx.status|status_badge }}">{{ tx.get_status_display }}</span><span class="text-[13px] text-neutral-500">{{ tx.bank_account }}</span></p>
+    <h1 class="page-title mt-2">{{ tx.counterparty_name|default:"Bank line" }} · <span class="tabular-nums">{{ tx.amount|eur }}</span></h1>
+    <p class="page-subtitle">{{ tx.date|date:"j F Y" }}{% if tx.counterparty_iban %} · <span class="font-mono">{{ tx.counterparty_iban }}</span>{% endif %}{% if tx.reference %} · ref. {{ tx.reference }}{% endif %}</p>
+    {% if tx.description %}<p class="mt-2 max-w-3xl text-sm text-neutral-700">{{ tx.description }}</p>{% endif %}
+  </div>
+  <a href="{% url 'bank:transactions' %}" class="btn btn-secondary">Back to bank lines</a>
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <div class="space-y-6 lg:col-span-3">
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Linked to</h2><span class="text-xs text-neutral-500">{% if remaining %}<span class="font-medium text-warning-text tabular-nums">{{ remaining|eur }}</span> still to link{% else %}Fully linked{% endif %}</span></div>
+      <table class="table">
+        <thead><tr><th>What it pays</th><th>Posting</th><th class="num">Amount</th><th class="w-24"></th></tr></thead>
+        <tbody>
+          {% for m in matches %}
+          <tr>
+            <td>{% include "bank/_link_target.html" %}{% if m.is_auto %} <span class="badge badge-sent ml-1">{% icon 'sparkles' 'size-3' %} matched by button</span>{% endif %}{% if m.description and m.kind == "ledger" %}<p class="text-xs text-neutral-500">{{ m.description }}</p>{% endif %}</td>
+            <td>{% if m.journal_entry %}<a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' m.journal_entry_id %}">{{ m.journal_entry.number }}</a>{% else %}<span class="text-xs text-neutral-500">booked with the expense</span>{% endif %}</td>
+            <td class="num">{{ m.amount|eur }}</td>
+            <td class="text-right">{% if can_write %}<form method="post" action="{% url 'bank:unlink' m.pk %}" onsubmit="return confirm('Remove this link? Its posting is reversed.')">{% csrf_token %}<button class="btn btn-ghost btn-sm">Remove</button></form>{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="py-6 text-center text-sm text-neutral-500">Not linked yet. Pick a suggestion, search for a document, or book it to an account.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    {% if remaining and can_write %}
+    {% if suggestions %}
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Suggestions</h2><span class="text-xs text-neutral-500">Best first. Nothing is linked until you click.</span></div>
+      <ul class="divide-y divide-neutral-100">
+        {% for s in suggestions %}
+        <li class="flex items-center justify-between gap-4 px-5 py-3">
+          <div class="min-w-0"><p class="truncate text-sm font-medium text-neutral-900">{{ s.label }}</p><p class="text-xs text-neutral-500">{{ s.reason|capfirst }} · open <span class="tabular-nums">{{ s.open_amount|eur }}</span></p></div>
+          <div class="flex items-center gap-3">
+            {% if s.score >= 90 %}<span class="badge badge-paid">Strong match</span>{% elif s.score >= 50 %}<span class="badge badge-sent">Possible</span>{% else %}<span class="badge badge-draft">Weak</span>{% endif %}
+            <form method="post" action="{% url 'bank:link' tx.pk %}">{% csrf_token %}<input type="hidden" name="kind" value="{{ s.kind }}"><input type="hidden" name="doc" value="{{ s.obj.pk }}"><button class="btn btn-primary btn-sm">Link</button></form>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Find a document</h2></div>
+      <form method="get" class="flex flex-wrap items-center gap-2 border-b border-neutral-100 px-5 py-3">
+        <nav class="flex gap-1 rounded-lg bg-neutral-100 p-1">{% for value, label in kinds %}<a href="?kind={{ value }}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if kind == value %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">{{ label }}</a>{% endfor %}</nav>
+        <input type="hidden" name="kind" value="{{ kind }}"><input type="search" name="q" value="{{ q }}" placeholder="Number, reference or name" class="input h-9 w-56">
+      </form>
+      <table class="table">
+        <thead><tr><th>Document</th><th>Date</th><th class="num">Open</th><th class="w-64">Amount to link (optional)</th></tr></thead>
+        <tbody>
+          {% for d in results %}
+          <tr>
+            <td class="text-sm">{% if kind == "invoice" %}{{ d }} · <span class="text-neutral-500">{{ d.contact.name }}</span>{% elif kind == "bill" %}Bill {{ d.supplier_reference }} · <span class="text-neutral-500">{{ d.contact.name }}</span>{% elif kind == "expense" %}{{ d.merchant }} · <span class="text-neutral-500">{{ d.description }}</span>{% else %}VAT return {{ d }}{% endif %}</td>
+            <td class="tabular-nums text-neutral-600">{% if kind == "invoice" %}{{ d.issue_date|date:"d-m-Y" }}{% elif kind == "bill" %}{{ d.bill_date|date:"d-m-Y" }}{% elif kind == "expense" %}{{ d.date|date:"d-m-Y" }}{% else %}{{ d.due_date|date:"d-m-Y" }}{% endif %}</td>
+            <td class="num">{% if kind == "invoice" %}{{ d.signed_total|eur }}{% elif kind == "bill" %}{{ d.total|eur }}{% elif kind == "expense" %}{{ d.gross_amount|eur }}{% else %}{{ d.payable|eur }}{% endif %}</td>
+            <td><form method="post" action="{% url 'bank:link' tx.pk %}" class="flex items-center justify-end gap-2">{% csrf_token %}<input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="doc" value="{{ d.pk }}">{% if kind != "expense" %}<input name="amount" inputmode="decimal" placeholder="All" class="input h-8 w-24 text-right">{% endif %}<button class="btn btn-secondary btn-sm">Link</button></form></td>
+          </tr>
+          {% empty %}<tr><td colspan="4" class="py-6 text-center text-sm text-neutral-500">Nothing open to link here.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="space-y-6 lg:col-span-2">
+    {% if remaining and can_write %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Book to an account</h2></div>
+      <form method="post" action="{% url 'bank:link_ledger' tx.pk %}" class="card-body space-y-4">{% csrf_token %}
+        {% include "web/_field.html" with field=ledger_form.ledger_account %}
+        {% include "web/_field.html" with field=ledger_form.amount %}
+        {% include "web/_field.html" with field=ledger_form.description %}
+        {% include "web/_field.html" with field=ledger_form.make_rule %}
+        <button class="btn btn-primary w-full">Book</button>
+      </form>
+      <p class="px-5 pb-4 text-xs text-neutral-500">For bank charges, interest, tax payments, salary and transfers between your own accounts. A cost with VAT is better entered as an expense and linked, so you reclaim the VAT.</p>
+    </section>
+    {% endif %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">From the statement</h2></div>
+      <dl class="divide-y divide-neutral-100 text-sm">
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Bank account</dt><dd>{{ tx.bank_account }}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Booked to</dt><dd><a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'books:account_detail' tx.bank_account.ledger_account_id %}">{{ tx.bank_account.ledger_account }}</a></dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Uploaded from</dt><dd class="truncate">{{ tx.bank_import.file_name|default:"—" }}</dd></div>
+      </dl>
+    </section>
+  </div>
+</div>
+{% endblock %}

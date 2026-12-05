@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ledgerax.bank.models import BankTransaction
 from ledgerax.tenancy.models import Company
 
 
@@ -79,11 +80,10 @@ def setup_steps(company: Company, member_count: int, invoices: int = 0) -> list[
             url_name="sales:create",
         ),
         SetupStep(
-            "Connect your bank",
-            "Import transactions and reconcile them automatically.",
-            False,
-            "bank",
-            3,
+            "Upload a bank statement",
+            "Import your bank's CSV and link payments to invoices and bills.",
+            BankTransaction.objects.filter(company=company).exists(),
+            url_name="bank:upload",
         ),
         SetupStep(
             "Plan your filing deadlines",

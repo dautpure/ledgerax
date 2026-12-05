@@ -26,5 +26,4 @@ period (this calendar year by default) and the result for the period.
 ## VAT quarter
 
 Click a VAT quarter anywhere (an invoice, a bill, the dashboard) to see that
-quarter's figures per box of the Dutch VAT return and the documents in it.
-Filing the return arrives in phase 3.
+quarter's VAT return and the documents in it. See [VAT returns](vat-returns.md).

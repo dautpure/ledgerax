@@ -14,10 +14,13 @@ from decimal import Decimal
 from django.conf import settings
 from django.db import transaction
 
+from ledgerax.bank.models import BankTransaction
+from ledgerax.books.models import VatUnity, VatUnityMember
 from ledgerax.catalog.models import Item
 from ledgerax.core import audit
 from ledgerax.core.rls import bypass_rls
 from ledgerax.crm.models import Contact
+from ledgerax.demo.bank_demo import seed_company_bank
 from ledgerax.demo.books_demo import BooksCounts, seed_company_books
 from ledgerax.demo.factories import (
     AccountFactory,
@@ -53,6 +56,7 @@ class DemoSummary:
         bills: Supplier bills.
         expenses: Expenses.
         items: Products and services.
+        bank_lines: Imported bank statement lines.
     """
 
     accounts: int = 0
@@ -65,6 +69,7 @@ class DemoSummary:
     bills: int = 0
     expenses: int = 0
     items: int = 0
+    bank_lines: int = 0
 
     def __str__(self) -> str:
         """Return a one-line summary for messages and logs."""
@@ -72,7 +77,8 @@ class DemoSummary:
             f"{self.accounts} accounts, {self.companies} companies, "
             f"{self.users} users, {self.memberships} memberships, "
             f"{self.invoices} invoices, {self.bills} bills, {self.expenses} expenses, "
-            f"{self.time_entries} time entries, {self.items} items"
+            f"{self.time_entries} time entries, {self.items} items, "
+            f"{self.bank_lines} bank lines"
         )
 
     def __add__(self, other: DemoSummary) -> DemoSummary:
@@ -101,13 +107,36 @@ def ensure_enabled() -> None:
 DEMO_PASSWORD = "ledgerax-demo"  # noqa: S105 - demo data only, never in production
 
 
+def _demo_unity(holding: Company, werk_bv: Company) -> VatUnity:
+    """Put a demo holding and its werk-BV in a VAT unity, the werk-BV representing it.
+
+    Args:
+        holding: The demo holding.
+        werk_bv: The first operating company.
+
+    Returns:
+        The unity.
+    """
+    unity = VatUnity.objects.create(
+        account_id=holding.account_id,
+        name=f"{holding.name} c.s.",
+        vat_number=f"NL{fake.numerify('#########')}B01",
+        representative=werk_bv,
+    )
+    for company in (holding, werk_bv):
+        VatUnityMember.objects.create(account_id=holding.account_id, unity=unity, company=company)
+    return unity
+
+
 def _seed_account() -> DemoSummary:
     """Create one demo account: a three-level group of companies and four users.
 
     The group is a holding at the top that owns one or two operating BVs
     (100%) and an intermediate holding (100%), which in turn owns 51% of a
     venture BV. Each operating BV and the venture also get about four months
-    of books (see :mod:`ledgerax.demo.books_demo`).
+    of books (see :mod:`ledgerax.demo.books_demo`), a bank statement with
+    finalised VAT quarters (see :mod:`ledgerax.demo.bank_demo`). The holding
+    and the first operating BV form a VAT unity (btw-eenheid).
 
     The users are an owner of every company, who is also the customer admin,
     an accountant, a member of one operating BV and a read-only viewer of the
@@ -168,6 +197,11 @@ def _seed_account() -> DemoSummary:
     for company in operating:
         c = seed_company_books(company, owner)  # type: ignore[arg-type]
         books = BooksCounts(*(getattr(books, f) + getattr(c, f) for f in vars(books)))
+    # The holding and the first werk-BV file VAT together (btw-eenheid).
+    _demo_unity(holding, werk_bvs[0])  # type: ignore[arg-type]
+    bank_lines = 0
+    for company in operating:
+        bank_lines += seed_company_bank(company, owner)  # type: ignore[arg-type]
     return DemoSummary(
         accounts=1,
         companies=len(companies),
@@ -179,6 +213,7 @@ def _seed_account() -> DemoSummary:
         bills=books.bills,
         expenses=books.expenses,
         items=books.items,
+        bank_lines=bank_lines,
     )
 
 
@@ -229,6 +264,7 @@ def demo_counts() -> DemoSummary:
             bills=Bill.objects.filter(account__in=demo_accounts).count(),
             expenses=Expense.objects.filter(account__in=demo_accounts).count(),
             items=Item.objects.filter(account__in=demo_accounts).count(),
+            bank_lines=BankTransaction.objects.filter(account__in=demo_accounts).count(),
         )
 
 

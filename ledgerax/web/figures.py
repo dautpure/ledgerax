@@ -11,6 +11,7 @@ import datetime as dt
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from ledgerax.bank.models import BankTransaction
 from ledgerax.books.models import VatPeriod
 from ledgerax.books.reports import balance, vat_summary
 from ledgerax.core.money import ZERO
@@ -202,6 +203,13 @@ def open_items(company: Company, snap: CompanySnapshot, today: dt.date) -> list[
         items.append(OpenItem(f"{_plural(snap.draft_invoices, 'draft invoice')} to finalise"))
     if snap.draft_bills:
         items.append(OpenItem(f"{_plural(snap.draft_bills, 'draft bill')} to book"))
+    to_match = (
+        BankTransaction.objects.filter(company=company)
+        .exclude(status=BankTransaction.Status.MATCHED)
+        .count()
+    )
+    if to_match:
+        items.append(OpenItem(f"{_plural(to_match, 'bank line')} to match"))
     if snap.unbilled_hours:
         hours = f"{snap.unbilled_hours.normalize():f}".replace(".", ",")
         items.append(OpenItem(f"{hours} unbilled hours"))
