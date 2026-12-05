@@ -416,6 +416,11 @@ class Payslip(TenantModel):
         return f"{self.run}: {self.employee}"
 
     @property
+    def tax_credits(self) -> Decimal:
+        """General and labour tax credit taken into account this month."""
+        return self.general_credit + self.labour_credit
+
+    @property
     def gross_total(self) -> Decimal:
         """Salary, one-off pay and holiday allowance paid."""
         return self.salary + self.bonus + self.holiday_paid

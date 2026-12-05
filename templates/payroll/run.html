@@ -50,7 +50,7 @@
       <dt class="text-neutral-500">Wage tax return</dt><dd class="text-right tabular-nums">{{ t.to_pay|eur }}</dd>
       <dt class="text-xs text-neutral-400">of which wage tax</dt><dd class="text-right text-xs tabular-nums text-neutral-500">{{ t.wage_tax|eur }}</dd>
       <dt class="text-xs text-neutral-400">of which premiums and Zvw</dt><dd class="text-right text-xs tabular-nums text-neutral-500">{{ t.premiums|eur }}</dd>
-      {% if t.pension_employee or t.pension_employer %}<dt class="text-neutral-500">Pension fund</dt><dd class="text-right tabular-nums">{{ t.pension_employee|add:t.pension_employer|eur }}</dd>{% endif %}
+      {% if t.pension_employee or t.pension_employer %}<dt class="text-neutral-500">Pension fund</dt><dd class="text-right tabular-nums">{{ t.pension|eur }}</dd>{% endif %}
     </dl>
   </section>
   {% if can_write %}

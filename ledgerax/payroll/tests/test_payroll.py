@@ -310,3 +310,21 @@ def test_members_cannot_see_salaries(client, group):
     c = _login(client, group["bob"], group["ops"])
     assert c.get(reverse("payroll:index")).status_code == 403
     assert c.get(reverse("payroll:employees")).status_code == 403
+
+
+def test_screens_add_cents_correctly(client, group):
+    """Sums on the screens keep their cents (Django's add filter would drop them)."""
+    ops = group["ops"]
+    staff = group["staff"]
+    staff.pension_employee_pct, staff.pension_employer_pct = D("5"), D("10")
+    staff.save()
+    run = services.prepare(ops, 2026, 1)
+    slip = run.payslips.get()
+    assert slip.pension_employee % 1 and slip.tax_credits % 1  # both have cents
+    c = _login(client, group["alice"], ops)
+    run_page = c.get(reverse("payroll:run", args=[2026, 1])).content.decode()
+    pension = slip.pension_employee + slip.pension_employer
+    assert f"{pension:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") in run_page
+    slip_page = c.get(reverse("payroll:payslip", args=[slip.pk])).content.decode()
+    credits = f"{slip.tax_credits:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    assert credits in slip_page

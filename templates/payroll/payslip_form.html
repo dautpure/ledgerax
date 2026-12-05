@@ -42,7 +42,7 @@
     {% if slip.ruling_allowance %}<dt class="text-neutral-500">30% ruling, tax-free</dt><dd class="text-right tabular-nums">− {{ slip.ruling_allowance|eur }}</dd>{% endif %}
     <dt class="border-t border-neutral-100 pt-1.5 font-medium">Taxable wage</dt><dd class="border-t border-neutral-100 pt-1.5 text-right font-medium tabular-nums">{{ slip.taxable_wage|eur }}</dd>
     <dt class="text-neutral-500">Wage tax{% if slip.special_tax %} (of which one-off {{ slip.special_tax|eur }}){% endif %}</dt><dd class="text-right tabular-nums">− {{ slip.wage_tax|eur }}</dd>
-    {% if slip.tax_credit %}<dt class="text-xs text-neutral-400">Tax credits included</dt><dd class="text-right text-xs tabular-nums text-neutral-500">{{ slip.general_credit|add:slip.labour_credit|eur }}</dd>{% endif %}
+    {% if slip.tax_credit %}<dt class="text-xs text-neutral-400">Tax credits included</dt><dd class="text-right text-xs tabular-nums text-neutral-500">{{ slip.tax_credits|eur }}</dd>{% endif %}
     {% if slip.tax_free_total %}<dt class="text-neutral-500">Tax-free allowances</dt><dd class="text-right tabular-nums">{{ slip.tax_free_total|eur }}</dd>{% endif %}
     {% if slip.car_contribution %}<dt class="text-neutral-500">Own car contribution</dt><dd class="text-right tabular-nums">− {{ slip.car_contribution|eur }}</dd>{% endif %}
     <dt class="border-t border-neutral-100 pt-1.5 font-semibold">Net pay</dt><dd class="border-t border-neutral-100 pt-1.5 text-right font-semibold tabular-nums">{{ slip.net_pay|eur }}</dd>
