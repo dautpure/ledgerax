@@ -10,24 +10,28 @@ shows up only during a read-only "log in as" session (see below).
 
 The home page has one card per area:
 
-* **Support → Log in as a customer user**: search a user by e-mail, name or
-  customer and click *Log in as (read-only)*. See [Log in as](log-in-as.md).
+* **Support → Customers and users**: pick a customer, then see its companies
+  with each user and their role. Here you choose the **customer admin**
+  (*Make customer admin* / *Remove as customer admin*; the customer keeps at
+  least one) and click *Log in as (read-only)* next to a user to open that
+  company as them. See [Log in as](log-in-as.md).
 * **Development tools → Demo data** (not in production): generate or delete
-  demo customers. Each demo customer gets its own `admin@<name>.com` customer
-  admin; all demo users use the password `ledgerax-demo`.
+  demo customers. Each demo customer's owner is its customer admin; all demo
+  users use the password `ledgerax-demo`.
 * **Tenancy → Customer accounts**: every customer, its plan, companies and
-  users. Adding a customer account also creates its customer admin
-  `admin@<account name>.com` (see [Users and access](users-and-access.md)).
+  users. A new customer has no users: add the person under *Users* first,
+  then link them to the account with *customer admin* ticked. No extra
+  login is ever created, because customers pay per user.
 * **Pricing plans → Plans and Features**: define plans (price per month,
   company and user limits, included features) and the features they can
   include. Pick a customer's plan on its account page.
 * **Users**: everyone who can sign in. Open a user and use the *password*
-  link ("this form") to set or reset their password, for example for a new
-  `admin@<name>.com` login.
+  link ("this form") to set or reset their password.
 * **Core → Audit events**: the full activity log across all customers.
 
 ## Switching "log in as" off at go-live
 
 Set the environment variable `LEDGERAX_PLATFORM_LOGIN_AS=false` on the web
 service. Production has it off unless you switch it on explicitly. When off,
-the Support card disappears and any running session ends on its next click.
+the *Log in as* buttons disappear and any running session ends on its next
+click. Choosing customer admins keeps working.

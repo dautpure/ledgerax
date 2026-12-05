@@ -9,8 +9,8 @@ For development and staging only. Production settings hard-disable it.
   `python manage.py purge_demo`.
 
 Each demo account is a Dutch group: a holding B.V. with one or two operating
-B.V.s (fake KvK and VAT numbers), a customer admin `admin@<surname>group.com`,
-an owner, a member, an accountant and a read-only user. Demo users sign in
+B.V.s (fake KvK and VAT numbers), an owner (who is also the customer admin),
+a member, an accountant and a read-only user. Demo users sign in
 with password `ledgerax-demo`.
 
 Only rows flagged `is_demo` are deleted. Real accounts and users are never

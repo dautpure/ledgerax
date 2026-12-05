@@ -5,8 +5,11 @@ them without asking for their password. It is always **read-only**.
 
 Who can use it:
 
-* **Platform admin**: as any customer user, from *Platform → Support → Log in
-  as a customer user*. This is switched off at go-live.
+* **Platform admin**: as any customer user, from *Platform → Support →
+  Customers and users*: pick the customer, find the company, and click *Log
+  in as* next to the user. The company list shows each user's role and who
+  the customer admin is, so you know whose view you open. This is switched
+  off at go-live.
 * **Customer admin**: as any user of their own account, from *Users & access*
   → *Log in as*. Only that account is visible, even if the user also works
   for another customer.

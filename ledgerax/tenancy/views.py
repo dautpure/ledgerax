@@ -1,6 +1,7 @@
-"""Views for read-only "log in as" sessions.
+"""Views for read-only "log in as" sessions and choosing customer admins.
 
-The platform admin picks a customer user on a platform page; a customer admin
+The platform admin drills down from a customer account to its companies and
+their users (with roles), and starts a session from there; a customer admin
 starts a session from the Users & access screen
 (:func:`ledgerax.web.team_views.user_login_as`). Both end with
 :func:`login_as_stop`.
@@ -12,14 +13,28 @@ from django.contrib import admin, messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, IntegerField, OuterRef, Q, QuerySet, Subquery
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from ledgerax.tenancy import impersonation
-from ledgerax.tenancy.models import AccountUser
+from ledgerax.tenancy.admins import LastAdminError, admin_candidate, set_customer_admin
+from ledgerax.tenancy.models import Account, AccountUser, Company, Membership
 from ledgerax.users.models import User
+
+
+def _count(qs: QuerySet) -> Subquery:
+    """Count the rows of a correlated queryset, for use in ``annotate``.
+
+    Args:
+        qs: A queryset filtered on ``OuterRef("pk")``.
+
+    Returns:
+        A subquery giving the count (0 when there are none).
+    """
+    counted = qs.order_by().values("account_id").annotate(n=Count("pk")).values("n")
+    return Subquery(counted, output_field=IntegerField())
 
 
 def _require_platform_login_as() -> None:
@@ -34,34 +49,32 @@ def _require_platform_login_as() -> None:
 
 @staff_member_required
 def platform_login_as(request: HttpRequest) -> HttpResponse:
-    """List customer users the platform admin can view as, read-only.
+    """Step 1 of platform "log in as": pick a customer account.
 
     Args:
-        request: GET with optional ``q`` (search) and ``page``.
+        request: GET with optional ``q`` (customer name or a user's e-mail) and ``page``.
 
     Returns:
-        The page inside the platform area.
+        The account list inside the platform area.
     """
-    _require_platform_login_as()
     q = (request.GET.get("q") or "").strip()
-    users = User.objects.filter(is_active=True, is_staff=False, is_superuser=False)
+    accounts = Account.objects.select_related("plan").annotate(
+        company_count=_count(Company.objects.filter(account=OuterRef("pk"))),
+        user_count=_count(AccountUser.objects.filter(account=OuterRef("pk"))),
+    )
     if q:
-        users = users.filter(
-            Q(email__icontains=q)
-            | Q(first_name__icontains=q)
-            | Q(last_name__icontains=q)
-            | Q(account_links__account__name__icontains=q)
-        ).distinct()
-    page = Paginator(users.order_by("email"), 50).get_page(request.GET.get("page"))
-    links: dict[int, list[AccountUser]] = {}
-    for link in AccountUser.objects.filter(user__in=list(page.object_list)).select_related(
-        "account"
-    ):
-        links.setdefault(link.user_id, []).append(link)
-    rows = [(u, links.get(u.pk, [])) for u in page.object_list]
+        by_user = AccountUser.objects.filter(user__email__icontains=q).values("account_id")
+        accounts = accounts.filter(Q(name__icontains=q) | Q(pk__in=by_user))
+    page = Paginator(accounts.order_by("name"), 50).get_page(request.GET.get("page"))
+    admins: dict[int, list[User]] = {}
+    for link in AccountUser.objects.filter(
+        account__in=list(page.object_list), is_admin=True
+    ).select_related("user"):
+        admins.setdefault(link.account_id, []).append(link.user)
+    rows = [(a, admins.get(a.pk, [])) for a in page.object_list]
     context = {
         **admin.site.each_context(request),
-        "title": "Log in as a customer user",
+        "title": "Customers and users",
         "rows": rows,
         "page": page,
         "q": q,
@@ -70,12 +83,87 @@ def platform_login_as(request: HttpRequest) -> HttpResponse:
 
 
 @staff_member_required
-@require_POST
-def platform_login_as_start(request: HttpRequest, pk: int) -> HttpResponse:
-    """Start a read-only session as a customer user.
+def platform_account(request: HttpRequest, pk: int) -> HttpResponse:
+    """Step 2: one customer's companies, with each company's users and roles.
+
+    The customer admins are listed first (they see every company). Each user
+    has a "Log in as" button that opens that company; the platform admin can
+    also make a user customer admin or take the role away here.
 
     Args:
-        request: POST from a platform admin.
+        request: GET from a platform admin.
+        pk: The customer account.
+
+    Returns:
+        The account page inside the platform area.
+    """
+    account = get_object_or_404(Account, pk=pk)
+    links = list(
+        AccountUser.objects.filter(account=account).select_related("user").order_by("user__email")
+    )
+    companies = list(Company.objects.filter(account=account).select_related("parent"))
+    members: dict[int, list[Membership]] = {}
+    with_role: set[int] = set()
+    for m in Membership.objects.filter(account=account).select_related("user"):
+        members.setdefault(m.company_id, []).append(m)
+        with_role.add(m.user_id)
+    admin_ids = {lk.user_id for lk in links if lk.is_admin}
+    context = {
+        **admin.site.each_context(request),
+        "title": account.name,
+        "account": account,
+        "admins": [link for link in links if link.is_admin],
+        "links": links,
+        "companies": [
+            (
+                c,
+                [
+                    (m, m.user_id in admin_ids)
+                    for m in sorted(members.get(c.pk, []), key=lambda m: m.user.email)
+                ],
+            )
+            for c in group_order(companies)
+        ],
+        "unassigned": [lk for lk in links if lk.user_id not in with_role and not lk.is_admin],
+        "suggested": None if any(lk.is_admin for lk in links) else admin_candidate(account),
+    }
+    return render(request, "platform/account.html", context)
+
+
+@staff_member_required
+@require_POST
+def platform_set_admin(request: HttpRequest, pk: int, user_pk: int) -> HttpResponse:
+    """Make a user customer admin of an account, or take the role away.
+
+    Args:
+        request: POST with ``is_admin`` = "1" or "0".
+        pk: The customer account.
+        user_pk: The user.
+
+    Returns:
+        A redirect back to the account page.
+    """
+    account = get_object_or_404(Account, pk=pk)
+    link = get_object_or_404(
+        AccountUser.objects.select_related("user"), account=account, user=user_pk
+    )
+    try:
+        set_customer_admin(account, link, request.POST.get("is_admin") == "1")
+    except LastAdminError as exc:
+        messages.error(request, str(exc))
+    else:
+        verb = "is now" if link.is_admin else "is no longer"
+        messages.success(request, f"{link.user.email} {verb} customer admin of {account.name}.")
+    return redirect("platform_account", pk=account.pk)
+
+
+@staff_member_required
+@require_POST
+def platform_login_as_start(request: HttpRequest, pk: int) -> HttpResponse:
+    """Step 3: start a read-only session as a customer user.
+
+    Args:
+        request: POST from a platform admin, optionally with ``company`` to open.
         pk: The customer user to view as.
 
     Returns:
@@ -84,6 +172,12 @@ def platform_login_as_start(request: HttpRequest, pk: int) -> HttpResponse:
     _require_platform_login_as()
     target = get_object_or_404(User, pk=pk)
     impersonation.start(request, target, None)
+    try:
+        company_id = int(request.POST.get("company", ""))
+    except ValueError:
+        company_id = 0
+    if company_id:
+        request.session[impersonation.COMPANY_KEY] = company_id
     return redirect("web:dashboard")
 
 
@@ -106,3 +200,29 @@ def login_as_stop(request: HttpRequest) -> HttpResponse:
     if session.kind == impersonation.PLATFORM:
         return redirect("platform_login_as")
     return redirect("web:users")
+
+
+def group_order(companies: list[Company]) -> list[Company]:
+    """Order companies top-down through the group: each parent before its subsidiaries.
+
+    Args:
+        companies: Companies of one account.
+
+    Returns:
+        The same companies, holdings first, siblings by name.
+    """
+    ids = {c.pk for c in companies}
+    children: dict[int | None, list[Company]] = {}
+    for c in companies:
+        parent = c.parent_id if c.parent_id in ids else None
+        children.setdefault(parent, []).append(c)
+    ordered: list[Company] = []
+
+    def walk(parent: int | None) -> None:
+        """Append the children of ``parent`` and their own subsidiaries."""
+        for c in sorted(children.get(parent, []), key=lambda c: c.name):
+            ordered.append(c)
+            walk(c.pk)
+
+    walk(None)
+    return ordered

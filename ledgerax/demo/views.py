@@ -67,8 +67,8 @@ def generate(request: HttpRequest) -> HttpResponse:
     else:
         messages.success(
             request,
-            f"Generated {summary}. Each account's admin@<name>.com and the other demo"
-            f" users sign in with password {DEMO_PASSWORD}.",
+            f"Generated {summary}. Each account's owner is its customer admin;"
+            f" demo users sign in with password {DEMO_PASSWORD}.",
         )
     return redirect("demo:tools")
 

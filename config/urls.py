@@ -15,6 +15,16 @@ urlpatterns = [
     path(f"{P}demo/", include("ledgerax.demo.urls")),
     path(f"{P}login-as/", tenancy_views.platform_login_as, name="platform_login_as"),
     path(
+        f"{P}login-as/account/<int:pk>/",
+        tenancy_views.platform_account,
+        name="platform_account",
+    ),
+    path(
+        f"{P}login-as/account/<int:pk>/admin/<int:user_pk>/",
+        tenancy_views.platform_set_admin,
+        name="platform_set_admin",
+    ),
+    path(
         f"{P}login-as/<int:pk>/",
         tenancy_views.platform_login_as_start,
         name="platform_login_as_start",

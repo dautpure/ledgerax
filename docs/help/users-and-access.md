@@ -7,9 +7,10 @@ in to your account and what they can see.
 
 * **Customer admin**: sees and edits every company in the account, adds
   companies, invites users, chooses their companies and roles, and can
-  [log in as](log-in-as.md) any of them, read-only. Each account starts with
-  one: `admin@<account name>.com`, for example `admin@davidgroup.com` for
-  "David Group".
+  [log in as](log-in-as.md) any of them, read-only. This is one of your own
+  users (usually the owner), not an extra login. The platform admin sets it,
+  and a customer admin can hand it on by ticking *Customer admin* for someone
+  else.
 * **Owner**: everything in that company, including its details.
 * **Accountant** and **Member**: day-to-day bookkeeping in that company.
 * **Read-only**: can look at that company but change nothing.

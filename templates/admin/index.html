@@ -14,13 +14,11 @@
 </div>
 <div class="lx-layout">
   <div class="lx-grid" id="content-main">
-    {% if platform_login_as_enabled %}
     <section class="lx-card">
-      <div class="lx-card-head"><span class="lx-icon">{% icon 'users' %}</span><div><h2><a href="{% url 'platform_login_as' %}">Support</a></h2><p>Read-only, recorded in the activity log</p></div></div>
-      <ul class="lx-rows"><li><a href="{% url 'platform_login_as' %}">Log in as a customer user</a></li></ul>
-      <p class="lx-desc">See the app exactly as a customer user sees it, without being able to change anything.</p>
+      <div class="lx-card-head"><span class="lx-icon">{% icon 'users' %}</span><div><h2><a href="{% url 'platform_login_as' %}">Support</a></h2><p>{% if platform_login_as_enabled %}Read-only, recorded in the activity log{% else %}Log in as is switched off{% endif %}</p></div></div>
+      <ul class="lx-rows"><li><a href="{% url 'platform_login_as' %}">Customers and users{% if platform_login_as_enabled %} · log in as{% endif %}</a></li></ul>
+      <p class="lx-desc">Pick a customer, see its companies and each user's role, choose the customer admin{% if platform_login_as_enabled %}, and view the app as a user without changing anything{% endif %}.</p>
     </section>
-    {% endif %}
     {% if demo_tools_enabled %}
     <section class="lx-card">
       <div class="lx-card-head"><span class="lx-icon lx-icon-warn">{% icon 'sparkles' %}</span><div><h2><a href="{% url 'demo:tools' %}">Development tools</a></h2><p>Switched off in production</p></div></div>

@@ -1,0 +1,6 @@
+<div style="display:flex;gap:6px;justify-content:flex-end">
+  {% if platform_login_as_enabled %}<form method="post" action="{% url 'platform_login_as_start' link_user.pk %}">{% csrf_token %}{% if company %}<input type="hidden" name="company" value="{{ company.pk }}">{% endif %}<input type="submit" class="default" value="Log in as (read-only)"></form>{% endif %}
+  <form method="post" action="{% url 'platform_set_admin' account.pk link_user.pk %}">{% csrf_token %}
+    {% if is_admin %}<input type="hidden" name="is_admin" value="0"><input type="submit" value="Remove as customer admin">{% else %}<input type="hidden" name="is_admin" value="1"><input type="submit" value="Make customer admin">{% endif %}
+  </form>
+</div>
