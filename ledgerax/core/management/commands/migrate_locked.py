@@ -80,12 +80,19 @@ def ensure_app_role(role: str, password: str) -> None:
     ident = sql.Identifier(role)
     with connection.cursor() as cur:
         cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", [role])
-        verb = "ALTER" if cur.fetchone() else "CREATE"
-        cur.execute(
-            sql.SQL(
-                verb + " ROLE {} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD {}"
-            ).format(ident, sql.Literal(password))
-        )
+        if cur.fetchone():
+            # Only a superuser may touch SUPERUSER/BYPASSRLS on an existing
+            # role, and RDS has none; the role was created without them.
+            cur.execute(
+                sql.SQL("ALTER ROLE {} WITH LOGIN PASSWORD {}").format(ident, sql.Literal(password))
+            )
+        else:
+            cur.execute(
+                sql.SQL(
+                    "CREATE ROLE {} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE"
+                    " PASSWORD {}"
+                ).format(ident, sql.Literal(password))
+            )
         for stmt in (
             "GRANT CONNECT ON DATABASE {db} TO {r}",
             "GRANT USAGE ON SCHEMA public TO {r}",

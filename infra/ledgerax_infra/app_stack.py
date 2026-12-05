@@ -64,7 +64,8 @@ class AppStack(Stack):
             self,
             "Logs",
             retention=logs.RetentionDays.ONE_YEAR if prod else logs.RetentionDays.THREE_MONTHS,
-            removal_policy=RemovalPolicy.RETAIN if prod else RemovalPolicy.DESTROY,
+            # Kept even if a failed first deploy rolls the stack back, so the cause stays readable.
+            removal_policy=RemovalPolicy.RETAIN,
         )
 
         task = ecs.FargateTaskDefinition(
