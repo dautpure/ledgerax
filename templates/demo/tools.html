@@ -1,11 +1,18 @@
 {% extends "admin/base_site.html" %}
 {% block title %}Demo data | Ledgerax platform{% endblock %}
+{% block extrahead %}{{ block.super }}{% if job.running %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
 {% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Demo data</div>{% endblock %}
 {% block content_title %}<h1>Demo data</h1>{% endblock %}
 {% block content %}
 <div id="content-main" style="max-width:760px">
   <p class="lx-note">Demo data is flagged <code>is_demo</code>. <strong>Delete</strong> removes only demo accounts (with their companies, books, links and roles) and demo users. Real data is never touched. These tools are switched off in production.</p>
 
+  {% if job %}
+  <section class="lx-card" style="margin-bottom:20px">
+    <div class="lx-card-head"><div><h2>{% if job.running %}Working on it{% elif job.failed %}Last run did not finish{% else %}Last run{% endif %}</h2>
+      <p>{{ job.summary }}{% if job.running %} (started {{ job.at|timesince }} ago; this page refreshes every 5 seconds){% else %} ({{ job.at|date:"j M Y H:i" }}){% endif %}</p></div></div>
+  </section>
+  {% endif %}
   <section class="lx-card" style="margin-bottom:20px">
     <div class="lx-card-head"><div><h2>Current demo data</h2></div></div>
     <dl class="lx-stats" style="margin:0">
@@ -28,12 +35,12 @@
       <div class="lx-field"><label for="id_accounts">Accounts to create</label><input id="id_accounts" type="number" name="accounts" min="1" max="50" value="3" style="width:120px"></div>
       <p class="lx-desc">Each account's owner is also its customer admin. All demo users sign in with the password <code>ledgerax-demo</code>. To look inside as platform admin, use <a href="{% url 'platform_login_as' %}">Log in as</a> (read-only).</p>
     </div>
-    <div class="lx-foot"><input type="submit" class="default" value="Generate demo data"></div>
+    <div class="lx-foot"><input type="submit" class="default" value="Generate demo data"{% if job.running %} disabled{% endif %}></div>
   </form>
 
   <form method="post" action="{% url 'demo:delete' %}" class="lx-card">{% csrf_token %}
     <div class="lx-card-head"><div><h2>Delete</h2><p>Removes every demo account and demo user. This cannot be undone.</p></div></div>
-    <div class="lx-foot"><input type="submit" class="button lx-danger" value="Delete all demo data" onclick="return confirm('Delete all demo accounts and demo users?')" {% if not counts.accounts and not counts.users %}disabled{% endif %}></div>
+    <div class="lx-foot"><input type="submit" class="button lx-danger" value="Delete all demo data"{% if job.running %} disabled{% endif %} onclick="return confirm('Delete all demo accounts and demo users?')" {% if not counts.accounts and not counts.users %}disabled{% endif %}></div>
   </form>
 </div>
 {% endblock %}
