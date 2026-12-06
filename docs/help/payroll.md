@@ -59,6 +59,11 @@ software or the Belastingdienst's portal.
 
 **Undo booking** reverses the latest booked month and makes it a draft again.
 
+### Keep the wage tax proof
+
+Use the **Attachments** card on the month for the wage tax filing receipt and
+payment proof. See [Attachments and documents](documents.md).
+
 ## How the figures are worked out
 
 * **Wage tax**: the month's wage × 12, taxed over the year's brackets, less

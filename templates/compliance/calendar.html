@@ -45,6 +45,7 @@
           <span class="badge badge-draft">{{ t.get_kind_display }}</span>
           {% if scope == "all" %}<span class="badge badge-sent">{{ t.company.name }}</span>{% endif %}
           {% if t.is_custom %}<span class="text-xs font-normal text-neutral-400">own task</span>{% endif %}
+          {% if t.company_id == tenant.company.pk %}<a href="{% url 'compliance:task' t.pk %}" class="inline-flex items-center gap-1 text-xs font-normal {% if t.attachment_count %}text-brand-600{% else %}text-neutral-400{% endif %} hover:text-brand-700" title="Proof and details">{% icon 'paperclip' 'size-3.5' %}{% if t.attachment_count %}{{ t.attachment_count }}{% else %}Add proof{% endif %}</a>{% endif %}
         </p>
         {% if t.detail %}<p class="mt-0.5 text-[13px] text-neutral-600">{{ t.detail }}</p>{% endif %}
         {% if t.note %}<p class="mt-0.5 text-xs text-neutral-500">Note: {{ t.note }}</p>{% endif %}

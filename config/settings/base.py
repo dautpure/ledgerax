@@ -5,6 +5,7 @@ Values that differ per environment come from environment variables (see
 """
 
 from pathlib import Path
+from typing import Any
 
 import environ
 
@@ -48,6 +49,7 @@ INSTALLED_APPS = [
     "ledgerax.corporate",
     "ledgerax.payroll",
     "ledgerax.compliance",
+    "ledgerax.attachments",
     "ledgerax.demo",
     "ledgerax.signup",
     "ledgerax.web",
@@ -203,9 +205,32 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STORAGES = {
+MEDIA_ROOT = env("MEDIA_ROOT", default=str(BASE_DIR / "media"))
+STORAGES: dict[str, dict[str, Any]] = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    # Attachments (proof: invoices, receipts, contracts). Local disk in
+    # development; the S3 documents bucket (Object Lock, 7 years) when
+    # DOCUMENTS_BUCKET is set. Files are always served through the app, which
+    # checks tenant and company access, never by a public or signed S3 URL.
+    "attachments": (
+        {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": DOCUMENTS_BUCKET,
+                "region_name": env("AWS_REGION", default="eu-central-1"),
+                "file_overwrite": False,
+                "default_acl": None,
+                "querystring_auth": True,
+                "object_parameters": {"ServerSideEncryption": "AES256"},
+            },
+        }
+        if DOCUMENTS_BUCKET
+        else {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+            "OPTIONS": {"location": str(Path(MEDIA_ROOT) / "attachments-store")},
+        }
+    ),
 }
 
 SESSION_COOKIE_HTTPONLY = True

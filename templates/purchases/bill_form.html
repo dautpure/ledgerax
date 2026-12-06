@@ -8,7 +8,7 @@
   <h1 class="page-title mt-2">{% if bill %}Edit bill{% else %}New bill{% endif %}</h1>
   <p class="page-subtitle">Copy the amounts excluding VAT from the supplier's invoice. VAT is calculated per line; reverse-charged VAT is declared and deducted for you.</p>
 </div>
-<form method="post" class="space-y-6">{% csrf_token %}
+<form method="post" enctype="multipart/form-data" class="space-y-6">{% csrf_token %}
   {% include "web/_form_errors.html" %}
   <section class="card"><div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-4">
     {% include "web/_field.html" with field=form.contact wrap="sm:col-span-2" %}
@@ -26,7 +26,14 @@
     <template>{% include "purchases/_line_row.html" with f=formset.empty_form %}</template>
     <div class="border-t border-neutral-100 px-4 py-3"><button type="button" class="btn btn-ghost btn-sm" data-formset-add>{% icon 'plus' 'size-4' %} Add line</button></div>
   </section>
-  <section class="card"><div class="card-body">{% include "web/_field.html" with field=form.notes %}</div></section>
+  <section class="card"><div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+    {% include "web/_field.html" with field=form.notes %}
+    <div>
+      <label class="label" for="id_files">{% icon 'paperclip' 'size-4 inline' %} Supplier's invoice <span class="font-normal text-neutral-400">(PDF, e-invoice XML or scan)</span></label>
+      <input id="id_files" type="file" name="files" multiple accept="{{ accept }}" class="block w-full text-sm text-neutral-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100">
+      <p class="mt-1 text-xs text-neutral-500">{% if bill %}Adds to the files already attached. {% endif %}You need the invoice to deduct its VAT; it is kept for 7 years.</p>
+    </div>
+  </div></section>
   <div class="flex justify-end gap-2">
     <a href="{% if bill %}{% url 'purchases:bill_detail' bill.pk %}{% else %}{% url 'purchases:bills' %}{% endif %}" class="btn btn-secondary">Cancel</a>
     <button class="btn btn-secondary" name="save">Save draft</button>

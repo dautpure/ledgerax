@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% load attachments %}
 {% load ui %}
 {% block title %}{{ contact.name }}{% endblock %}
 {% block crumb %}{{ contact.name }}{% endblock %}
@@ -64,6 +65,7 @@
   </div>
 
   <div class="space-y-6">
+    {% attachments_card contact %}
     <section class="card">
       <div class="card-header"><h2 class="card-title">Details</h2></div>
       <dl class="divide-y divide-neutral-100 text-sm">

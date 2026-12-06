@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% load attachments %}
 {% load ui %}
 {% block title %}{{ entry.number }}{% endblock %}
 {% block crumb %}{{ entry.number }}{% endblock %}
@@ -33,4 +34,5 @@
     <tfoot><tr><td colspan="4" class="px-4 py-3 text-right text-[13px] font-medium text-neutral-500">Total</td><td class="num px-4 py-3 font-semibold">{{ entry.total|eur }}</td><td class="num px-4 py-3 font-semibold">{{ entry.total|eur }}</td></tr></tfoot>
   </table>
 </div>
+<div class="mt-6 max-w-2xl">{% attachments_card entry %}</div>
 {% endblock %}

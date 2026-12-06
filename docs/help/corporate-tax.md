@@ -49,6 +49,11 @@ after the year end** (1 June), extendable when an adviser files for you.
 
 **Undo booking** reverses it, for example after changing an adjustment.
 
+### Keep returns and assessments
+
+Use the **Attachments** card on the year's Vpb page for the filed return and
+the (provisional) assessments (voorlopige aanslagen). See [Attachments and documents](documents.md).
+
 ## Fiscal unity
 
 A holding that forms a **fiscal unity** for Vpb with its subsidiaries files

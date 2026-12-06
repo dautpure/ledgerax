@@ -59,6 +59,11 @@ Open a line under **To match** and choose one of:
 Check: the line moves out of *To match*, and the linked invoice or bill shows
 **Paid** once it is fully linked.
 
+### Attach payment proof
+
+Open a bank line and use the **Attachments** card for a payment confirmation,
+loan statement or bank advice that explains the line. See [Attachments and documents](documents.md).
+
 ## What linking books
 
 | Linked to | Posting |

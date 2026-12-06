@@ -1,0 +1,49 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Documents{% endblock %}
+{% block crumb %}Documents{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+  <h1 class="page-title mt-1">Documents</h1>
+  <p class="page-subtitle">Every file attached to a record of this company: supplier invoices, receipts, contracts, filings and proof. Files on booked records are kept for 7 years and cannot be removed.</p>
+</div>
+<form method="get" class="mb-4 flex flex-wrap items-center gap-3">
+  <select name="type" class="input h-9 w-56" onchange="this.form.submit()" aria-label="Record type">
+    <option value="">All record types</option>
+    {% for value, title in types %}<option value="{{ value }}"{% if value == kind %} selected{% endif %}>{{ title }}</option>{% endfor %}
+  </select>
+  <input type="search" name="q" value="{{ q }}" placeholder="File name or note" class="input h-9 w-64">
+  <label class="flex items-center gap-2 text-[13px] text-neutral-600"><input type="checkbox" name="removed" value="1"{% if show_removed %} checked{% endif %} onchange="this.form.submit()"> Show removed files</label>
+  <span class="ml-auto text-[13px] text-neutral-500">{{ total }} file{{ total|pluralize }}</span>
+</form>
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>File</th><th>Attached to</th><th>Added</th><th>Kept until</th><th class="num">Size</th></tr></thead>
+    <tbody>
+      {% for it in items %}{% with a=it.a %}
+      <tr>
+        <td>
+          <a href="{% url 'attachments:download' a.pk %}" target="_blank" rel="noopener" class="font-medium {% if a.is_removed %}text-neutral-400 line-through{% else %}text-neutral-900 hover:text-brand-700{% endif %}">{{ a.name }}</a>
+          {% if a.note %}<span class="block text-xs text-neutral-500">{{ a.note }}</span>{% endif %}
+          {% if a.is_removed %}<span class="block text-xs text-neutral-500">Removed {{ a.removed_at|date:"d-m-Y" }}{% if a.removed_by %} by {{ a.removed_by.email }}{% endif %}</span>{% endif %}
+        </td>
+        <td><span class="text-xs text-neutral-500">{{ it.kind }}</span><br>{% if it.url %}<a href="{{ it.url }}" class="text-brand-600 hover:text-brand-700">{{ it.record }}</a>{% else %}<span class="text-neutral-400">Record deleted</span>{% endif %}</td>
+        <td class="text-neutral-600 tabular-nums">{{ a.uploaded_at|date:"d-m-Y" }}{% if a.uploaded_by %}<span class="block text-xs text-neutral-500">{{ a.uploaded_by.email }}</span>{% endif %}</td>
+        <td class="text-neutral-600 tabular-nums">{{ a.retain_until|date:"d-m-Y" }}</td>
+        <td class="num text-neutral-600">{{ a.size|filesizeformat }}</td>
+      </tr>
+      {% endwith %}{% empty %}
+      <tr><td colspan="5"><div class="empty"><span class="empty-icon">{% icon 'paperclip' 'size-5' %}</span><p class="mt-4 text-sm font-semibold text-neutral-900">No documents yet</p><p class="mt-1 text-sm text-neutral-500">Open a bill, expense, contact or other record and use its Attachments card.</p></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page.has_other_pages %}
+<nav class="mt-4 flex items-center justify-between text-[13px]">
+  {% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="?type={{ kind }}&q={{ q|urlencode }}{% if show_removed %}&removed=1{% endif %}&page={{ page.previous_page_number }}">Previous</a>{% else %}<span></span>{% endif %}
+  <span class="text-neutral-500">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-secondary btn-sm" href="?type={{ kind }}&q={{ q|urlencode }}{% if show_removed %}&removed=1{% endif %}&page={{ page.next_page_number }}">Next</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

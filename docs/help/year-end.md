@@ -40,6 +40,11 @@ Dutch B.V. is:
    filing, the **KvK filing date**. Click **Save dates**. Check: the
    compliance calendar ticks off both tasks.
 
+### Keep the signed accounts
+
+Open the year and use the **Attachments** card for the signed annual accounts,
+the shareholders' adoption resolution and the KvK filing receipt. See [Attachments and documents](documents.md).
+
 ## Reopening
 
 **Reopen to make changes** reverses the closing entry and unlocks the year.

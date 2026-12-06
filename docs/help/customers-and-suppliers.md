@@ -35,6 +35,12 @@ invoice is due) and a default hourly rate for timesheets.
 5. Under *People* click **Add person** for the people you deal with there and
    mark one as primary.
 
+### Keep contracts with the contact
+
+Open the customer or supplier and use the **Attachments** card for contracts,
+framework agreements, a KvK extract or a signed order. Check: the file is
+listed. See [Attachments and documents](documents.md).
+
 ## What to check
 
 * New invoice lines start at the rate that fits the customer: 21% for Dutch

@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% load attachments %}
 {% load ui %}
 {% block title %}VAT return {{ period }}{% endblock %}
 {% block crumb %}VAT return {{ period }}{% endblock %}
@@ -55,6 +56,7 @@
   </div>
 
   <div class="space-y-6 lg:col-span-2">
+    {% attachments_card period %}
     {% if can_write and not unity %}
     <section class="card">
       <div class="card-header"><h2 class="card-title">Next step</h2></div>

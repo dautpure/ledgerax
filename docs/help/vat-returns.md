@@ -60,6 +60,12 @@ If the quarter has EU sales (box 3b), the return page lists them per customer
 VAT number. Enter those lines in the ICP return in Mijn Belastingdienst
 Zakelijk. A missing VAT number is shown in red; add it on the customer.
 
+### Keep the filing proof
+
+Open the quarter and use the **Attachments** card for the filing confirmation
+from Mijn Belastingdienst Zakelijk, the assessment and the payment proof. See
+[Attachments and documents](documents.md).
+
 ## Good to know
 
 * **Ledgerax never files returns for you.** It prepares the figures exactly

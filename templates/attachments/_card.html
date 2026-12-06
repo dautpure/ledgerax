@@ -1,0 +1,43 @@
+{% load ui %}{% if show %}
+<section class="card" id="attachments">
+  <div class="card-header">
+    <h2 class="card-title flex items-center gap-2">{% icon 'paperclip' 'size-4 text-neutral-500' %} Attachments{% if rows %} <span class="badge badge-draft">{{ rows|length }}</span>{% endif %}</h2>
+    <a href="{% url 'attachments:archive' %}?type={{ label }}" class="text-xs font-medium text-brand-600 hover:text-brand-700">All documents</a>
+  </div>
+  {% if rows %}
+  <ul class="divide-y divide-neutral-100">
+    {% for r in rows %}{% with a=r.attachment %}
+    <li class="flex items-center gap-3 px-5 py-2.5 text-sm">
+      <span class="inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-[10px] font-semibold tracking-wide text-neutral-600">{{ a.extension|truncatechars:5 }}</span>
+      <div class="min-w-0 flex-1">
+        <a href="{% url 'attachments:download' a.pk %}" target="_blank" rel="noopener" class="block truncate font-medium text-brand-600 hover:text-brand-700" title="{{ a.name }}">{{ a.name }}</a>
+        <p class="truncate text-xs text-neutral-500">{{ a.size|filesizeformat }} · {{ a.uploaded_at|date:"d-m-Y H:i" }}{% if a.uploaded_by %} · {{ a.uploaded_by.get_full_name|default:a.uploaded_by.email }}{% endif %}{% if a.note %} · {{ a.note }}{% endif %}</p>
+      </div>
+      {% if r.can_remove %}
+      <form method="post" action="{% url 'attachments:remove' a.pk %}" onsubmit="return confirm('Remove {{ a.name|escapejs }} from this {{ target.title|lower }}? The file stays in the documents archive.')">
+        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-ghost btn-sm" title="Remove">Remove</button>
+      </form>
+      {% elif r.lock_reason and can_write %}
+      <span class="text-neutral-400" title="{{ r.lock_reason }}">{% icon 'lock' 'size-4' %}<span class="sr-only">{{ r.lock_reason }}</span></span>
+      {% endif %}
+    </li>
+    {% endwith %}{% endfor %}
+  </ul>
+  {% else %}
+  <p class="px-5 py-3 text-sm text-neutral-500">No files attached yet.</p>
+  {% endif %}
+  {% if can_write %}
+  <form method="post" enctype="multipart/form-data" action="{% url 'attachments:upload' label obj.pk %}" class="space-y-2 border-t border-neutral-100 px-5 py-3.5">
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ next }}">
+    <label class="label" for="att-files-{{ label }}-{{ obj.pk }}">Add files</label>
+    <input id="att-files-{{ label }}-{{ obj.pk }}" type="file" name="files" multiple required accept="{{ accept }}" class="block w-full text-sm text-neutral-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100">
+    <input type="text" name="note" maxlength="200" placeholder="Note (optional), e.g. signed copy" class="input" aria-label="Note">
+    <div class="flex items-center justify-between gap-3">
+      <p class="text-xs text-neutral-500">{{ target.hint }} Max {{ max_mb }} MB per file.</p>
+      <button class="btn btn-secondary btn-sm">{% icon 'upload' 'size-4' %} Attach</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endif %}

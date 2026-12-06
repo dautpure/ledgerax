@@ -1,28 +1,10 @@
 {% extends "layouts/app.html" %}
 {% load ui %}
-{% block title %}Add expense{{ account_rates|json_script:"account-rates" }}
-<script>
-  // Picking a cost account moves the VAT to that account's usual rate (e.g. meals at 9%).
-  const accountRates = JSON.parse(document.getElementById("account-rates").textContent);
-  document.getElementById("id_expense_account").addEventListener("change", (e) => {
-    const rate = accountRates[e.target.value];
-    if (rate) document.getElementById("id_tax_rate").value = rate;
-  });
-</script>
-{% endblock %}
-{% block crumb %}Add expense{{ account_rates|json_script:"account-rates" }}
-<script>
-  // Picking a cost account moves the VAT to that account's usual rate (e.g. meals at 9%).
-  const accountRates = JSON.parse(document.getElementById("account-rates").textContent);
-  document.getElementById("id_expense_account").addEventListener("change", (e) => {
-    const rate = accountRates[e.target.value];
-    if (rate) document.getElementById("id_tax_rate").value = rate;
-  });
-</script>
-{% endblock %}
+{% block title %}Add expense{% endblock %}
+{% block crumb %}Add expense{% endblock %}
 {% block content %}
 <div class="mb-6"><h1 class="page-title">Add expense</h1><p class="page-subtitle">Enter the total on the receipt. Saving posts it to the ledger straight away; to undo, void it.</p></div>
-<form method="post" class="card max-w-2xl">{% csrf_token %}
+<form method="post" enctype="multipart/form-data" class="card max-w-2xl">{% csrf_token %}
   <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
     <div class="sm:col-span-2">{% include "web/_form_errors.html" %}</div>
     {% include "web/_field.html" with field=form.date %}
@@ -32,6 +14,11 @@
     {% include "web/_field.html" with field=form.tax_rate %}
     {% include "web/_field.html" with field=form.gross_amount %}
     {% include "web/_field.html" with field=form.paid_from %}
+    <div class="sm:col-span-2">
+      <label class="label" for="id_files">{% icon 'paperclip' 'size-4 inline' %} Receipt <span class="font-normal text-neutral-400">(photo, scan or PDF)</span></label>
+      <input id="id_files" type="file" name="files" multiple accept="{{ accept }}" class="block w-full text-sm text-neutral-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100">
+      <p class="mt-1 text-xs text-neutral-500">Keep the receipt: without it the VAT cannot be deducted. It is kept for 7 years.</p>
+    </div>
   </div>
   <div class="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3.5">
     <a href="{% url 'purchases:expenses' %}" class="btn btn-secondary">Cancel</a>

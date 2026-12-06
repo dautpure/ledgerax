@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% load attachments %}
 {% load ui %}
 {% block title %}Dividend {{ d.number }}{% endblock %}
 {% block crumb %}Dividend {{ d.number }}{% endblock %}
@@ -30,6 +31,7 @@
   </section>
 
   <div class="space-y-6 lg:col-span-2">
+    {% attachments_card d %}
     <section class="card">
       <div class="card-body text-sm">
         <p class="eyebrow">Free reserves on {{ d.decision_date|date:"j M Y" }}</p>

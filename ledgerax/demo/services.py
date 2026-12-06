@@ -15,12 +15,14 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from ledgerax.attachments.models import Attachment
 from ledgerax.bank.models import BankTransaction
 from ledgerax.books.models import VatUnity, VatUnityMember
 from ledgerax.catalog.models import Item
 from ledgerax.core import audit
 from ledgerax.core.rls import bypass_rls
 from ledgerax.crm.models import Contact
+from ledgerax.demo.attachments_demo import seed_company_attachments
 from ledgerax.demo.bank_demo import seed_company_bank
 from ledgerax.demo.books_demo import BooksCounts, seed_company_books
 from ledgerax.demo.compliance_demo import seed_company_compliance, seed_handled_history
@@ -64,6 +66,7 @@ class DemoSummary:
         items: Products and services.
         bank_lines: Imported bank statement lines.
         employees: Employees on the payroll.
+        attachments: Files attached to records.
     """
 
     accounts: int = 0
@@ -78,6 +81,7 @@ class DemoSummary:
     items: int = 0
     bank_lines: int = 0
     employees: int = 0
+    attachments: int = 0
 
     def __str__(self) -> str:
         """Return a one-line summary for messages and logs."""
@@ -86,7 +90,8 @@ class DemoSummary:
             f"{self.users} users, {self.memberships} memberships, "
             f"{self.invoices} invoices, {self.bills} bills, {self.expenses} expenses, "
             f"{self.time_entries} time entries, {self.items} items, "
-            f"{self.bank_lines} bank lines, {self.employees} employees"
+            f"{self.bank_lines} bank lines, {self.employees} employees, "
+            f"{self.attachments} attachments"
         )
 
     def __add__(self, other: DemoSummary) -> DemoSummary:
@@ -148,7 +153,9 @@ def _seed_account() -> DemoSummary:
     compliance calendars, Vpb estimates and a draft dividend come from
     :mod:`ledgerax.demo.compliance_demo`; the payroll, with the owner as DGA
     employed by the holding and a management fee paid by the first werk-BV,
-    from :mod:`ledgerax.demo.payroll_demo`.
+    from :mod:`ledgerax.demo.payroll_demo`. Demo PDFs are attached to bills,
+    expenses, a customer and each operating company
+    (:mod:`ledgerax.demo.attachments_demo`).
 
     The users are an owner of every company, who is also the customer admin,
     an accountant, a member of one operating BV and a read-only viewer of the
@@ -233,6 +240,9 @@ def _seed_account() -> DemoSummary:
     seed_company_compliance(holding, companies, operating, owner)  # type: ignore[arg-type]
     employees = seed_company_payroll(holding, werk_bvs[0], owner)  # type: ignore[arg-type]
     seed_handled_history(companies, owner)  # type: ignore[arg-type]
+    attachments = 0
+    for company in operating:
+        attachments += seed_company_attachments(company, owner)  # type: ignore[arg-type]
     account_id: int = holding.account_id  # type: ignore[attr-defined]
     return DemoSummary(
         accounts=1,
@@ -247,6 +257,7 @@ def _seed_account() -> DemoSummary:
         items=books.items,
         bank_lines=bank_lines,
         employees=employees,
+        attachments=attachments,
     )
 
 
@@ -299,6 +310,7 @@ def demo_counts() -> DemoSummary:
             items=Item.objects.filter(account__in=demo_accounts).count(),
             bank_lines=BankTransaction.objects.filter(account__in=demo_accounts).count(),
             employees=Employee.objects.filter(account__in=demo_accounts).count(),
+            attachments=Attachment.objects.filter(account__in=demo_accounts).count(),
         )
 
 

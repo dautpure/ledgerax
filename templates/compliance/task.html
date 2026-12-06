@@ -1,0 +1,41 @@
+{% extends "layouts/app.html" %}
+{% load ui attachments %}
+{% block title %}{{ t.title }}{% endblock %}
+{% block crumb %}{{ t.title }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="flex items-center gap-2"><span class="badge badge-draft">{{ t.get_kind_display }}</span>{% if t.period_label %}<span class="text-[13px] text-neutral-500">{{ t.period_label }}</span>{% endif %}</p>
+    <h1 class="page-title mt-2">{{ t.title }}</h1>
+    <p class="page-subtitle">Due {{ t.due_date|date:"j F Y" }} · {{ t.get_status_display }}{% if t.done_on and not t.is_open %} {{ t.done_on|date:"j M Y" }}{% if t.done_by %} by {{ t.done_by }}{% endif %}{% endif %}</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="{% url 'compliance:calendar' %}" class="btn btn-secondary">Back to calendar</a>
+    {% if t.link %}<a href="{{ t.link }}" class="btn btn-secondary">Open the screen</a>{% endif %}
+    {% if can_write %}
+      {% if t.is_open %}
+      <form method="post" action="{% url 'compliance:task_status' t.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="status" value="done"><button class="btn btn-primary">{% icon 'check' 'size-4' %} Mark done</button></form>
+      {% else %}
+      <form method="post" action="{% url 'compliance:task_status' t.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="status" value="open"><button class="btn btn-ghost">Reopen</button></form>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+<div class="grid max-w-5xl grid-cols-1 gap-6 lg:grid-cols-5">
+  <section class="card self-start lg:col-span-3">
+    <div class="card-header"><h2 class="card-title">What to do</h2></div>
+    <div class="card-body space-y-3 text-sm text-neutral-700">
+      <p>{{ t.detail|default:"No further explanation." }}</p>
+      {% if t.note %}<p class="text-neutral-500">Note: {{ t.note }}</p>{% endif %}
+      {% if can_write %}
+      <form method="post" action="{% url 'compliance:task_status' t.pk %}" class="flex items-end gap-2 border-t border-neutral-100 pt-3">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="status" value="{{ t.status }}">
+        <div class="flex-1"><label class="label" for="id_note">Note, e.g. a reference number</label><input id="id_note" name="note" value="{{ t.note }}" maxlength="200" class="input"></div>
+        <button class="btn btn-secondary btn-sm">Save note</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+  <div class="space-y-6 lg:col-span-2">{% attachments_card t %}</div>
+</div>
+{% endblock %}

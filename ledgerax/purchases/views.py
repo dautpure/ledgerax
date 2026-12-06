@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import datetime as dt
+from typing import Any
 
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 
+from ledgerax.attachments import services as attachments
 from ledgerax.bank.services import document_box
 from ledgerax.books.chart import ensure_chart
 from ledgerax.books.posting import PostingError
@@ -98,20 +101,47 @@ def _edit_bill(request: HttpRequest, bill: Bill | None) -> HttpResponse:
     formset = BillLineFormSet(
         request.POST or None, instance=bill or Bill(), form_kwargs={"company": company}
     )
+    files = request.FILES.getlist("files")
     if request.method == "POST" and form.is_valid() and formset.is_valid():
-        with transaction.atomic():
-            doc = form.save(commit=False)
+        try:
+            with transaction.atomic():
+                doc = form.save(commit=False)
+                if bill is None:
+                    doc.company = company
+                    doc.account_id = company.account_id
+                doc.save()
+                formset.instance = doc
+                formset.save()
+                services.recalculate(doc)
+                if files:
+                    attachments.add(doc, files, request.user)
+        except ValidationError as exc:
             if bill is None:
-                doc.company = company
-                doc.account_id = company.account_id
-            doc.save()
-            formset.instance = doc
-            formset.save()
-            services.recalculate(doc)
+                form.instance.pk = None
+            form.add_error(None, exc.messages)
+            return _bill_form(request, form, formset, bill)
         if "approve" in request.POST:
             return _approve(request, doc)
         messages.success(request, "Bill saved as draft.")
         return redirect("purchases:bill_detail", pk=doc.pk)
+    return _bill_form(request, form, formset, bill)
+
+
+def _bill_form(
+    request: HttpRequest, form: BillForm, formset: Any, bill: Bill | None
+) -> HttpResponse:
+    """Render the bill form.
+
+    Args:
+        request: The current request.
+        form: The bill header form.
+        formset: The line formset.
+        bill: The draft being edited, or None for a new bill.
+
+    Returns:
+        The form page.
+    """
+    company = request.company  # type: ignore[attr-defined]
     suppliers = Contact.objects.filter(company=company, is_supplier=True, is_active=True)
     context = {
         "form": form,
@@ -120,6 +150,7 @@ def _edit_bill(request: HttpRequest, bill: Bill | None) -> HttpResponse:
         "contact_rates": contact_rate_map(company, suppliers, "purchase"),
         "item_data": purchase_picker_data(company),
         "account_rates": account_rate_map(company),
+        "accept": attachments.ACCEPT,
     }
     return shell(request, "purchases/bill_form.html", context, "bills")
 
@@ -292,20 +323,30 @@ def expense_create(request: HttpRequest) -> HttpResponse:
     company = request.company  # type: ignore[attr-defined]
     ensure_chart(company)
     form = ExpenseForm(request.POST or None, company=company)
+    files = request.FILES.getlist("files")
     if request.method == "POST" and form.is_valid():
         expense = form.save(commit=False)
         expense.company = company
         expense.user = request.user
         try:
-            services.post_expense(expense, request.user)  # type: ignore[arg-type]
-        except PostingError as exc:
-            form.add_error(None, str(exc))
+            attachments.check_files(files)
+            with transaction.atomic():
+                services.post_expense(expense, request.user)  # type: ignore[arg-type]
+                if files:
+                    attachments.add(expense, files, request.user)
+        except (PostingError, ValidationError) as exc:
+            expense.pk = None
+            form.add_error(None, exc.messages if isinstance(exc, ValidationError) else str(exc))
         else:
             messages.success(
                 request, f"Expense posted: {expense.gross_amount} incl. {expense.vat_amount} VAT."
             )
             return redirect("purchases:expenses")
-    context = {"form": form, "account_rates": account_rate_map(company)}
+    context = {
+        "form": form,
+        "account_rates": account_rate_map(company),
+        "accept": attachments.ACCEPT,
+    }
     return shell(request, "purchases/expense_form.html", context, "expenses")
 
 
