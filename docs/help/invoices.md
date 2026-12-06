@@ -1,53 +1,83 @@
+---
+title: Invoices
+summary: Bill a customer with a legally correct, gap-free numbered invoice that posts itself to the books and the VAT quarter.
+section: Sales
+order: 3
+screens: [sales:invoices, sales:create, sales:detail, sales:edit, sales:print]
+keywords: [factuur, facturen, verkoopfactuur, sales invoice, factuurnummer, debiteuren, receivable, finalise]
+---
+
 # Invoices
 
-*Sales → Invoices* lists your sales invoices with tabs for drafts, open,
-overdue and paid invoices, and a total of the final invoices shown.
+## What it is for
 
-## Creating an invoice
+An invoice is the legal document that tells your customer what to pay and
+tells the Belastingdienst how much VAT you charged. Dutch rules require,
+among other things:
 
-1. **New invoice**, pick the customer, the invoice date and (optionally) a
-   due date and their reference (purchase order).
-2. Add lines. Pick a **product or service** to fill in the description,
-   price, VAT rate and revenue account in one go, or type them yourself.
-   Everything an item fills in can still be changed on the line. Prices are
-   **excluding VAT**. Without a revenue account, one is picked from the VAT
-   rate. **Add line** adds a row; tick the box at the end to remove one.
-3. **Save draft** to finish later, or **Save and finalise**.
+* a **unique, consecutive number** without gaps;
+* your name, address, KvK and VAT number, and the customer's name and
+  address (plus their VAT number for reverse charge);
+* the date, a description of what you delivered, the amount excluding VAT,
+  the VAT rate and the VAT amount per rate.
 
-VAT is calculated per rate on the total of the lines, which is how Dutch
-invoices are normally shown.
+Once sent, an invoice may not be changed; a mistake is corrected with a
+[credit note](credit-notes.md). The VAT on the invoice belongs to the VAT
+quarter of the invoice date, even if the customer pays later.
 
-New lines start at the customer's usual rate: 21% for Dutch customers,
-reverse charge for EU businesses with a VAT number, export for customers
-outside the EU. For those foreign customers the customer's rate also wins
-over the rate of a picked item. The rates themselves are managed under
-*Settings → Tax rates*.
+## How to do it in Ledgerax
 
-## Finalising
+### Create and send an invoice
+
+1. Go to *Sales → Invoices* and click **New invoice**.
+2. Pick the **customer**, the **invoice date**, optionally a **due date**
+   (otherwise the customer's payment terms apply) and their reference, such
+   as a purchase order number.
+3. Add lines. Pick a **product or service** to fill in description, price,
+   VAT rate and revenue account at once, or type them yourself. Prices are
+   **excluding VAT**. **Add line** adds a row; tick the box at the end of a
+   line to remove it.
+4. Check the totals at the bottom: subtotal, VAT per rate and total.
+5. Click **Save draft** to finish later, or **Save and finalise**.
+   Check: the invoice now has a number like `2026-0001`, the status is
+   *Open* and a **VAT quarter** is shown.
+6. Click **Print / PDF** and use your browser's *Save as PDF*. Send the PDF
+   to the customer.
+
+### When the customer pays
+
+1. Upload your bank statement (see [Bank and reconciliation](bank.md)).
+2. On the invoice click **Find bank payment**, or open the bank line and link
+   it. Check: the invoice shows **Paid**.
+
+## What happens when you finalise
 
 Finalising cannot be undone. It:
 
-* gives the invoice the next number in the year's series (`2026-0001`, ...).
-  Numbers are gap-free and never reused, as Dutch law requires;
-* posts it to the general ledger: accounts receivable against revenue and
-  VAT payable;
-* links it to the **VAT quarter** of its date, so it shows up in that
-  quarter's VAT figures. If that quarter's return is already final, the
-  invoice is reported in the next open quarter instead.
+* gives the invoice the next number in the year's series. Numbers are
+  gap-free and never reused;
+* posts it to the general ledger: accounts receivable (debit) against revenue
+  and VAT payable (credit);
+* links it to the **VAT quarter** of its date. If that quarter's return is
+  already final, the invoice is reported in the next open quarter.
 
-Reverse-charged invoices need the customer's VAT number and print the
-mandatory "VAT reverse-charged" text.
+## What to check
 
-## After finalising
+* Your company details (name, address, KvK, VAT number, IBAN) on the printed
+  invoice. Fill them in under [Company details](company-details.md).
+* Reverse-charged invoices need the customer's VAT number and print the
+  mandatory *"VAT reverse-charged"* text.
+* The *Overdue* tab: invoices past their due date that are not paid.
 
-* **Print / PDF** opens a printable invoice with your company details
-  (set them under *Settings → Company details*): name, address, KvK, VAT
-  number and IBAN. Use your browser's *Save as PDF*.
-* The **Bank** card shows the payment. Press **Find bank payment** to link
-  the bank line that fits, or pick one of the possible lines (see
-  [Bank and reconciliation](bank.md)). *Paid another way* is only for a
-  payment that will never show on a bank statement, such as cash.
-* **Credit** starts a credit note to correct the invoice (see
-  [Credit notes](credit-notes.md)).
+## Good to know
 
-Drafts can be deleted; time entries on a deleted draft become unbilled again.
+* VAT is calculated per rate on the total of the lines, as Dutch invoices
+  normally show it.
+* New lines start at the customer's usual rate; for foreign customers that
+  rate wins over the item's rate. Rates are managed under
+  [Tax rates](tax-rates.md).
+* Drafts can be deleted; time entries on a deleted draft become unbilled
+  again.
+* *Paid another way* → **Mark paid** is only for a payment that will never
+  show on a bank statement, such as cash.
+* **Credit** on a final invoice starts a [credit note](credit-notes.md).

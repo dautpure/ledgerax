@@ -1,0 +1,27 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Academy{% endblock %}
+{% block crumb %}Academy{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">Help</p>
+    <h1 class="page-title mt-1">Ledgerax Academy</h1>
+    <p class="page-subtitle max-w-3xl">Short courses. Each lesson explains why the task exists in a Dutch company, then walks you through it in Ledgerax, and ends with a few questions to check yourself.</p>
+  </div>
+  <a href="{% url 'help:index' %}" class="btn btn-secondary">{% icon 'help' 'size-4' %} Help center</a>
+</div>
+<div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+  {% for c in courses %}
+  <a href="{{ c.url }}" class="card flex flex-col px-5 py-5 transition hover:ring-2 hover:ring-brand-100">
+    <span class="flex items-center gap-2">
+      <span class="badge {% if c.level == 'Basics' %}badge-paid{% elif c.level == 'Intermediate' %}badge-sent{% else %}badge-filed{% endif %}">{{ c.level }}</span>
+      <span class="text-[12px] text-neutral-500">{{ c.lessons|length }} lessons · about {{ c.minutes }} min</span>
+    </span>
+    <span class="mt-3 text-[15px] font-semibold text-neutral-900">{{ forloop.counter }}. {{ c.title }}</span>
+    <span class="mt-1 flex-1 text-[13px] leading-6 text-neutral-600">{{ c.summary }}</span>
+    {% if c.audience %}<span class="mt-3 text-[12px] text-neutral-500">For: {{ c.audience }}</span>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

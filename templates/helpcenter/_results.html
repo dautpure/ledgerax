@@ -1,0 +1,23 @@
+{% load ui %}
+{% if query %}
+<div class="card overflow-hidden">
+  <div class="card-header"><h2 class="card-title">{{ hits|length }} result{{ hits|length|pluralize }} for “{{ query }}”</h2>{% if hits %}<a href="{% url 'help:index' %}" class="text-[13px] text-neutral-500 hover:text-neutral-900">Clear</a>{% endif %}</div>
+  <ul class="divide-y divide-neutral-100">
+  {% for hit in hits %}
+    <li>
+      <a href="{{ hit.document.url }}" class="block px-5 py-3.5 hover:bg-neutral-50">
+        <span class="flex items-center gap-2">
+          {% if hit.document.kind == "help" %}<span class="badge badge-draft">Help</span>{% elif hit.document.kind == "course" %}<span class="badge badge-filed">Course</span>{% else %}<span class="badge badge-sent">Lesson</span>{% endif %}
+          <span class="font-semibold text-neutral-900">{{ hit.document.title }}</span>
+        </span>
+        <span class="mt-1 block text-[13px] leading-6 text-neutral-600">{{ hit.snippet|safe }}</span>
+      </a>
+    </li>
+  {% empty %}
+    <li><div class="empty"><span class="empty-icon">{% icon 'search' 'size-5' %}</span>
+      <p class="mt-4 text-sm font-semibold text-neutral-900">Nothing found</p>
+      <p class="mt-1 text-sm text-neutral-500">Try a shorter word, or the Dutch term (factuur, btw, loonstrook).</p></div></li>
+  {% endfor %}
+  </ul>
+</div>
+{% endif %}

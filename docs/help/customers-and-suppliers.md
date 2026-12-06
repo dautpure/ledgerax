@@ -1,21 +1,52 @@
+---
+title: Customers and suppliers
+summary: Keep the organisations you sell to and buy from, with the country and VAT number that decide the VAT on every line.
+section: Sales
+order: 1
+screens: [crm:customers, crm:suppliers, crm:create, crm:detail, crm:edit, crm:person_create]
+keywords: [klant, leverancier, relatie, contact, debiteur, crediteur, vat number, btw-nummer, payment terms]
+---
+
 # Customers and suppliers
 
-*Sales → Customers* and *Purchases → Suppliers* list the organisations and
-people your company does business with. One contact can be both a customer
-and a supplier.
+## What it is for
 
-* **New customer / New supplier** opens the form. Name and country are the
-  essentials; the **country** and **VAT number** decide the default VAT on
-  invoices and bills:
-    * Netherlands: 21% (you can pick 9% or 0% per line).
-    * EU business with a VAT number: reverse-charged (box 3b on sales,
-      box 4b on purchases). The VAT number is required for this.
-    * Outside the EU: export (box 3a) or a reverse-charged service (box 4a).
-* **Payment terms** set the due date of new invoices and bills.
-* **Default hourly rate** is used for new timesheet entries.
+Who you trade with decides how you invoice and which VAT applies:
+
+* a **Dutch** customer pays Dutch VAT (usually 21%);
+* an **EU business** with a valid VAT number gets the invoice **without VAT**
+  (reverse charge, *btw verlegd*), and you report the sale in box 3b and on
+  the ICP listing;
+* a customer **outside the EU** gets an export or service invoice at 0%.
+
+Recording each relation once, with country and VAT number, lets Ledgerax pick
+the right VAT on every invoice and bill. It also holds payment terms (when an
+invoice is due) and a default hourly rate for timesheets.
+
+## How to do it in Ledgerax
+
+1. Go to *Sales → Customers* (or *Purchases → Suppliers*) and click **New
+   customer** (**New supplier**).
+2. Enter the **name** and **country**. For an EU business also enter the
+   **VAT number**; reverse charge needs it.
+3. Set the **payment terms** in days (for example 14 or 30) and, for
+   customers you bill by the hour, the **default hourly rate**.
+4. Click **Save**. Check: the contact page opens and shows the details.
+5. Under *People* click **Add person** for the people you deal with there and
+   mark one as primary.
+
+## What to check
+
+* New invoice lines start at the rate that fits the customer: 21% for Dutch
+  customers, reverse charge for EU businesses with a VAT number, export for
+  customers outside the EU.
+* The contact page shows their invoices, bills and **unbilled time**, with an
+  **Invoice this time** button.
+
+## Good to know
+
+* One contact can be both a customer and a supplier.
 * Untick **Active** to archive a contact. It stays in the books and on old
   documents but no longer appears in pickers.
-
-The contact page shows their invoices, bills, unbilled time (with an
-*Invoice this time* button) and the **people** you deal with there. Mark one
-person as primary.
+* Missing VAT numbers of EU customers show in red on the ICP listing of the
+  [VAT return](vat-returns.md).

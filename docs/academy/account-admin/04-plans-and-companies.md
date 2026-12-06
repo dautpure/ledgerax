@@ -1,0 +1,27 @@
+---
+title: Plans and companies
+summary: Add a company to the group and keep the plan in line with what you use.
+minutes: 4
+---
+
+# Plans and companies
+
+## Do it in Ledgerax
+
+1. *Settings → Companies* → **New company**: name, legal form, KvK, VAT number,
+   financial year, and the **parent** with its ownership % if a group company
+   owns it. Click **Save**.
+2. Give people a role in it under *Settings → Users & access*.
+3. Go to *Settings → Plan*. Check how many companies and users you use against
+   your plan (Core 1/2, Advanced 5/10, Enterprise unlimited).
+4. Over a limit? Click **Upgrade to …**.
+
+## Check yourself
+
+<details><summary>You add a second company on the Core plan. What happens?</summary>
+You see a warning that you are over the limit; it is not enforced yet, but upgrading to Advanced is the right move.
+</details>
+
+## Learn more
+
+[Plan](../../help/plan.md) · [Companies](../../help/companies.md)

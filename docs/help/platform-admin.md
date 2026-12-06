@@ -1,45 +1,51 @@
+---
+title: Platform admin
+summary: "For the Ledgerax operator only. What the /platform/ area does: customers, customer admins, plans, sign-ups, demo data and support."
+section: Settings and access
+order: 9
+audience: the platform admin
+keywords: [platform, admin, beheer, operator, support, demo, plans, features]
+---
+
 # Platform admin
 
-The platform area is where the Ledgerax owner runs the service. It has its own
-address and sign-in: **`/platform/`** (the old `/admin/` address forwards
-there). Only platform admins can sign in; customer users are refused.
+## What it is for
 
-A platform admin sees **only** platform screens. Opening a customer screen
-(for example the dashboard) sends you back to `/platform/`. Customer data
-shows up only during a read-only "log in as" session (see below).
+The platform area is where the Ledgerax operator runs the service: customers,
+pricing plans, sign-ups and support. It is kept apart from customer data on
+purpose: the platform admin has its own address and sign-in
+(**`/platform/`**), is never linked to a customer account, and sees customer
+data only during a read-only, logged support session.
 
-The home page has one card per area:
+## How to do it in Ledgerax
 
-* **Support → Customers and users**: pick a customer, then see its companies
-  with each user and their role. Here you choose the **customer admin**
-  (*Make customer admin* / *Remove as customer admin*; the customer keeps at
-  least one) and click *Log in as (read-only)* next to a user to open that
-  company as them. See [Log in as](log-in-as.md).
+Sign in at `/platform/`. The home page has one card per area:
+
+* **Support → Customers and users**: pick a customer to see its companies with
+  each user and their role. Choose the **customer admin** (*Make customer
+  admin* / *Remove as customer admin*; the customer keeps at least one) and
+  click *Log in as (read-only)* next to a user. See [Log in as](log-in-as.md).
 * **Development tools → Demo data** (not in production): generate or delete
-  demo customers. Each demo customer's owner is its customer admin; all demo
-  users use the password `ledgerax-demo`.
-* **Tenancy → Customer accounts**: every customer, its plan, companies and
-  users. A new customer has no users: add the person under *Users* first,
-  then link them to the account with *customer admin* ticked. No extra
-  login is ever created, because customers pay per user.
+  demo customers. All demo users use the password `ledgerax-demo`.
+* **Tenancy → Customer accounts**: every customer with its plan, companies and
+  users. To give a new customer its first user, add the person under *Users*,
+  then link them to the account with *customer admin* ticked.
 * **Pricing plans → Plans and Features**: the Core, Advanced and Enterprise
-  plans (price per month, company and user limits, included features) and
-  the features they can include. Prices start at € 0 until you set them.
-  Untick *Available now* for features that are planned but not built; plans
-  list them as "coming soon". The plan ticked *Default for new sign-ups*
-  (Core) is where self sign-ups start. Pick a customer's plan on its account
-  page; customer admins can also switch it themselves under *Settings → Plan*.
-  You get an e-mail when a customer reaches 80% of a company or user limit.
-* **Sign-ups → Sign-ups and Join requests**: read-only lists of everyone who
-  signed up themselves and of requests to join an existing customer. The
-  customer's own admin decides on a request, not the platform admin.
-* **Users**: everyone who can sign in. Open a user and use the *password*
-  link ("this form") to set or reset their password.
-* **Core → Audit events**: the full activity log across all customers.
+  plans (price, limits, included features). Untick *Available now* for
+  features not built yet; plans show them as "coming soon". The plan ticked
+  *Default for new sign-ups* is where self sign-ups start.
+* **Sign-ups → Sign-ups and Join requests**: read-only lists. The customer's
+  own admin decides on a request.
+* **Users**: everyone who can sign in. Open a user and use the *password* link
+  to set or reset a password.
+* **Core → Audit events**: the activity log across all customers.
 
-## Switching "log in as" off at go-live
+## Going live
 
-Set the environment variable `LEDGERAX_PLATFORM_LOGIN_AS=false` on the web
-service. Production has it off unless you switch it on explicitly. When off,
-the *Log in as* buttons disappear and any running session ends on its next
-click. Choosing customer admins keeps working.
+Set `LEDGERAX_PLATFORM_LOGIN_AS=false` on the web service to switch the
+platform "log in as" off; production has it off unless switched on. Demo data
+and sample bank statements are off in production too.
+
+## Good to know
+
+A platform admin opening a customer screen is sent back to `/platform/`.

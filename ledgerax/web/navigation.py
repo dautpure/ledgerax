@@ -121,6 +121,13 @@ NAVIGATION: tuple[NavSection, ...] = (
             NavItem("Activity log", "activity", "shield", url_name="web:activity"),
         ),
     ),
+    NavSection(
+        "Help",
+        (
+            NavItem("Help center", "help", "help", url_name="help:index"),
+            NavItem("Academy", "academy", "academy", url_name="help:academy"),
+        ),
+    ),
 )
 
 

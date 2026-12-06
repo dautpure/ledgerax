@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "ledgerax.demo",
     "ledgerax.signup",
     "ledgerax.web",
+    "ledgerax.helpcenter",
 ]
 
 MIDDLEWARE = [
@@ -83,6 +84,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "ledgerax.core.context_processors.ledgerax",
+                "ledgerax.helpcenter.context_processors.contextual_help",
             ],
         },
     },

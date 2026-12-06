@@ -1,29 +1,55 @@
+---
+title: VAT unity (btw-eenheid)
+summary: File one combined VAT return for a holding and its subsidiaries when the Belastingdienst has granted a VAT unity.
+section: Bank and VAT
+order: 3
+screens: [books:vat_unities, books:vat_unity_create, books:vat_unity_edit, books:vat_unity_return]
+audience: customer admins
+keywords: [btw-eenheid, fiscale eenheid btw, vat group, combined return, holding, management fee]
+---
+
 # VAT unity (btw-eenheid)
 
-When the Belastingdienst has granted a **fiscal unity for VAT**, for
-example a holding with its werk-BV, the companies file one combined return
-under the unity's own VAT number.
+## What it is for
 
-## Set it up
+Companies that are closely linked financially, economically and
+organisationally (typically a holding and its 100% werk-BV) can be treated as
+**one taxpayer for VAT**: a *btw-eenheid*. The Belastingdienst grants it in a
+decision (beschikking) with its own VAT number. Then:
 
-Customer admins open *VAT returns → VAT unity* and press **New VAT unity**:
+* the group files **one combined VAT return**, by the representative;
+* invoices **between** the members carry no VAT, for example the
+  [management fee](management-fee.md) from the holding to the werk-BV;
+* every member is jointly liable for the unity's VAT.
 
-* the name and VAT number from the Belastingdienst decision;
-* the **members** (at least two companies; a company can be in only one
-  unity);
-* the **representative**: the member that files and pays.
+## How to do it in Ledgerax
 
-## The combined return
+### Set it up (customer admins)
 
-**Combined return** shows each member's figures side by side and the
-combined form in whole euros. **Finalise combined return** locks every
-member's quarter at once; each member books its own VAT to its settlement
-account, and the representative also books the rounding of the combined
-form. Then file it and **Mark as filed**.
+1. Go to *Accounting → VAT returns* and open the **VAT unity** tab.
+2. Click **New VAT unity**.
+3. Enter the name and the **VAT number** from the Belastingdienst decision.
+4. Tick the **members** (at least two companies; a company can be in only one
+   unity) and pick the **representative**: the member that files and pays.
+5. Click **Save**. Check: each member's VAT return page now links to the
+   combined return.
 
-Member companies no longer finalise on their own VAT return page; it shows
-their share and links to the combined return.
+### File the combined return each quarter
 
-Pay from the representative's bank account and link the payment on the
-representative's VAT return page. Settling the other members' shares
-between the companies is a manual journal entry for now.
+1. After the quarter ends, open the unity and click **Combined return**.
+   Check each member's column and the combined form in whole euros.
+2. Click **Finalise combined return**. Every member's quarter locks at once;
+   each member books its own VAT to its settlement account and the
+   representative also books the rounding.
+3. Copy the combined boxes into Mijn Belastingdienst Zakelijk under the
+   unity's VAT number and submit.
+4. Click **Mark as filed**.
+5. Pay from the representative's bank account and link the payment on the
+   representative's VAT return page.
+
+## Good to know
+
+* Members no longer finalise on their own VAT return page; it shows their
+  share and links to the combined return.
+* Settling the other members' shares between the companies is a manual
+  journal entry for now (see [General ledger](general-ledger.md)).

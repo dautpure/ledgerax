@@ -1,36 +1,56 @@
+---
+title: DGA customary salary (gebruikelijk loon)
+summary: Check that each director-shareholder takes at least the salary the law requires, and print the substantiation and the salary resolution.
+section: Payroll and DGA
+order: 5
+screens: [payroll:salary_checks, payroll:salary_check, payroll:salary_check_print, payroll:salary_resolution]
+audience: owners, accountants and customer admins
+keywords: [gebruikelijk loon, gebruikelijkloonregeling, dga salaris, customary salary, reasonable salary, 58000, directeur-grootaandeelhouder]
+---
+
 # DGA customary salary (gebruikelijk loon)
 
-A director-shareholder with a substantial interest must take a salary of at
-least the highest of:
+## What it is for
 
-* the norm amount (EUR 58,000 in 2026);
-* the salary in the most comparable job elsewhere;
-* the highest salary of the other employees in the group.
+A director-shareholder (DGA) with a substantial interest (5% or more) who
+works for their B.V. must take a salary of at least the **customary salary**
+(gebruikelijk loon). Otherwise the DGA could avoid income tax by leaving
+profits in the company. The salary must be at least the highest of:
 
-If you can show the most comparable salary is lower than the norm amount,
-the higher of that salary and the highest employee salary applies.
+* the **norm amount**: € 58.000 in 2026;
+* the salary in the **most comparable job** elsewhere;
+* the highest salary of the **other employees** in the group.
 
-*Payroll → DGA customary salary check* shows each DGA on the payroll with
-the minimum that follows, the contract salary for the year (including
-holiday allowance), what has been paid so far, and whether it meets the
-rule.
+If you can show the most comparable salary is lower than the norm amount, the
+higher of that salary and the highest employee salary applies. The
+Belastingdienst can challenge a lower salary, so the reasoning must be on
+paper. The salary is usually set once a year in a **shareholders'
+resolution**.
 
-Open a DGA to record the **most comparable salary** and where it comes
-from, tick **lower** when that salary is below the norm and you can show it,
-and write the reasons. Ledgerax fills in the highest salary of the other
-employees in the group by itself.
+## How to do it in Ledgerax
+
+1. Make sure the DGA is an [employee](employees.md) with *Director-shareholder
+   (DGA)* ticked.
+2. Go to *Payroll → DGA customary salary check*. Each DGA shows the minimum
+   that follows from the rule, the contract salary for the year (including
+   holiday allowance), what has been paid so far and whether it meets the
+   rule. Check: it says *Meets the rule*, or warns that the salary is too low.
+3. Click the DGA to open the check.
+4. Record the **most comparable salary** and where it comes from (a vacancy,
+   a salary survey). Tick **lower** only when that salary is below the norm
+   and you can show it, and write your reasons. Ledgerax fills in the highest
+   salary of the other employees in the group itself.
+5. Set the **resolution date** and click **Save**.
+6. Click **Substantiation** to print the note with the rule, the figures and
+   the conclusion, and **Shareholders' resolution** to print the resolution
+   setting the salary. Sign it and keep both with your records.
 
 ## A DGA employed by the holding
 
-When the DGA is employed by the holding and runs the operating BV, the work
-for the BV counts too. The holding's salary must cover it, and the BV pays
-the holding for the work through the [management fee](management-fee.md).
+When the DGA is employed by the holding and runs the werk-BV, the work for the
+BV counts too. The holding's salary must cover it, and the BV pays the
+holding for the work through the [management fee](management-fee.md).
 
-## Documents
+## Good to know
 
-* **Substantiation** prints a note with the rule, the figures, the
-  comparable job and the conclusion, to keep with your records.
-* **Shareholders' resolution** prints a written resolution setting the
-  director's salary for the year. Set the resolution date on the check.
-
-The compliance calendar's "Set the DGA salary" task links here.
+The compliance calendar's *Set the DGA salary* task each January links here.

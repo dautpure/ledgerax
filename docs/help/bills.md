@@ -1,25 +1,54 @@
+---
+title: Bills
+summary: Record supplier invoices you pay by bank transfer, reclaim their VAT, and see what you still owe.
+section: Purchases
+order: 1
+screens: [purchases:bills, purchases:bill_create, purchases:bill_detail, purchases:bill_edit]
+keywords: [inkoopfactuur, inkoop, leverancier, crediteuren, payable, voorbelasting, input vat]
+---
+
 # Bills
 
-*Purchases → Bills* holds invoices you receive from suppliers and pay by
-bank transfer.
+## What it is for
 
-1. **New bill**: the supplier, their invoice number and the date on their
-   invoice. Ledgerax refuses the same supplier number twice.
-2. Add a line per cost: description, the cost account, VAT rate and the
-   amount **excluding VAT**. Picking a **product or service** fills these in;
-   picking a cost account moves the VAT to that account's usual rate (meals
-   at 9%, insurance without VAT). You can change each value on the line.
-   VAT is calculated per line.
-3. **Save draft** or **Save and approve**.
+A **bill** (inkoopfactuur) is an invoice you receive from a supplier. Booking
+it does three things: the cost lowers your profit, the VAT on it is
+**input VAT** (voorbelasting) that you deduct on your VAT return, and the
+amount becomes a debt to the supplier until you pay. You may only deduct VAT
+when you have a proper invoice in the company's name, so keep the PDF.
 
-Approving posts the bill: costs and input VAT (voorbelasting) against
-accounts payable, in the VAT quarter of the bill date.
+## How to do it in Ledgerax
 
-For a supplier in another EU country, use *Purchase from EU business,
-reverse charge*: the bill has no VAT to pay, and Ledgerax declares the 21%
-VAT (box 4b) and deducts it again (box 5b) for you.
+1. Go to *Purchases → Bills* and click **New bill**.
+2. Pick the **supplier**, type **their invoice number** and the **date on
+   their invoice**.
+3. Add a line per cost: description, **cost account**, **VAT rate** and the
+   amount **excluding VAT**. Picking a [product or service](products-and-services.md)
+   fills these in; picking a cost account switches the VAT to that account's
+   usual rate (meals 9%, insurance no VAT). You can change everything.
+4. Compare the total with the supplier's invoice.
+5. Click **Save and approve** (or **Save draft** to finish later).
+   Check: the bill is *Open* and shows its **VAT quarter**.
 
-Once the payment is on an uploaded bank statement, press **Find bank
-payment** on the bill or link the bank line by hand (see
-[Bank and reconciliation](bank.md)). *Paid another way* is only for a
-payment that will never show on a bank statement.
+### Pay it
+
+1. Pay the supplier from your bank.
+2. After uploading the statement, click **Find bank payment** on the bill,
+   or link the bank line by hand (see [Bank and reconciliation](bank.md)).
+   Check: the bill shows **Paid**.
+
+## What approving books
+
+Costs and input VAT (debit) against accounts payable (credit), in the VAT
+quarter of the bill date.
+
+## Good to know
+
+* Ledgerax refuses the same supplier invoice number twice, so a bill can't be
+  booked double.
+* **EU supplier**: use *Purchase from EU business, reverse charge*. The bill
+  has no VAT to pay; Ledgerax declares the 21% VAT (box 4b) and deducts it
+  again (box 5b) for you.
+* *Paid another way* → **Mark paid** is only for a payment that will never
+  show on a bank statement.
+* Paid on the spot with a card or cash? Use [Expenses](expenses.md) instead.

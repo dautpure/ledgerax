@@ -1,11 +1,27 @@
+---
+title: Tax rates
+summary: The VAT rates you can use on invoices, bills and expenses, and which box of the VAT return each one feeds.
+section: Bank and VAT
+order: 4
+screens: [books:tax_rates, books:tax_rate_create, books:tax_rate_edit]
+keywords: [btw-tarief, vat rate, 21%, 9%, 0%, verlegd, reverse charge, vrijgesteld, exempt, icp, export]
+---
+
 # Tax rates
 
-*Settings → Tax rates* lists the VAT rates you can put on invoices, bills
-and expenses, split into sales rates and purchase rates.
+## What it is for
+
+The Netherlands has three VAT rates: **21%** (general), **9%** (food, books,
+some services) and **0%** (mainly exports). On top of that, some supplies
+are **exempt** (vrijgesteld) and in some cases the VAT is **reverse-charged**
+(verlegd) to the buyer. Each rate ends up in a different box of the
+[VAT return](vat-returns.md). A tax rate in Ledgerax ties a percentage to
+that box, to the VAT account it is booked on and to the text printed on the
+invoice.
 
 ## Ready to use
 
-Every company starts with the Dutch rates, so there is nothing to set up:
+Every company starts with the Dutch rates, marked **standard**:
 
 | Sales | Purchases |
 | --- | --- |
@@ -14,45 +30,40 @@ Every company starts with the Dutch rates, so there is nothing to set up:
 | EU business, reverse charge (ICP) | EU supplier, reverse charge |
 | Export outside the EU, exempt (vrijgesteld) | Service from outside the EU, reverse charge |
 
-These are marked **standard**. You can rename them, change the percentage,
-change the text printed on the invoice, or switch them off. They can't be
-deleted.
+## How to do it in Ledgerax
 
-## Changing a percentage
+### Change a percentage (when the law changes)
 
-**Edit** a rate and enter the new percentage, for example when the law
-changes. The new percentage applies to new lines and to drafts when you save
-or finalise them. Finalised invoices, approved bills and posted expenses keep
-the rate they were made with. A credit note for an invoice always credits
-the rate that invoice used.
+1. Go to *Settings → Tax rates* and click **Edit** on the rate.
+2. Enter the new percentage and click **Save**.
+   Check: new lines use it. Finalised invoices, approved bills and posted
+   expenses keep the rate they were made with, and a credit note always
+   credits the rate its invoice used.
 
-## Adding a rate
+### Add a rate
 
-**New tax rate** asks for a name, a percentage and a **VAT treatment**. The
-treatment tells Ledgerax where the rate belongs:
+1. Click **New tax rate**.
+2. Enter a name, a percentage and the **VAT treatment**. The treatment decides
+   the box, whether the VAT is reverse-charged and the VAT account.
+3. For a sales percentage other than 21%, 9% or 0%, pick **Other rate
+   (overige tarieven)**: box 1c and its own VAT account (1505).
+4. Click **Save**. Ledgerax tells you if the percentage doesn't fit the
+   treatment (zero-rated, exempt, export and reverse charge must stay 0%).
 
-* which box of the VAT return it adds up in (for example 1a for 21%, 1c for
-  other rates, 3b for EU supplies);
-* whether the VAT is reverse-charged to the buyer;
-* which VAT account it is posted to.
-
-For a sales percentage other than 21%, 9% or 0%, pick **Other rate
-(overige tarieven)**: it goes to box 1c and its own VAT account (1505).
-Zero-rated, exempt, export and reverse-charged sales must stay at 0%;
-Ledgerax will tell you if a percentage doesn't fit the treatment.
-
-## Switching off or deleting
+### Switch a rate off
 
 Untick **Active** to hide a rate from new lines. A rate you added yourself
-can be deleted if no document or product uses it; otherwise it is switched
-off instead, so past documents stay correct.
+can be deleted if nothing uses it; otherwise it is switched off, so past
+documents stay correct. Standard rates can be renamed and switched off but
+not deleted.
 
-## Where rates are picked
+## Where the starting rate of a line comes from
 
-* **Products & services** have a default rate for invoices and one for
-  bills.
-* **Customers and suppliers** decide the starting rate of a new line from
-  their country and VAT number.
-* **Cost accounts** in the chart of accounts carry a usual purchase rate.
+* [Products and services](products-and-services.md) have a rate for
+  invoices and one for bills;
+* [customers and suppliers](customers-and-suppliers.md) decide it from their
+  country and VAT number;
+* cost accounts in the [chart of accounts](chart-of-accounts.md) carry a usual
+  purchase rate.
 
 Every line still shows the rate as a choice, so you can always pick another.

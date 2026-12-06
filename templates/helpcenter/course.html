@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ course.title }} · Academy{% endblock %}
+{% block crumb %}Academy · {{ course.title }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500"><a href="{% url 'help:academy' %}" class="hover:text-neutral-900">Academy</a> · {{ course.level }} · {{ course.lessons|length }} lessons · about {{ course.minutes }} min</p>
+    <h1 class="page-title mt-1">{{ course.title }}</h1>
+    <p class="page-subtitle max-w-3xl">{{ course.summary }}</p>
+  </div>
+  {% with first=course.lessons|first %}{% if first %}<a href="{{ first.url }}" class="btn btn-primary">Start course {% icon 'arrow-right' 'size-4' %}</a>{% endif %}{% endwith %}
+</div>
+<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+  <div class="space-y-6">
+    <article class="card px-8 py-7"><div class="doc">{{ course.html|safe }}</div></article>
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Lessons</h2></div>
+      <ol class="divide-y divide-neutral-100">
+        {% for l in course.lessons %}
+        <li><a href="{{ l.url }}" class="flex items-start gap-4 px-5 py-3.5 hover:bg-neutral-50">
+          <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[12px] font-semibold text-brand-700 ring-1 ring-brand-100">{{ l.number }}</span>
+          <span class="min-w-0 flex-1"><span class="block font-medium text-neutral-900">{{ l.title }}</span><span class="block text-[13px] text-neutral-500">{{ l.summary }}</span></span>
+          <span class="shrink-0 text-[12px] text-neutral-400">{{ l.minutes }} min</span>
+        </a></li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+  <aside class="space-y-5 lg:sticky lg:top-20 lg:self-start">
+    {% if course.audience %}<div class="card px-4 py-3.5"><p class="eyebrow">Who it is for</p><p class="mt-1.5 text-[13px] leading-6 text-neutral-700">{{ course.audience }}</p></div>{% endif %}
+    {% if pages %}<nav class="doc-toc card px-2 py-3" aria-label="Help pages"><p class="eyebrow px-2.5 pb-1.5">Keep at hand</p>
+      {% for p in pages %}<a href="{{ p.url }}">{{ p.title }}</a>{% endfor %}</nav>{% endif %}
+  </aside>
+</div>
+{% endblock %}

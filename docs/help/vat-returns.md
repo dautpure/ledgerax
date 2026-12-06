@@ -1,43 +1,73 @@
+---
+title: VAT returns
+summary: See each quarter's VAT return box by box, finalise it, copy it into Mijn Belastingdienst Zakelijk, and pay.
+section: Bank and VAT
+order: 2
+screens: [books:vat_returns, books:vat_period]
+keywords: [btw, btw-aangifte, omzetbelasting, vat return, aangifte, kwartaal, quarter, icp, suppletie, rubriek, box 1a, box 5b]
+---
+
 # VAT returns
 
-*Accounting → VAT returns* lists your quarters with their status, the
-amount to pay or reclaim and whether it has been paid. A return is due, and
-must be paid, by the last day of the month after the quarter.
+## What it is for
 
-## One return
+A Dutch company charges VAT (btw) on its sales and pays VAT on its purchases.
+Every quarter it files a **VAT return** (btw-aangifte) with the
+Belastingdienst: VAT charged minus input VAT deducted is what you pay, or get
+back. The return and the payment are both due by the **last day of the month
+after the quarter** (for Q1: 30 April). Late filing or paying costs a fine.
 
-Open a quarter to see the **return form**: boxes 1a to 5g exactly as you
-enter them in Mijn Belastingdienst Zakelijk, in whole euros rounded in your
-favour (turnover and VAT due down, input VAT up). Hover a figure to see it
-in cents. Below are the **ICP listing** and every invoice, bill and expense
-in the quarter, each a click away; from an invoice you can go on to the
-timesheet hours behind it.
+The return has fixed boxes (rubrieken), for example:
 
-## Finalise, file, pay
+* **1a** sales at 21%, **1b** at 9%, **1c** other rates;
+* **2a** reverse charge you receive in the Netherlands;
+* **3a** exports outside the EU, **3b** supplies to EU businesses;
+* **4a/4b** VAT on services and goods from abroad;
+* **5b** input VAT (voorbelasting); **5g** the total to pay or reclaim.
 
-1. After the quarter ends, press **Finalise return**. This:
-    * freezes the figures;
-    * books the quarter's VAT to the *VAT settlement* account (1530), with
-      the few cents of rounding on *Rounding differences* (8990);
-    * **locks** the quarter. An invoice, bill or expense with VAT dated in
-      it later is reported in the next open quarter. Up to € 1.000 VAT that
-      is allowed; above that the return page tells you to file a
-      supplementary return (suppletie) for the old quarter.
-2. Enter the boxes in **Mijn Belastingdienst Zakelijk** and submit.
-3. Back in Ledgerax press **Mark as filed** (add the reference from the
-   receipt if you like).
-4. Pay. When the payment shows up on your bank statement, press **Find bank
-   payment** on the return, or link the bank line by hand.
+If you sold to businesses in other EU countries, you also file the **ICP
+listing** (opgaaf intracommunautaire prestaties).
 
-Quarters are finalised in order. Before marking it filed you can **Reopen**
-a return to fix something; the settlement posting is reversed.
+## How to do it in Ledgerax
 
-Sending the return straight to the Belastingdienst is planned for a later
-phase.
+### During the quarter
 
-## ICP listing
+Invoices, credit notes, bills and expenses land in the VAT quarter of their
+date by themselves. Open *Accounting → VAT returns* and click a quarter to
+watch the figures grow.
 
-If you sold goods or services to businesses in other EU countries (box 3b),
-the return page lists them per customer VAT number: this is what you enter
-in the ICP return (opgaaf intracommunautaire prestaties). A missing VAT
-number is shown in red; add it on the customer.
+### After the quarter ends
+
+1. Open the quarter. Check the **return form**: boxes 1a to 5g in whole euros,
+   rounded in your favour (turnover and VAT due down, input VAT up). Hover a
+   figure to see it in cents.
+2. Scroll down and check the documents in the quarter: every invoice, bill
+   and expense, each a click away. Missing a bill? Book it now.
+3. Click **Finalise return**. This freezes the figures, books the quarter's
+   VAT to the *VAT settlement* account (1530) with the rounding cents on
+   *Rounding differences* (8990), and **locks** the quarter.
+4. Log in to **Mijn Belastingdienst Zakelijk**, open the VAT return for the
+   quarter and type in the boxes exactly as Ledgerax shows them. Submit.
+5. Back in Ledgerax click **Mark as filed** and add the reference from the
+   receipt if you like. Check: the status is *Filed*.
+6. Pay the amount to the Belastingdienst with the payment reference from
+   Mijn Belastingdienst. When the payment is on your uploaded bank statement,
+   click **Find bank payment** on the return. Check: the return shows *Paid*.
+
+### ICP listing
+
+If the quarter has EU sales (box 3b), the return page lists them per customer
+VAT number. Enter those lines in the ICP return in Mijn Belastingdienst
+Zakelijk. A missing VAT number is shown in red; add it on the customer.
+
+## Good to know
+
+* **Ledgerax never files returns for you.** It prepares the figures exactly
+  as the official form asks; you copy them in.
+* Quarters are finalised in order, and only after the quarter has ended.
+* Before marking it filed you can **Reopen** a return to fix something; the
+  settlement posting is reversed.
+* A document with VAT dated in a locked quarter is reported in the next open
+  quarter. Up to € 1.000 VAT that is allowed; above that the return page tells
+  you to file a supplementary return (suppletie) for the old quarter.
+* In a [VAT unity](vat-unity.md) the members file one combined return.

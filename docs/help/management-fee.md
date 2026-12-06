@@ -1,49 +1,71 @@
+---
+title: Management fee
+summary: Charge the werk-BV a monthly fee for the director employed by the holding, with the agreement, calculation and yearly arm's-length review.
+section: Payroll and DGA
+order: 6
+screens: [payroll:agreements, payroll:agreement_create, payroll:agreement, payroll:agreement_edit, payroll:agreement_print, payroll:calculation_print, payroll:review, payroll:review_print]
+audience: owners, accountants and customer admins
+keywords: [managementvergoeding, management fee, managementovereenkomst, holding, werk-bv, at arm's length, zakelijkheid, transfer pricing, verrekenprijs]
+---
+
 # Management fee
 
-Many owners are employed by their holding and work as director of their
-operating BV. The BV then pays the holding a monthly **management fee**,
-and the holding pays the salary.
+## What it is for
 
-*Team → Management fee* lists the agreements the active company provides
-(the holding) or receives (the BV). Set up an agreement in the holding:
-the client must be a company in the same group.
+Many owners are **employed by their holding** and work as director of their
+operating **werk-BV**. The holding pays the salary (and must meet the
+[customary salary](customary-salary.md) rule); the werk-BV pays the holding a
+**management fee** for the work. A written **management agreement** sets the
+services and the fee.
 
-## The agreement
+Because the companies are related, the fee must be **at arm's length**: what
+independent companies would agree. Too high or too low shifts profit between
+the companies, and the Belastingdienst can correct it. Review it every year.
+Inside a [VAT unity](vat-unity.md) the fee carries no VAT; otherwise the
+holding charges 21%.
 
-**New agreement** asks for the client, the director (an employee of the
-holding), the start date, the services, the hours per week and how the fee
-is set:
+## How to do it in Ledgerax
 
-* **Fixed monthly fee**;
-* **Cost plus a margin**: the director's yearly cost to the holding
-  (salary, holiday allowance, premiums, pension, allowances) plus other
-  yearly costs you enter (insurance, car, phone), plus the margin;
-* **Hours times a rate** (46 working weeks a year).
+### Set up the agreement (in the holding)
 
-The agreement page shows the fee calculation for the year and, for a fixed
-fee, a button to use the cost-plus amount.
+1. Switch to the **holding** and go to *Team → Management fee*.
+2. Click **New agreement**. Pick the **client** (a company in the same group),
+   the **director** (an employee of the holding), the start date, the
+   services and the hours per week.
+3. Choose how the fee is set:
+    * **Fixed monthly fee**;
+    * **Cost plus a margin**: the director's yearly cost to the holding
+      (salary, holiday allowance, premiums, pension, allowances) plus other
+      costs you enter (insurance, car, phone), plus the margin;
+    * **Hours times a rate** (46 working weeks a year).
+4. Click **Save**. Check the fee calculation for the year on the agreement
+   page. For a fixed fee you can click **Use € … as the monthly fee** to take
+   the cost-plus amount.
+5. Click **Agreement** to print the management agreement and have it signed.
 
-## Monthly invoices
+### Every month
 
-**Prepare** on a month creates a draft sales invoice in the holding and a
-matching draft bill in the BV. Check them, then **finalise** the invoice
-and **approve** the bill on their own screens. Inside one
-[VAT unity](vat-unity.md) the fee is outside the scope of VAT, so there is
-no VAT on either; otherwise the holding charges 21%. **Remove** deletes
-both while they are drafts.
+1. On the agreement, click **Prepare** next to the month. Ledgerax creates a
+   **draft sales invoice in the holding** and a matching **draft bill in the
+   werk-BV**.
+2. Open the invoice and click **Save and finalise**.
+3. Switch to the werk-BV, open the bill and click **Save and approve**.
+4. Pay the bill from the werk-BV and link both sides on the bank screens.
 
-## Yearly arm's-length review
+**Remove** deletes both while they are drafts.
 
-The fee must be what independent companies would agree. **Open the review**
-for a year compares the fee with the director's cost (booked months, or the
-projection) and, once you enter it, a market rate per hour. Write down the
-functions, assets and risks, your conclusion and the review date. The
-compliance calendar reminds you every January.
+### Every year: arm's-length review
+
+1. On the agreement, click **Open the review of 2026** (or **Review 2026** once it exists).
+2. Check the comparison of the fee with the director's cost (booked months or
+   the projection), enter a **market rate per hour** if you have one, and
+   write down the functions, assets and risks, your conclusion and the review
+   date. Click **Save review**.
+3. Click **Review memo** to print it for your records.
+
+The compliance calendar reminds you every January.
 
 ## Documents
 
-* **Agreement**: the management agreement, filled in from your data.
-* **Calculation**: the fee calculation of a year.
-* **Review memo**: the arm's-length review with findings and conclusion.
-
-All are templates: have your adviser check them before signing.
+**Agreement**, **Calculation** and **Review memo** are filled in from your
+data. They are templates: have your adviser check them before signing.
