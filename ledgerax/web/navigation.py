@@ -81,6 +81,12 @@ NAVIGATION: tuple[NavSection, ...] = (
         (
             NavItem("Bank & reconciliation", "bank", "bank", url_name="bank:transactions"),
             NavItem("VAT returns", "vat", "percent", url_name="books:vat_returns"),
+            NavItem(
+                "Property & vehicles",
+                "property-vehicles",
+                "car",
+                url_name="assettax:index",
+            ),
             NavItem("General ledger", "ledger", "book", url_name="books:journal"),
             NavItem("Chart of accounts", "accounts", "database", url_name="books:accounts"),
             NavItem("Documents", "documents", "paperclip", url_name="attachments:archive"),

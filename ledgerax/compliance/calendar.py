@@ -23,6 +23,8 @@ Deadlines used (calendar-year companies; other years shift with them):
 * Dividend tax return: one month after a dividend is made available.
 * Yearly checks in January (DGA salary norm, management fee, Wet DBA), the
   UBO register in March, the DGA's income tax return by 1 May.
+* Property tax (OZB) and road tax (MRB) from the property and vehicle
+  registers: see :mod:`ledgerax.assettax.services`.
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ from dataclasses import dataclass
 from django.db import transaction
 from django.urls import reverse
 
+from ledgerax.assettax.services import calendar_tasks as assettax_tasks
 from ledgerax.books.models import FiscalYear, VatPeriod
 from ledgerax.books.year_end import add_months, year_bounds, year_of
 from ledgerax.compliance.models import ComplianceProfile, ComplianceTask
@@ -443,6 +446,7 @@ def _generate(company: Company, years: range, fy_years: range) -> list[Wanted]:
     profile = profile_for(company)
     tasks = _vat_tasks(company, profile, years)
     tasks += _yearly_checks(company, profile, years)
+    tasks += assettax_tasks(company, years)
     if company.legal_form != Company.LegalForm.EENMANSZAAK:
         tasks += _year_tasks(company, fy_years)
         tasks += _dividend_tasks(company)

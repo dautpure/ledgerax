@@ -118,8 +118,13 @@ def test_seed_covers_the_books_and_purge_removes_them():
         assert sum(r.debit for r in rows) == sum(r.credit for r in rows) > 0
     assert Invoice.objects.filter(kind="credit_note").exists()
     assert Invoice.objects.filter(status="draft").exists()
+    from ledgerax.assettax.models import PropertyAssessment, Vehicle
+
+    assert PropertyAssessment.objects.filter(bill__isnull=False).exists()
+    assert Vehicle.objects.filter(holding="operational_lease").exists()
     purge_demo()
     assert not JournalEntry.objects.exists() and not JournalLine.objects.exists()
+    assert not PropertyAssessment.objects.exists() and not Vehicle.objects.exists()
     assert demo_counts().invoices == 0
 
 

@@ -1,0 +1,52 @@
+{% extends "layouts/app.html" %}
+{% load ui attachments %}
+{% block title %}{% if row.pk %}{{ row }}{% else %}New OZB assessment{% endif %}{% endblock %}
+{% block crumb %}{% if row.pk %}{{ row }}{% else %}New OZB assessment{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p><a href="{% url 'assettax:property' prop.pk %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">{{ prop.name }}</a></p>
+  <h1 class="page-title mt-1">{% if row.pk %}OZB assessment {{ row.year }}{% else %}Enter the OZB assessment{% endif %}</h1>
+  <p class="page-subtitle">Copy the figures from the municipal assessment (aanslag gemeentelijke belastingen) and its WOZ decision. Ledgerax plans the last day to object and the payment date.</p>
+</div>
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <form method="post" class="card self-start lg:col-span-3">{% csrf_token %}
+    <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="sm:col-span-2">{% include "web/_form_errors.html" %}</div>
+      {% if locked %}<p class="rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-600 sm:col-span-2">The bill is approved, so the figures are locked. You can still record an objection.</p>{% endif %}
+      {% include "web/_field.html" with field=form.year %}
+      {% include "web/_field.html" with field=form.assessment_date %}
+      {% include "web/_field.html" with field=form.reference %}
+      {% include "web/_field.html" with field=form.woz_value %}
+      {% include "web/_field.html" with field=form.ozb_amount %}
+      {% include "web/_field.html" with field=form.other_amount %}
+      {% include "web/_field.html" with field=form.objection_filed wrap="sm:col-span-2" %}
+    </div>
+    <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-5 py-3.5">
+      <div>{% if row.pk and can_write and not locked %}<button name="delete" value="1" class="btn btn-ghost btn-sm text-danger-text" formnovalidate onclick="return confirm('Remove the {{ row.year }} assessment{% if row.bill %} and its draft bill{% endif %}?')">Remove</button>{% endif %}</div>
+      <div class="flex gap-2"><a href="{% url 'assettax:property' prop.pk %}" class="btn btn-secondary">Cancel</a>{% if can_write %}<button class="btn btn-primary">Save</button>{% endif %}</div>
+    </div>
+  </form>
+  {% if row.pk %}
+  <div class="space-y-6 lg:col-span-2">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Dates and booking</h2></div>
+      <div class="card-body space-y-3 text-sm text-neutral-700">
+        <dl class="grid grid-cols-2 gap-y-1.5">
+          <dt class="text-neutral-500">Last day to object</dt><dd class="text-right tabular-nums">{{ row.objection_deadline|date:"j M Y" }}</dd>
+          <dt class="text-neutral-500">{% if prop.pays_in_instalments %}Last instalment{% else %}Pay by{% endif %}</dt><dd class="text-right tabular-nums">{{ row.payment_due|date:"j M Y" }}</dd>
+          <dt class="text-neutral-500">Total</dt><dd class="text-right font-semibold tabular-nums">{{ row.total|eur }}</dd>
+          {% if row.ozb_rate is not None %}<dt class="text-neutral-500">OZB as % of WOZ</dt><dd class="text-right tabular-nums">{{ row.ozb_rate|floatformat:4 }}%</dd>{% endif %}
+        </dl>
+        {% if row.bill %}
+          <p>Booked as bill <a class="font-mono text-brand-600 hover:text-brand-700" href="{% url 'purchases:bill_detail' row.bill.pk %}">{{ row.bill.supplier_reference }}</a> ({{ row.bill.display_status|lower }}).{% if row.bill.is_draft %} Approve it on the bill.{% endif %}</p>
+        {% elif can_write %}
+          <p>Booking prepares a draft bill from the municipality, without VAT, on account 4110 Property taxes.</p>
+          <form method="post" action="{% url 'assettax:assessment_book' row.pk %}">{% csrf_token %}<button class="btn btn-primary w-full">Book as bill</button></form>
+        {% endif %}
+      </div>
+    </section>
+    {% attachments_card row %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

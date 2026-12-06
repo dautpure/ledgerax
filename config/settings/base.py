@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "ledgerax.corporate",
     "ledgerax.payroll",
     "ledgerax.compliance",
+    "ledgerax.assettax",
     "ledgerax.attachments",
     "ledgerax.demo",
     "ledgerax.signup",

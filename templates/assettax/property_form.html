@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% block title %}{% if prop.pk %}{{ prop.name }}{% else %}New property{% endif %}{% endblock %}
+{% block crumb %}{% if prop.pk %}{{ prop.name }}{% else %}New property{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="page-title">{% if prop.pk %}Edit property{% else %}New property{% endif %}</h1>
+  <p class="page-subtitle">Add each building or plot the company owns or uses. Ledgerax reminds you to enter its OZB assessment every year.</p>
+</div>
+<form method="post" class="card max-w-3xl">{% csrf_token %}
+  <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="sm:col-span-3">{% include "web/_form_errors.html" %}</div>
+    {% include "web/_field.html" with field=form.name %}
+    {% include "web/_field.html" with field=form.address wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.postal_code %}
+    {% include "web/_field.html" with field=form.municipality wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.kind wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.role %}
+    {% include "web/_field.html" with field=form.collector wrap="sm:col-span-3" %}
+    {% include "web/_field.html" with field=form.pays_in_instalments wrap="sm:col-span-2 self-end" %}
+    {% include "web/_field.html" with field=form.instalments %}
+    {% include "web/_field.html" with field=form.owned_from %}
+    {% include "web/_field.html" with field=form.owned_until wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.notes wrap="sm:col-span-3" %}
+  </div>
+  <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <div>{% if prop.pk and can_write %}<button name="delete" value="1" class="btn btn-ghost btn-sm text-danger-text" formnovalidate onclick="return confirm('Remove {{ prop.name }} and its assessments from the register?')">Remove</button>{% endif %}</div>
+    <div class="flex gap-2"><a href="{% if prop.pk %}{% url 'assettax:property' prop.pk %}{% else %}{% url 'assettax:index' %}{% endif %}" class="btn btn-secondary">Cancel</a>{% if can_write %}<button class="btn btn-primary">Save</button>{% endif %}</div>
+  </div>
+</form>
+{% endblock %}

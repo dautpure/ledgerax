@@ -75,6 +75,7 @@ nav:
           - Annual accounts: help/annual-accounts.md
           - Corporate tax (Vpb): help/corporate-tax.md
           - Dividends: help/dividends.md
+          - Property and vehicles (OZB and road tax): help/property-and-vehicles.md
       - Payroll and DGA:
           - Employees: help/employees.md
           - Payroll: help/payroll.md
@@ -165,6 +166,7 @@ nav:
           - 1. Set up the calendar: academy/compliance-routine/01-the-calendar.md
           - 2. Weekly, monthly and quarterly: academy/compliance-routine/02-weekly-monthly-quarterly.md
           - 3. The yearly checklist: academy/compliance-routine/03-yearly.md
+          - 4. Property tax and road tax: academy/compliance-routine/04-property-and-road-tax.md
       - Running your account (customer admins):
           - Overview: academy/account-admin/index.md
           - 1. Roles and least access: academy/account-admin/01-roles-and-access.md
@@ -186,6 +188,7 @@ nav:
       - Bills and expenses: reference/purchases.md
       - Bank and VAT returns: reference/bank.md
       - Corporate tax and dividends: reference/corporate.md
+      - Property and vehicle taxes: reference/assettax.md
       - Payroll and management fee: reference/payroll.md
       - Compliance calendar: reference/compliance.md
       - Demo data: reference/demo.md
