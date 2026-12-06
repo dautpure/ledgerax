@@ -44,6 +44,13 @@ and pension. The employee record holds exactly those facts.
    month.
 8. Click **Save**. Check: the employee is in the list with their salary.
 
+### Copy of ID and contract
+
+Open the employee and use the **Attachments** card at the bottom for the copy
+of their ID (you must keep it for 5 years after employment ends), the signed
+contract and the loonheffingen form. Only owners, accountants and customer
+admins can open these files. See [Attachments and documents](documents.md).
+
 ## Documents
 
 **Agreement** prints an employment agreement, or a director's agreement for a

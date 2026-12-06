@@ -45,6 +45,11 @@ resolution**.
    the conclusion, and **Shareholders' resolution** to print the resolution
    setting the salary. Sign it and keep both with your records.
 
+### Keep the evidence
+
+Use the **Attachments** card on the check for comparable vacancies, benchmark
+reports and the signed salary resolution. See [Attachments and documents](documents.md).
+
 ## A DGA employed by the holding
 
 When the DGA is employed by the holding and runs the werk-BV, the work for the

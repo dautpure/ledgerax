@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% load attachments %}
 {% load ui %}
 {% block title %}Bill {{ bill.supplier_reference }}{% endblock %}
 {% block crumb %}Bill {{ bill.supplier_reference }}{% endblock %}
@@ -34,6 +35,7 @@
     {% if bill.notes %}<p class="border-t border-neutral-100 px-5 py-3 text-sm whitespace-pre-line text-neutral-700">{{ bill.notes }}</p>{% endif %}
   </section>
   <div class="space-y-6">
+    {% attachments_card bill %}
     {% if bank %}{% include "bank/_doc_bank.html" %}{% endif %}
     {% if bill.status == "open" and can_write and not bank.links %}
     <details class="card group">

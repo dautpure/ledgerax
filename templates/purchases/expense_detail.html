@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% load attachments %}
 {% load ui %}
 {% block title %}{{ expense.merchant }}{% endblock %}
 {% block crumb %}{{ expense.merchant }}{% endblock %}
@@ -25,6 +26,6 @@
     <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Ledger posting</dt><dd>{% if expense.journal_entry %}<a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' expense.journal_entry_id %}">{{ expense.journal_entry.number }}</a>{% endif %}{% if expense.reversal_entry %} · reversed by <a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' expense.reversal_entry_id %}">{{ expense.reversal_entry.number }}</a>{% endif %}</dd></div>
   </dl>
 </section>
-<div class="lg:col-span-2">{% if bank %}{% include "bank/_doc_bank.html" %}{% endif %}</div>
+<div class="space-y-6 lg:col-span-2">{% attachments_card expense %}{% if bank %}{% include "bank/_doc_bank.html" %}{% endif %}</div>
 </div>
 {% endblock %}

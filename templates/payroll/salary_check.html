@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% load attachments %}
 {% load ui %}
 {% block title %}Customary salary {{ e.name }} {{ year }}{% endblock %}
 {% block crumb %}Customary salary {{ e.name }}{% endblock %}
@@ -47,4 +48,5 @@
     {% if can_write %}<div class="flex justify-end border-t border-neutral-100 px-5 py-3.5"><button class="btn btn-primary">Save</button></div>{% endif %}
   </form>
 </div>
+<div class="mt-6 max-w-2xl">{% attachments_card form.instance %}</div>
 {% endblock %}

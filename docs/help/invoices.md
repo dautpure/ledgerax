@@ -50,6 +50,12 @@ quarter of the invoice date, even if the customer pays later.
 2. On the invoice click **Find bank payment**, or open the bank line and link
    it. Check: the invoice shows **Paid**.
 
+### Attach supporting documents
+
+Use the **Attachments** card on the invoice for the customer's purchase order,
+a signed timesheet or proof of delivery. Once the invoice is finalised these
+files are kept for 7 years. See [Attachments and documents](documents.md).
+
 ## What happens when you finalise
 
 Finalising cannot be undone. It:

@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% load attachments %}
 {% load ui %}
 {% block title %}Payroll {{ month_name }} {{ run.year }}{% endblock %}
 {% block crumb %}Payroll {{ month_name }} {{ run.year }}{% endblock %}
@@ -79,4 +80,5 @@
   </section>
   {% endif %}
 </div>
+<div class="mt-6 max-w-2xl">{% attachments_card run %}</div>
 {% endblock %}

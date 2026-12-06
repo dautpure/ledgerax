@@ -37,6 +37,15 @@ when you have a proper invoice in the company's name, so keep the PDF.
    or link the bank line by hand (see [Bank and reconciliation](bank.md)).
    Check: the bill shows **Paid**.
 
+### Attach the supplier's invoice
+
+1. In the bill form, pick the PDF, e-invoice (XML) or scan under
+   **Supplier's invoice** before you save. Or open the bill later and use the
+   **Attachments** card.
+   Check: the file is listed in the card.
+2. Once the bill is approved the file is proof for your VAT deduction and is
+   kept for 7 years. A wrong file can be removed within 24 hours. See [Attachments and documents](documents.md).
+
 ## What approving books
 
 Costs and input VAT (debit) against accounts payable (credit), in the VAT

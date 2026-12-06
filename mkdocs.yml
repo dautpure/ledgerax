@@ -35,6 +35,7 @@ nav:
       - Audit log: architecture/audit-log.md
       - Ledger and documents: architecture/ledger.md
       - Help center and academy: architecture/help-center.md
+      - Attachments: architecture/attachments.md
   - Operations:
       - AWS setup (one-time): operations/aws-setup.md
       - Deploy and rollback: operations/deploy-and-rollback.md
@@ -67,6 +68,7 @@ nav:
       - Bookkeeping:
           - General ledger: help/general-ledger.md
           - Chart of accounts: help/chart-of-accounts.md
+          - Attachments and documents: help/documents.md
       - Year-end and tax:
           - Compliance calendar: help/compliance-calendar.md
           - Year-end close: help/year-end.md
@@ -132,6 +134,7 @@ nav:
           - 2. The chart of accounts: academy/bookkeeping-basics/02-chart-of-accounts.md
           - 3. Manual journal entries: academy/bookkeeping-basics/03-manual-entries.md
           - 4. Read the reports: academy/bookkeeping-basics/04-reading-the-reports.md
+          - 5. Keep your proof for 7 years: academy/bookkeeping-basics/05-keeping-proof.md
       - Year-end and annual accounts:
           - Overview: academy/year-end/index.md
           - 1. The year-end cycle and its deadlines: academy/year-end/01-the-year-end-cycle.md

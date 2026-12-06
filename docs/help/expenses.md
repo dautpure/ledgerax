@@ -40,6 +40,15 @@ After uploading the bank statement, click **Find bank payment** on the
 expense (or link it from the bank line). The link books nothing new,
 because the expense already did; it only marks the line as explained.
 
+### Keep the receipt
+
+1. In the expense form, pick a photo or scan of the receipt under
+   **Receipt** before you click **Save and post**. Or open the expense and use
+   the **Attachments** card.
+   Check: the receipt is listed on the expense.
+2. The receipt is kept for 7 years; without it the VAT can't be deducted.
+   See [Attachments and documents](documents.md).
+
 ## Made a mistake?
 
 Open the expense and click **Void expense**: a reversal is posted and the

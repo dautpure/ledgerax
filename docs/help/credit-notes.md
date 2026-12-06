@@ -36,6 +36,11 @@ revenue and the VAT you owe in the quarter of the credit note's date.
   *Refunded another way* → **Mark paid** is only for a refund that will never
   show on a bank statement.
 
+### Attach the reason
+
+Use the **Attachments** card on the credit note for the customer's complaint,
+the agreement on the discount or the returned goods note. See [Attachments and documents](documents.md).
+
 ## What to check
 
 * *Sales → Credit notes* lists them all with their status.

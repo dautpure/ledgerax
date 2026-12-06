@@ -64,6 +64,8 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
   figures (prepared, never filed), jaaropgave, WKR, DGA customary salary (`dga.py`) and the group management fee
   (`fees.py`: draft invoice in the provider, draft bill in the client; no VAT inside a VAT unity, code `SFE`).
   Payroll screens are open only to owners, accountants and customer admins (`TenantContext.sees_payroll`)
+- `ledgerax/attachments`: one generic `Attachment` (proof files) for every record listed in `registry.py`;
+  `{% attachments_card obj %}` on the screen. Never deleted within 7 years (DB trigger + S3 Object Lock); "remove" hides
 - `ledgerax/helpcenter`: `/help/` and `/academy/`, rendered from `docs/help` and `docs/academy` (`export_help` for AI)
 - `ledgerax/web`: app shell, dashboard, navigation, company details, Companies screen, Users & access
 - `infra/`: CDK (Python) stacks; `.github/workflows/`: CI, deploy, rollback

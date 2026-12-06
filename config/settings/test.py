@@ -12,3 +12,4 @@ DATABASES["default"]["CONN_MAX_AGE"] = 0
 LEDGERAX_PLATFORM_LOGIN_AS = True
 LEDGERAX_EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 LEDGERAX_EMAIL_REDIRECT_TO = ""
+STORAGES["attachments"] = {"BACKEND": "django.core.files.storage.InMemoryStorage"}

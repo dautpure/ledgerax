@@ -1,0 +1,231 @@
+"""Which records accept attachments, and the rules for each.
+
+Every screen that shows an attachments card is listed here. A record is
+*final* once it is in the books (an approved bill, a finalised invoice, a
+booked pay run, a closed year): from then on its attachments are proof for
+the tax authorities and can only be removed within a short grace period
+after upload (see :mod:`ledgerax.attachments.services`).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+from django.db.models import Model
+from django.urls import reverse
+
+
+def _never(obj: Any) -> bool:
+    """Records that never become final (contacts, employees, the company).
+
+    Args:
+        obj: The record.
+
+    Returns:
+        Always False.
+    """
+    return False
+
+
+def _always(obj: Any) -> bool:
+    """Records that are final as soon as they exist (posted expenses, bank lines).
+
+    Args:
+        obj: The record.
+
+    Returns:
+        Always True.
+    """
+    return True
+
+
+def _own_company(obj: Any) -> tuple[int, ...]:
+    """Companies that may see a record with a ``company`` field: that company.
+
+    Args:
+        obj: The record.
+
+    Returns:
+        The company id.
+    """
+    return (obj.company_id,)
+
+
+@dataclass(frozen=True)
+class Target:
+    """A kind of record that accepts attachments.
+
+    Attributes:
+        label: ``app_label.modelname``, as in the attachment URLs.
+        title: What the record is called on screen, e.g. "Bill".
+        url: Link to the record's page.
+        is_final: Whether the record is booked, which locks its attachments.
+        companies: Ids of the companies whose users may see the record.
+        owner: The company that owns the record (stored on the attachment).
+        payroll: Only users who may see salaries may open these attachments.
+        hint: What to attach, shown under the upload button.
+    """
+
+    label: str
+    title: str
+    url: Callable[[Any], str]
+    is_final: Callable[[Any], bool] = _never
+    companies: Callable[[Any], tuple[int, ...]] = _own_company
+    owner: Callable[[Any], int] = field(default=lambda obj: obj.company_id)
+    payroll: bool = False
+    hint: str = "PDF, scan or photo."
+
+
+TARGETS: dict[str, Target] = {
+    t.label: t
+    for t in (
+        Target(
+            "tenancy.company",
+            "Company",
+            lambda c: reverse("web:company"),
+            companies=lambda c: (c.pk,),
+            owner=lambda c: c.pk,
+            hint="Deeds, KvK extract, articles, insurance policies, UBO proof.",
+        ),
+        Target(
+            "crm.contact",
+            "Contact",
+            lambda c: reverse("crm:detail", args=[c.pk]),
+            hint="Contracts, framework agreements, KvK extract, ID check.",
+        ),
+        Target(
+            "corporate.shareholder",
+            "Shareholder",
+            lambda s: reverse("corporate:shareholder_edit", args=[s.pk]),
+            hint="Share register extract, transfer deed, ID.",
+        ),
+        Target(
+            "payroll.employee",
+            "Employee",
+            lambda e: reverse("payroll:employee", args=[e.pk]),
+            payroll=True,
+            hint="Copy of ID (required), signed contract, loonheffingen form.",
+        ),
+        Target(
+            "purchases.bill",
+            "Bill",
+            lambda b: reverse("purchases:bill_detail", args=[b.pk]),
+            is_final=lambda b: not b.is_draft,
+            hint="The supplier's invoice: PDF, e-invoice (XML) or scan.",
+        ),
+        Target(
+            "purchases.expense",
+            "Expense",
+            lambda e: reverse("purchases:expense_detail", args=[e.pk]),
+            is_final=_always,
+            hint="The receipt: photo, scan or PDF.",
+        ),
+        Target(
+            "sales.invoice",
+            "Invoice",
+            lambda i: reverse("sales:detail", args=[i.pk]),
+            is_final=lambda i: not i.is_draft,
+            hint="Purchase order, signed timesheet, proof of delivery.",
+        ),
+        Target(
+            "bank.banktransaction",
+            "Bank line",
+            lambda t: reverse("bank:transaction", args=[t.pk]),
+            is_final=_always,
+            hint="Payment proof, bank advice, loan statement.",
+        ),
+        Target(
+            "books.journalentry",
+            "Journal entry",
+            lambda e: reverse("books:entry", args=[e.pk]),
+            is_final=_always,
+            hint="The source document behind this booking.",
+        ),
+        Target(
+            "books.vatperiod",
+            "VAT return",
+            lambda p: reverse("books:vat_period", args=[p.year, p.quarter]),
+            is_final=lambda p: p.is_final,
+            hint="Filing confirmation, assessment, payment proof.",
+        ),
+        Target(
+            "books.fiscalyear",
+            "Financial year",
+            lambda y: reverse("books:year", args=[y.year]),
+            is_final=lambda y: y.is_closed,
+            hint="Signed annual accounts, adoption resolution, KvK filing receipt.",
+        ),
+        Target(
+            "corporate.vpbestimate",
+            "Corporate tax year",
+            lambda v: reverse("corporate:vpb_year", args=[v.year]),
+            is_final=lambda v: v.provision_entry_id is not None,
+            hint="Vpb return, (provisional) assessments, payment proof.",
+        ),
+        Target(
+            "corporate.dividend",
+            "Dividend",
+            lambda d: reverse("corporate:dividend", args=[d.pk]),
+            is_final=lambda d: d.is_booked,
+            hint="Signed resolution, distribution test, dividend tax return.",
+        ),
+        Target(
+            "compliance.compliancetask",
+            "Compliance task",
+            lambda t: reverse("compliance:task", args=[t.pk]),
+            is_final=lambda t: t.status == "done",
+            hint="Proof it was done: filing receipt, policy, confirmation.",
+        ),
+        Target(
+            "payroll.payrun",
+            "Pay run",
+            lambda r: reverse("payroll:run", args=[r.year, r.month]),
+            is_final=lambda r: r.is_booked,
+            payroll=True,
+            hint="Wage tax filing receipt, payment proof.",
+        ),
+        Target(
+            "payroll.salarycheck",
+            "Customary salary check",
+            lambda c: reverse("payroll:salary_check", args=[c.year, c.employee_id]),
+            companies=lambda c: (c.employee.company_id,),
+            owner=lambda c: c.employee.company_id,
+            payroll=True,
+            hint="Comparable vacancies, benchmark reports, signed resolution.",
+        ),
+        Target(
+            "payroll.managementagreement",
+            "Management agreement",
+            lambda a: reverse("payroll:agreement", args=[a.pk]),
+            companies=lambda a: (a.company_id, a.client_id),
+            payroll=True,
+            hint="The signed agreement and its annexes.",
+        ),
+    )
+}
+
+
+def label_of(obj: Model) -> str:
+    """Return the registry label of a record.
+
+    Args:
+        obj: A model instance.
+
+    Returns:
+        ``app_label.modelname``.
+    """
+    return obj._meta.label_lower
+
+
+def target_for(obj: Model) -> Target | None:
+    """Look up the rules for a record.
+
+    Args:
+        obj: A model instance.
+
+    Returns:
+        Its :class:`Target`, or None if it does not take attachments.
+    """
+    return TARGETS.get(label_of(obj))

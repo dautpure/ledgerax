@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% load attachments %}
 {% load ui %}
 {% block title %}Company details{% endblock %}
 {% block crumb %}Company details{% endblock %}
@@ -43,4 +44,5 @@
   </dl>
   {% if not may_link %}<p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">Only account admins can change which company owns which.</p>{% endif %}
 </section>
+<div class="mt-6 max-w-2xl">{% attachments_card tenant.company %}</div>
 {% endblock %}

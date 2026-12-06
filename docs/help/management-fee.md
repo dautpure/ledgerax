@@ -65,6 +65,11 @@ holding charges 21%.
 
 The compliance calendar reminds you every January.
 
+### Keep the signed agreement
+
+Use the **Attachments** card on the agreement for the signed copy and annexes.
+Both companies in the agreement can see these files. See [Attachments and documents](documents.md).
+
 ## Documents
 
 **Agreement**, **Calculation** and **Review memo** are filled in from your

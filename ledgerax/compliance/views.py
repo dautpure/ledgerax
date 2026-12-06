@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from ledgerax.attachments.services import attachment_counts
 from ledgerax.compliance.calendar import profile_for, sync_calendar
 from ledgerax.compliance.models import ComplianceProfile, ComplianceTask
 from ledgerax.core import audit
@@ -118,6 +119,9 @@ def calendar(request: HttpRequest) -> HttpResponse:
         qs = qs.exclude(status=ComplianceTask.Status.OPEN).order_by("-due_date")
     today = dt.date.today()
     tasks = list(qs)
+    counts = attachment_counts(tasks)
+    for t in tasks:
+        t.attachment_count = counts.get(t.pk, 0)  # type: ignore[attr-defined]
     context: dict[str, Any] = {
         "groups": _group(tasks, today) if show == "open" else [("", tasks)],
         "scope": scope,
@@ -142,6 +146,22 @@ def _task(request: HttpRequest, pk: int) -> ComplianceTask:
     """
     visible = [c.pk for c in request.tenant.companies]  # type: ignore[attr-defined]
     return get_object_or_404(ComplianceTask, pk=pk, company_id__in=visible)
+
+
+@company_view("compliance")
+def task_detail(request: HttpRequest, pk: int) -> HttpResponse:
+    """One deadline with its status, notes and the proof attached to it.
+
+    Args:
+        request: GET.
+        pk: Task id (a task of the active company).
+
+    Returns:
+        The task page.
+    """
+    task = get_object_or_404(ComplianceTask, pk=pk, company=request.company)  # type: ignore[attr-defined]
+    context = {"t": task, "today": dt.date.today()}
+    return shell(request, "compliance/task.html", context, "compliance")
 
 
 def _back(request: HttpRequest) -> HttpResponse:

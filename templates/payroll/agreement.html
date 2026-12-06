@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% load attachments %}
 {% load ui %}
 {% block title %}Management fee {{ a.client.name }}{% endblock %}
 {% block crumb %}Management fee{% endblock %}
@@ -37,6 +38,7 @@
     <p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">Prepare makes a draft sales invoice in the provider's books and a matching draft bill in the client's books. Check them, then finalise the invoice and approve the bill on their own screens.</p>
   </section>
   <div class="space-y-6 lg:col-span-2">
+    {% attachments_card a %}
     <section class="card">
       <div class="card-header"><h2 class="card-title">Fee calculation {{ year }}</h2></div>
       <dl class="card-body grid grid-cols-2 gap-y-1.5 text-sm">

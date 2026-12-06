@@ -27,6 +27,12 @@ before you send your first invoice.
 4. Open any invoice and click **Print / PDF** to see the details on the
    printed invoice.
 
+### Company documents
+
+The **Attachments** card at the bottom keeps the company's own papers: deeds
+and articles of association, the KvK extract, UBO registration proof and
+insurance policies (such as professional liability for clients). See [Attachments and documents](documents.md).
+
 ## The Group card
 
 The *Group* card shows which company owns this one (with the share it owns)

@@ -3,7 +3,7 @@ title: Compliance calendar
 summary: Every filing and payment deadline of your company for the coming year, with reminders and tick-off.
 section: Year-end and tax
 order: 1
-screens: [compliance:calendar, compliance:settings]
+screens: [compliance:calendar, compliance:settings, compliance:task]
 keywords: [deadline, termijn, kalender, aangifte, reminder, herinnering, ubo, kvk, deponeren, jaarrekening, vpb, loonheffingen]
 ---
 
@@ -53,6 +53,13 @@ their deadline, based on what Ledgerax knows about your company.
    reference). **N/A** marks a task not applicable; **Reopen** undoes either.
 4. Click **Add task** for your own one-off items, for example the final
    income tax return of a former eenmanszaak.
+
+### Attach proof to a task
+
+1. Click **Add proof** (the paperclip) next to a task.
+2. On the task page, attach the proof, for example the insurance policy or a
+   filing confirmation, and click **Mark done**.
+   Check: the calendar shows the paperclip with the number of files. See [Attachments and documents](documents.md).
 
 ## Good to know
 

@@ -34,4 +34,11 @@ supplier payments, expenses, bank charges and the VAT payment, and presses
 *Match all* once. A few lines stay unmatched on purpose. The holding and the
 first operating B.V. form a VAT unity.
 
+`ledgerax/demo/attachments_demo.py` attaches small generated PDFs (marked
+*DEMO DOCUMENT*) to a few bills and expenses, one customer and each
+operating B.V. *Delete all demo data* removes the attachment rows; on staging
+the files themselves stay in the documents bucket until its Object Lock
+(governance mode) expires or an AWS admin removes them with the governance
+bypass. They are a few hundred bytes each.
+
 As later modules arrive, each adds its own demo data to the generator.

@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% load attachments %}
 {% load ui %}
 {% block title %}{% if employee.pk %}{{ employee.name }}{% else %}New employee{% endif %}{% endblock %}
 {% block crumb %}{% if employee.pk %}{{ employee.name }}{% else %}New employee{% endif %}{% endblock %}
@@ -72,4 +73,5 @@
     <div class="flex gap-2"><a href="{% url 'payroll:employees' %}" class="btn btn-secondary">Cancel</a><button class="btn btn-primary">Save</button></div>
   </div>
 </form>
+<div class="mt-6 max-w-2xl">{% attachments_card employee %}</div>
 {% endblock %}

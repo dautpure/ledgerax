@@ -50,6 +50,12 @@ Click the **Trial balance** tab for the debit and credit totals per account
 over a period (this calendar year by default) and the result. Accountants use
 it to check the books before the year-end.
 
+### Attach the source document
+
+Every manual journal entry needs a reason on paper: open the entry and use the
+**Attachments** card for the contract, calculation or letter behind it. See
+[Attachments and documents](documents.md).
+
 ## Good to know
 
 * Every entry **balances**; the database itself refuses one that doesn't.

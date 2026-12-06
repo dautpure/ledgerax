@@ -58,6 +58,11 @@ often flow werk-BV → holding.
 
 **Undo booking** reverses everything and makes it a draft again.
 
+### Keep the signed resolution
+
+After signing, attach the scanned resolution, the distribution test and the
+dividend tax return to the dividend with its **Attachments** card. See [Attachments and documents](documents.md).
+
 ## Good to know
 
 The dividend tax return must be filed even when no tax is due (for example a
