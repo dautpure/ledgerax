@@ -49,3 +49,38 @@ def test_admin_console_uses_theme(client):
     assert "css/admin-theme.css" in html
     assert "dark_mode.css" not in html
     assert "Platform administration" in html
+
+
+def _as_alice_in_ops(client, two_tenants):
+    """Sign Alice in with Acme Ops as the active company."""
+    client.force_login(two_tenants["alice"])
+    session = client.session
+    session["active_company_id"] = two_tenants["acme_ops"].pk
+    session.save()
+
+
+def test_dashboard_lists_upcoming_obligations(client, two_tenants):
+    """The card shows the compliance calendar's next deadlines, not a placeholder."""
+    from ledgerax.compliance.models import ComplianceTask
+
+    _as_alice_in_ops(client, two_tenants)
+    html = client.get("/").content.decode()
+    company = two_tenants["acme_ops"]
+    tasks = ComplianceTask.objects.filter(company=company, status=ComplianceTask.Status.OPEN)
+    assert tasks.exists()
+    assert "No deadlines tracked yet" not in html
+    assert tasks.order_by("due_date")[0].title in html
+    assert "Open calendar" in html
+
+
+def test_dashboard_obligations_empty_state(client, two_tenants):
+    """With every deadline handled the card says so and points to the settings."""
+    from ledgerax.compliance.models import ComplianceTask
+
+    _as_alice_in_ops(client, two_tenants)
+    client.get("/")
+    ComplianceTask.objects.filter(company=two_tenants["acme_ops"]).update(
+        status=ComplianceTask.Status.SKIPPED
+    )
+    html = client.get("/").content.decode()
+    assert "Nothing due in the coming year" in html
