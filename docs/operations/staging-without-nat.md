@@ -7,7 +7,7 @@
     so a copy-paste into the prod block fails at `cdk synth`.
 
 Staging also has no load balancer and sleeps when idle: see
-[Staging sleeps when idle](staging-sleep.md).
+[Staging sleep and wake](staging-sleep.md).
 
 ## Why
 

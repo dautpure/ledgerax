@@ -37,7 +37,7 @@ nav:
       - Deploy and rollback: operations/deploy-and-rollback.md
       - Demo data: operations/demo-data.md
       - Staging without NAT (staging only): operations/staging-without-nat.md
-      - Staging sleeps when idle (staging only): operations/staging-sleep.md
+      - Staging sleep and wake (staging only): operations/staging-sleep.md
   - User help:
       - Signing in: help/sign-in.md
       - Signing up: help/sign-up.md

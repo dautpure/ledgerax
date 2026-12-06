@@ -1,0 +1,6 @@
+{# Staging only (LEDGERAX_STAGING_POWER_URL is never set in production). Posts to the staging link, which stops the web task and the database; see docs/operations/staging-sleep.md. #}
+{% if staging_power_url %}
+<form method="post" action="{{ staging_power_url }}/sleep" onsubmit="return confirm('Put staging to sleep? Save your work first. Saved data is kept; you wake staging from the staging link.')" class="{{ form_class|default:'' }}">
+  <button type="submit" class="{{ button_class|default:'btn btn-secondary h-8 px-3 text-[13px]' }}" title="Stops the app and the database until you press Wake on the staging link">{{ label|default:"Sleep staging" }}</button>
+</form>
+{% endif %}

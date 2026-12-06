@@ -1,4 +1,4 @@
-# Staging sleeps when idle
+# Staging sleep and wake
 
 !!! danger "Staging only. Never do this in production."
     Production is always on, keeps its load balancer, its NAT gateways and its
@@ -31,16 +31,22 @@ awake.
   (`http://ec2-…​.eu-central-1.compute.amazonaws.com:8000`), so always go
   through the link. You sign in again after each wake.
 * **Going to sleep** happens when
-    * nobody signed in has used the app for **2 hours** (`idle_minutes`), or
+    * you press **Sleep staging** (top bar of the app, and the header of the
+      platform admin console) or **Sleep now** on `<link>/status`, or
     * it is **01:00 UTC** (02:00 Amsterdam in winter, 03:00 in summer;
-      `nightly_sleep_hour_utc`), as a safety net, or
-    * you press **Sleep now** on `<link>/status`.
+      `nightly_sleep_hour_utc`), as a safety net in case you forget.
+* **No automatic idle sleep** (owner's choice, `idle_minutes: 0`). Setting
+  `idle_minutes` to, say, `120` would also sleep staging after 2 hours without
+  signed-in activity.
+* **Your data is kept.** Sleeping stops the database server; it does not delete
+  anything. Only unsaved typing in an open form is lost, so save first.
 * **Deploys wake staging.** Merging to `main` starts the database before the
-  new version rolls out, and staging sleeps again 2 hours later if unused.
+  new version rolls out. Staging then stays awake until you press Sleep or
+  the nightly sleep.
 * **RDS restarts a stopped database after 7 days.** The 5-minute check sees
   that staging should be asleep and stops it again.
 
-"Activity" means a request from a signed-in person. The app logs
+When `idle_minutes` is above 0, "activity" means a request from a signed-in person. The app logs
 `LEDGERAX_ACTIVITY` (at most once a minute per process,
 `ledgerax.core.middleware.ActivitySignalMiddleware`) and a CloudWatch Logs
 metric filter counts it. Health checks, bots and the sign-in page do not
@@ -53,7 +59,11 @@ count, so internet scanners cannot keep staging awake.
   in the SSM parameter `/ledgerax/staging/power`.
 * `WakeBeforeDeploy`: a custom resource that starts the database on every
   deploy and waits until it is available.
-* `ActivityMetric`: the metric filter (`Ledgerax/staging` → `UserActivity`).
+* `ActivityMetric` (only with `idle_minutes` > 0): the metric filter
+  (`Ledgerax/staging` → `UserActivity`).
+* The **Sleep staging** button: `templates/_staging_power.html`, shown only
+  when `LEDGERAX_STAGING_POWER_URL` is set (staging). `config/settings/prod.py`
+  forces it empty, so production never shows it.
 * `WebService`: the ECS service, without a load balancer. Its security group
   accepts port 8000 from the internet; the database still only accepts the
   web tasks and stays in the isolated subnets.
@@ -61,15 +71,15 @@ count, so internet scanners cannot keep staging awake.
 ## Things to know
 
 * The staging link has no password. Anyone who has it can wake or sleep
-  staging. The worst case is about $0.05 an hour until the next idle check, so
+  staging. The worst case is about $0.05 an hour until you or the nightly sleep put it back to sleep, so
   keep the link to yourself rather than publishing it.
 * The app is served over plain HTTP on port 8000, as before (there was no
   certificate). HTTPS and Cognito on staging need a domain, and then a load
   balancer or CloudFront again.
 * The daily reminder job (06:00 UTC) fails while staging is asleep. That is
   harmless; it runs on the days staging is awake at 06:00.
-* To keep staging awake for a long session without signing in (for example a
-  demo of the sign-in page), press Wake again after it sleeps.
+* If you forget to press Sleep, the nightly sleep catches it. A full day
+  awake costs about $1.20.
 
 ## Commands (CloudShell)
 

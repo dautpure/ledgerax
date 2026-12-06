@@ -98,6 +98,7 @@
           <input type="search" placeholder="Search…" class="input h-8 border-neutral-200 bg-neutral-50 pr-12 pl-8 text-[13px] shadow-none" disabled title="Search arrives with the first modules (phase 2)">
           <span class="pointer-events-none absolute inset-y-0 right-2 flex items-center"><kbd class="kbd">⌘K</kbd></span>
         </label>
+        {% include "_staging_power.html" %}
         <a href="{% url 'web:activity' %}" class="btn btn-ghost btn-icon" aria-label="Activity" title="Activity">{% icon 'bell' 'size-4' %}</a>
         <details class="relative ml-1">
           <summary class="flex cursor-pointer list-none items-center rounded-full ring-offset-2 transition hover:ring-2 hover:ring-neutral-200" aria-label="User menu">

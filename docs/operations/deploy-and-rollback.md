@@ -12,7 +12,7 @@ commit, so redeploying an older tag restores exactly that version.
 
 Each deploy waits until `/healthz` reports the new SHA (read through the App
 stack's `AppUrl` output). A staging deploy first wakes staging if it is asleep
-(see [Staging sleeps when idle](staging-sleep.md)).
+(see [Staging sleep and wake](staging-sleep.md)).
 
 ## Automatic rollback
 

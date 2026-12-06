@@ -164,3 +164,33 @@ def test_activity_signal_off_by_default(client, two_tenants, caplog):
     with caplog.at_level("INFO", logger="ledgerax.activity"):
         client.get("/")
     assert "LEDGERAX_ACTIVITY" not in caplog.text
+
+
+def test_sleep_staging_button_only_when_configured(client, settings, two_tenants):
+    client.force_login(two_tenants["alice"])
+    assert "Sleep staging" not in client.get("/").content.decode()
+    settings.LEDGERAX_STAGING_POWER_URL = "https://abc.lambda-url.eu-central-1.on.aws"
+    html = client.get("/").content.decode()
+    assert "Sleep staging" in html
+    assert 'action="https://abc.lambda-url.eu-central-1.on.aws/sleep"' in html
+
+
+def test_production_never_has_a_sleep_button(monkeypatch):
+    import importlib
+
+    import config.settings.prod as prod
+
+    monkeypatch.setenv("LEDGERAX_STAGING_POWER_URL", "https://abc.lambda-url.eu-central-1.on.aws")
+    monkeypatch.setenv("LEDGERAX_ACTIVITY_SIGNAL", "true")
+    importlib.reload(prod)
+    assert prod.LEDGERAX_STAGING_POWER_URL == ""
+    assert prod.LEDGERAX_ACTIVITY_SIGNAL is False
+
+
+def test_sleep_staging_button_in_platform_console(client, settings, db):
+    from ledgerax.users.models import User
+
+    admin = User.objects.create_superuser("info@forcelocker.com", "platform-pass-123")
+    client.force_login(admin)
+    settings.LEDGERAX_STAGING_POWER_URL = "https://abc.lambda-url.eu-central-1.on.aws"
+    assert "Sleep staging" in client.get("/platform/").content.decode()

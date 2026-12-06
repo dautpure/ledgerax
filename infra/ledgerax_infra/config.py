@@ -39,6 +39,19 @@ class EnvConfig:
             accept traffic only from the load balancer and the database stays
             in the isolated subnets, but production keeps its tasks in private
             subnets behind NAT. ``load`` refuses this setting for ``prod``.
+        load_balancer: Put an Application Load Balancer in front of the web
+            tasks. STAGING may set it to false (saves about $27 a month): each
+            task then serves the app on its own public address and the staging
+            link sends people there. ``load`` refuses false for ``prod``.
+        sleep_when_idle: STAGING ONLY, NEVER FOR PRODUCTION. Sleep (stop the
+            web tasks and the database) when someone presses Sleep, every night
+            at ``nightly_sleep_hour_utc`` and, if ``idle_minutes`` is set, after
+            that long without signed-in activity; the staging link's Wake
+            button starts them again. Needs ``load_balancer`` false and
+            ``tasks_in_public_subnets``. See ``docs/operations/staging-sleep.md``.
+        idle_minutes: Minutes without signed-in activity before staging sleeps;
+            0 turns automatic idle sleep off (Sleep button and nightly only).
+        nightly_sleep_hour_utc: Hour (UTC) of the nightly safety-net sleep.
     """
 
     name: str

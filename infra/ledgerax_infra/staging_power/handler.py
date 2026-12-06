@@ -283,7 +283,7 @@ def check() -> dict[str, Any]:
     """Scheduled every few minutes: reconcile, then sleep if idle.
 
     Idle means awake for at least ``IDLE_MINUTES`` and no signed-in activity
-    in that window.
+    in that window. ``IDLE_MINUTES`` 0 turns idle sleep off.
 
     Returns:
         The status.
@@ -292,6 +292,8 @@ def check() -> dict[str, Any]:
     if status["state"] != AWAKE:
         return status
     idle = int(os.environ["IDLE_MINUTES"])
+    if not idle:
+        return status
     awake_for = _now() - datetime.fromisoformat(status["since"])
     if awake_for >= timedelta(minutes=idle) and activity_count(idle) == 0:
         return sleep(f"no activity for {idle} minutes")
@@ -329,7 +331,7 @@ def _page(status: dict[str, Any]) -> str:
         title, body = (
             "Staging is asleep",
             (
-                "It sleeps when nobody has used it for a while, to save cost. "
+                "It is asleep to save cost. All saved data is kept. "
                 "Waking takes about 5 to 10 minutes (the database starts first)."
             ),
         )
@@ -347,7 +349,10 @@ def _page(status: dict[str, Any]) -> str:
     else:
         title, body = (
             "Staging is awake",
-            ("It goes back to sleep after a while without signed-in activity, and every night."),
+            (
+                "Press Sleep now when you are done (or Sleep staging in the app). "
+                "It also sleeps every night. Saved data is kept."
+            ),
         )
         button = (
             f'<p><a href="{html.escape(app_url(status["host"]))}">Open the app</a></p>'
