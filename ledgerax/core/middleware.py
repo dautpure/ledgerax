@@ -56,7 +56,9 @@ class ActivitySignalMiddleware:
 
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
         self.get_response = get_response
-        self.last_signal = 0.0
+        # -inf, not 0: time.monotonic() counts from boot, so on a machine that
+        # started less than a minute ago 0 would swallow the first signal.
+        self.last_signal = float("-inf")
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
         """Log the activity marker for signed-in requests (throttled).
