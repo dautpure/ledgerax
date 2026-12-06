@@ -15,6 +15,16 @@ it proves. There are no per-module file models.
 | `retain_until` | 31 December, 7 years after the upload year |
 | `removed_at`, `removed_by` | "Remove" only hides; the file is kept |
 
+## Folders and tags
+
+`Folder` (per company, RLS, `parent` for nesting up to `MAX_FOLDER_DEPTH` = 8,
+names unique per level case-insensitively) and `tags` (`ArrayField`, GIN
+index) on both `Folder` and `Attachment`. Folder and tags are organisational
+only: the retention trigger does not protect them, so files on booked records
+can be re-filed. Logic in `ledgerax/attachments/folders.py`; deleting a folder
+needs it empty. Customer/supplier contacts are labelled by role
+(`Target.describe`) and the archive filter splits them.
+
 ## Which records
 
 `ledgerax/attachments/registry.py` lists every record type that takes files

@@ -1,5 +1,8 @@
 """Demo attachments: a small PDF on bills, expenses, contacts and the company.
 
+Each company also gets a few folders (Legal, Contracts → Customers,
+Purchases) with files filed in them and tags.
+
 The PDFs are generated (one page of text), so they are tiny and obviously
 fake. They hang off demo accounts like every other demo row, so
 ``purge_demo`` removes them; the stored files stay behind (in AWS the bucket
@@ -10,7 +13,7 @@ from __future__ import annotations
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from ledgerax.attachments import services
+from ledgerax.attachments import folders, services
 from ledgerax.crm.models import Contact
 from ledgerax.purchases.models import Bill, Expense
 from ledgerax.tenancy.models import Company
@@ -88,11 +91,17 @@ def seed_company_attachments(company: Company, owner: User) -> int:
         Number of attachments created.
     """
     count = 0
+    legal = folders.create_folder(company, "Legal", tags="company", user=owner)
+    contracts = folders.create_folder(company, "Contracts", tags="contract", user=owner)
+    customers = folders.create_folder(company, "Customers", contracts, user=owner)
+    purchases = folders.create_folder(company, "Purchases", user=owner)
     services.add(
         company,
         [_pdf("kvk-extract.pdf", [f"Uittreksel Handelsregister: {company.name}", "KvK demo"])],
         owner,
         note="KvK extract",
+        folder=legal,
+        tags="kvk",
     )
     count += 1
     for bill in Bill.objects.filter(company=company).select_related("contact")[:PER_KIND]:
@@ -105,6 +114,8 @@ def seed_company_attachments(company: Company, owner: User) -> int:
                 )
             ],
             owner,
+            folder=purchases,
+            tags=[bill.contact.name.split()[0]],
         )
         count += 1
     for exp in Expense.objects.filter(company=company)[:PER_KIND]:
@@ -112,6 +123,7 @@ def seed_company_attachments(company: Company, owner: User) -> int:
             exp,
             [_pdf(f"receipt-{exp.pk}.pdf", [f"Receipt {exp.merchant}", str(exp.date)])],
             owner,
+            tags="receipt",
         )
         count += 1
     contact = Contact.objects.filter(company=company, is_customer=True).first()
@@ -121,6 +133,8 @@ def seed_company_attachments(company: Company, owner: User) -> int:
             [_pdf("framework-agreement.pdf", [f"Framework agreement with {contact.name}"])],
             owner,
             note="Signed",
+            folder=customers,
+            tags="contract",
         )
         count += 1
     return count

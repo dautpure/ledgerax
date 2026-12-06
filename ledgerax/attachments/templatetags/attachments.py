@@ -8,6 +8,7 @@ from django import template
 from django.db.models import Model
 
 from ledgerax.attachments import services
+from ledgerax.attachments.folders import folder_choices
 from ledgerax.attachments.registry import target_for
 
 register = template.Library()
@@ -34,10 +35,15 @@ def attachments_card(context: template.Context, obj: Model | None) -> dict[str, 
     if target.payroll and not (tenant and tenant.sees_payroll):
         return {"show": False}
     can_write = bool(context.get("can_write"))
+    company = getattr(request, "company", None) or getattr(tenant, "company", None)
+    owns = company is not None and company.pk == target.owner(obj)
     return {
+        "owns": owns,
+        "folders": folder_choices(company) if company is not None and owns and can_write else [],
         "show": True,
         "obj": obj,
         "target": target,
+        "kind": target.kind(obj),
         "label": target.label,
         "rows": services.rows(obj, can_write=can_write),
         "can_write": can_write,

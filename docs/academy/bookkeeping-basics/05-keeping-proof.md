@@ -37,7 +37,10 @@ receipt is kept until at least 31 December 2033.
    photo counts as a copy.
 4. Go to *Accounting → Documents*. Check: the file is there, with *Kept until*
    31 December, seven years from now.
-5. Attached the wrong file to a booked bill? Click **Remove** within 24 hours.
+5. Make a folder *Tax* with a folder *2026* inside it, tick the PDF in
+   *Documents* and move it there. Add the tag *telecom*. Check: clicking
+   *#telecom* shows the file; the bill still shows it too.
+6. Attached the wrong file to a booked bill? Click **Remove** within 24 hours.
    After that the file is locked as proof; add the right one next to it and
    use the note to say which is correct.
 
@@ -49,6 +52,10 @@ Attach the correct PDF and add a note such as "correct invoice". The wrong file 
 
 <details><summary>Can a colleague with a read-only role see the receipts?</summary>
 Yes, they can open every file of the companies they have access to, but they can't add or remove files. Salary-related files are only for owners, accountants and customer admins.
+</details>
+
+<details><summary>You move a booked bill's PDF to another folder and add tags. Does that change how long it is kept?</summary>
+No. Folders and tags only organise; the file, the bill it proves and its "kept until" date stay the same.
 </details>
 
 <details><summary>Until when must a receipt from March 2026 be kept?</summary>

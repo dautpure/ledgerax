@@ -3,47 +3,127 @@
 {% block title %}Documents{% endblock %}
 {% block crumb %}Documents{% endblock %}
 {% block content %}
-<div class="mb-6">
-  <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
-  <h1 class="page-title mt-1">Documents</h1>
-  <p class="page-subtitle">Every file attached to a record of this company: supplier invoices, receipts, contracts, filings and proof. Files on booked records are kept for 7 years and cannot be removed.</p>
+<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ company.name }}</p>
+    <h1 class="page-title mt-1">Documents</h1>
+    <p class="page-subtitle">Every file attached to a record of this company, organised in folders with tags. Files on booked records are kept for 7 years and cannot be removed; filing them in folders never changes that.</p>
+  </div>
+  {% if can_write %}
+  <div class="flex gap-2">
+    <details class="relative">
+      <summary class="btn btn-secondary cursor-pointer list-none">{% icon 'folder' 'size-4' %} New folder</summary>
+      <form method="post" action="{% url 'attachments:folder_create' %}" class="card absolute right-0 z-20 mt-2 w-80 space-y-3 p-4">{% csrf_token %}
+        <input type="hidden" name="parent" value="{{ current.pk|default:'' }}">
+        <div><label class="label" for="nf-name">Name{% if current %} <span class="font-normal text-neutral-400">(inside {{ current.name }})</span>{% endif %}</label><input id="nf-name" name="name" required maxlength="100" class="input" placeholder="e.g. Contracts"></div>
+        <div><label class="label" for="nf-tags">Tags <span class="font-normal text-neutral-400">(optional, comma-separated)</span></label><input id="nf-tags" name="tags" class="input" placeholder="e.g. legal, 2026"></div>
+        <button class="btn btn-primary w-full">Create folder</button>
+      </form>
+    </details>
+    <details class="relative">
+      <summary class="btn btn-primary cursor-pointer list-none">{% icon 'upload' 'size-4' %} Upload</summary>
+      <form method="post" enctype="multipart/form-data" action="{% url 'attachments:upload' 'tenancy.company' company.pk %}" class="card absolute right-0 z-20 mt-2 w-96 space-y-3 p-4">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input type="hidden" name="folder" value="{{ current.pk|default:'' }}">
+        <p class="text-xs text-neutral-500">Files uploaded here are kept with the company itself{% if current %}, in <strong>{{ current.path }}</strong>{% endif %}. Proof for a bill, expense or invoice belongs on that record: open it and use its Attachments card.</p>
+        <input type="file" name="files" multiple required accept="{{ accept }}" class="block w-full text-sm text-neutral-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100">
+        <input name="tags" class="input" placeholder="Tags (optional), e.g. insurance, 2026" aria-label="Tags">
+        <input name="note" maxlength="200" class="input" placeholder="Note (optional)" aria-label="Note">
+        <button class="btn btn-primary w-full">Upload</button>
+      </form>
+    </details>
+  </div>
+  {% endif %}
 </div>
-<form method="get" class="mb-4 flex flex-wrap items-center gap-3">
-  <select name="type" class="input h-9 w-56" onchange="this.form.submit()" aria-label="Record type">
+
+<nav class="mb-4 flex flex-wrap items-center gap-1.5 text-sm" aria-label="Folder path">
+  <a href="{% url 'attachments:archive' %}" class="font-medium {% if current %}text-brand-600 hover:text-brand-700{% else %}text-neutral-900{% endif %}">{% icon 'folder' 'size-4 inline -mt-0.5' %} All folders</a>
+  {% for f in crumbs %}<span class="text-neutral-400">/</span><a href="?folder={{ f.pk }}" class="font-medium text-brand-600 hover:text-brand-700">{{ f.name }}</a>{% endfor %}
+  {% if current %}<span class="text-neutral-400">/</span><span class="font-semibold text-neutral-900">{{ current.name }}</span>
+    {% for t in current.tags %}<a href="?tag={{ t|urlencode }}" class="badge badge-draft">#{{ t }}</a>{% endfor %}
+    {% if can_write %}<a href="{% url 'attachments:folder_edit' current.pk %}" class="ml-2 text-xs font-medium text-brand-600 hover:text-brand-700">Rename, move or tag</a>{% endif %}
+  {% endif %}
+</nav>
+
+<form method="get" class="mb-3 flex flex-wrap items-center gap-3">
+  {% if current %}<input type="hidden" name="folder" value="{{ current.pk }}">{% endif %}
+  <select name="type" class="input h-9 w-52" onchange="this.form.submit()" aria-label="Record type">
     <option value="">All record types</option>
     {% for value, title in types %}<option value="{{ value }}"{% if value == kind %} selected{% endif %}>{{ title }}</option>{% endfor %}
   </select>
-  <input type="search" name="q" value="{{ q }}" placeholder="File name or note" class="input h-9 w-64">
-  <label class="flex items-center gap-2 text-[13px] text-neutral-600"><input type="checkbox" name="removed" value="1"{% if show_removed %} checked{% endif %} onchange="this.form.submit()"> Show removed files</label>
+  <input type="search" name="tag" value="{{ tag }}" placeholder="Tag" list="tag-list" class="input h-9 w-40" aria-label="Tag">
+  <datalist id="tag-list">{% for t, n in tags %}<option value="{{ t }}">{% endfor %}</datalist>
+  <input type="search" name="q" value="{{ q }}" placeholder="File name or note" class="input h-9 w-56">
+  <label class="flex items-center gap-2 text-[13px] text-neutral-600"><input type="checkbox" name="view" value="all"{% if show_all %} checked{% endif %} onchange="this.form.submit()"> All files{% if current %} in this folder and below{% endif %}</label>
+  <label class="flex items-center gap-2 text-[13px] text-neutral-600"><input type="checkbox" name="removed" value="1"{% if show_removed %} checked{% endif %} onchange="this.form.submit()"> Show removed</label>
+  {% if searching %}<a href="?{% if current %}folder={{ current.pk }}{% endif %}" class="text-[13px] font-medium text-brand-600 hover:text-brand-700">Clear</a>{% endif %}
   <span class="ml-auto text-[13px] text-neutral-500">{{ total }} file{{ total|pluralize }}</span>
 </form>
+{% if tags %}
+<div class="mb-5 flex flex-wrap gap-1.5">
+  {% for t, n in tags %}<a href="?tag={{ t|urlencode }}{% if current %}&folder={{ current.pk }}{% endif %}" class="badge {% if t|lower == tag|lower %}badge-open{% else %}badge-draft{% endif %}">#{{ t }} <span class="text-neutral-400">{{ n }}</span></a>{% endfor %}
+</div>
+{% endif %}
+
+{% if subfolders %}
+<div class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+  {% for f in subfolders %}
+  <a href="?folder={{ f.pk }}" class="card flex items-start gap-3 p-4 hover:ring-2 hover:ring-brand-200">
+    <span class="text-brand-600">{% icon 'folder' 'size-6' %}</span>
+    <span class="min-w-0">
+      <span class="block truncate text-sm font-semibold text-neutral-900">{% if searching %}{{ f.path }}{% else %}{{ f.name }}{% endif %}</span>
+      <span class="block text-xs text-neutral-500">{{ f.n_files }} file{{ f.n_files|pluralize }}{% if f.n_folders %} · {{ f.n_folders }} folder{{ f.n_folders|pluralize }}{% endif %}</span>
+      {% if f.tags %}<span class="mt-1 flex flex-wrap gap-1">{% for t in f.tags %}<span class="badge badge-draft">#{{ t }}</span>{% endfor %}</span>{% endif %}
+    </span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<form method="post" action="{% url 'attachments:move' %}">{% csrf_token %}
+<input type="hidden" name="next" value="{{ request.get_full_path }}">
 <div class="card overflow-hidden">
   <table class="table">
-    <thead><tr><th>File</th><th>Attached to</th><th>Added</th><th>Kept until</th><th class="num">Size</th></tr></thead>
+    <thead><tr>{% if can_write %}<th class="w-8"><span class="sr-only">Select</span></th>{% endif %}<th>File</th><th>Attached to</th>{% if searching %}<th>Folder</th>{% endif %}<th>Added</th><th>Kept until</th><th class="num">Size</th>{% if can_write %}<th class="w-12"></th>{% endif %}</tr></thead>
     <tbody>
       {% for it in items %}{% with a=it.a %}
       <tr>
+        {% if can_write %}<td><input type="checkbox" name="ids" value="{{ a.pk }}" aria-label="Select {{ a.name }}"></td>{% endif %}
         <td>
           <a href="{% url 'attachments:download' a.pk %}" target="_blank" rel="noopener" class="font-medium {% if a.is_removed %}text-neutral-400 line-through{% else %}text-neutral-900 hover:text-brand-700{% endif %}">{{ a.name }}</a>
+          {% if a.tags %}<span class="ml-1 inline-flex flex-wrap gap-1 align-middle">{% for t in a.tags %}<a href="?tag={{ t|urlencode }}" class="badge badge-draft">#{{ t }}</a>{% endfor %}</span>{% endif %}
           {% if a.note %}<span class="block text-xs text-neutral-500">{{ a.note }}</span>{% endif %}
           {% if a.is_removed %}<span class="block text-xs text-neutral-500">Removed {{ a.removed_at|date:"d-m-Y" }}{% if a.removed_by %} by {{ a.removed_by.email }}{% endif %}</span>{% endif %}
         </td>
         <td><span class="text-xs text-neutral-500">{{ it.kind }}</span><br>{% if it.url %}<a href="{{ it.url }}" class="text-brand-600 hover:text-brand-700">{{ it.record }}</a>{% else %}<span class="text-neutral-400">Record deleted</span>{% endif %}</td>
+        {% if searching %}<td class="text-[13px] text-neutral-600">{% if a.folder %}<a href="?folder={{ a.folder_id }}" class="hover:text-brand-700">{{ a.folder.name }}</a>{% else %}—{% endif %}</td>{% endif %}
         <td class="text-neutral-600 tabular-nums">{{ a.uploaded_at|date:"d-m-Y" }}{% if a.uploaded_by %}<span class="block text-xs text-neutral-500">{{ a.uploaded_by.email }}</span>{% endif %}</td>
         <td class="text-neutral-600 tabular-nums">{{ a.retain_until|date:"d-m-Y" }}</td>
         <td class="num text-neutral-600">{{ a.size|filesizeformat }}</td>
+        {% if can_write %}<td class="text-right"><a href="{% url 'attachments:edit' a.pk %}?next={{ request.get_full_path|urlencode }}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Edit</a></td>{% endif %}
       </tr>
       {% endwith %}{% empty %}
-      <tr><td colspan="5"><div class="empty"><span class="empty-icon">{% icon 'paperclip' 'size-5' %}</span><p class="mt-4 text-sm font-semibold text-neutral-900">No documents yet</p><p class="mt-1 text-sm text-neutral-500">Open a bill, expense, contact or other record and use its Attachments card.</p></div></td></tr>
+      <tr><td colspan="8"><div class="empty"><span class="empty-icon">{% icon 'paperclip' 'size-5' %}</span><p class="mt-4 text-sm font-semibold text-neutral-900">{% if searching %}No files match{% elif current %}No files in this folder{% else %}No files outside folders{% endif %}</p><p class="mt-1 text-sm text-neutral-500">Open a bill, expense, customer or other record and use its Attachments card, or tick files and move them here.</p></div></td></tr>
       {% endfor %}
     </tbody>
   </table>
+  {% if can_write and items %}
+  <div class="flex flex-wrap items-center gap-2 border-t border-neutral-100 px-4 py-3 text-[13px]">
+    <span class="text-neutral-600">Move ticked files to</span>
+    <select name="to" class="input h-8 w-72" aria-label="Move to folder">
+      <option value="">No folder (top level)</option>
+      {% for f in all_folders %}<option value="{{ f.pk }}"{% if current and f.pk == current.pk %} selected{% endif %}>{{ f.path }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-secondary btn-sm">Move</button>
+  </div>
+  {% endif %}
 </div>
+</form>
 {% if page.has_other_pages %}
 <nav class="mt-4 flex items-center justify-between text-[13px]">
-  {% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="?type={{ kind }}&q={{ q|urlencode }}{% if show_removed %}&removed=1{% endif %}&page={{ page.previous_page_number }}">Previous</a>{% else %}<span></span>{% endif %}
+  {% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="?{% if current %}folder={{ current.pk }}&{% endif %}type={{ kind }}&tag={{ tag|urlencode }}&q={{ q|urlencode }}{% if show_all %}&view=all{% endif %}{% if show_removed %}&removed=1{% endif %}&page={{ page.previous_page_number }}">Previous</a>{% else %}<span></span>{% endif %}
   <span class="text-neutral-500">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a class="btn btn-secondary btn-sm" href="?type={{ kind }}&q={{ q|urlencode }}{% if show_removed %}&removed=1{% endif %}&page={{ page.next_page_number }}">Next</a>{% else %}<span></span>{% endif %}
+  {% if page.has_next %}<a class="btn btn-secondary btn-sm" href="?{% if current %}folder={{ current.pk }}&{% endif %}type={{ kind }}&tag={{ tag|urlencode }}&q={{ q|urlencode }}{% if show_all %}&view=all{% endif %}{% if show_removed %}&removed=1{% endif %}&page={{ page.next_page_number }}">Next</a>{% else %}<span></span>{% endif %}
 </nav>
 {% endif %}
 {% endblock %}

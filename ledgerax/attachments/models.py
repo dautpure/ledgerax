@@ -18,14 +18,24 @@ from typing import TYPE_CHECKING, Any
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.postgres.fields import ArrayField
+from django.contrib.postgres.indexes import GinIndex
 from django.core.files.storage import Storage, storages
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 from ledgerax.tenancy.models import Company, TenantModel
 
 if TYPE_CHECKING:
     from django.db.models import Model
+
+#: Deepest folder nesting allowed (a folder at depth 1 is a top-level folder).
+MAX_FOLDER_DEPTH = 8
+#: Most tags on one file or folder.
+MAX_TAGS = 10
+#: Longest tag.
+TAG_LENGTH = 40
 
 #: Years an attachment is kept after the year it was added (Dutch bewaarplicht).
 RETENTION_YEARS = 7
@@ -76,6 +86,109 @@ def retention_end(on: dt.date) -> dt.date:
     return dt.date(on.year + RETENTION_YEARS, 12, 31)
 
 
+def clean_tags(raw: str | list[str] | tuple[str, ...] | None) -> list[str]:
+    """Turn user input into a tidy tag list.
+
+    Args:
+        raw: Comma-separated text, or a list of tags.
+
+    Returns:
+        Trimmed tags without "#" or duplicates (case-insensitive), in input
+        order, at most :data:`MAX_TAGS`, each at most :data:`TAG_LENGTH` long.
+    """
+    parts = raw.split(",") if isinstance(raw, str) else list(raw or [])
+    seen: set[str] = set()
+    tags: list[str] = []
+    for part in parts:
+        tag = " ".join(str(part).strip().lstrip("#").split())[:TAG_LENGTH]
+        if tag and tag.lower() not in seen:
+            seen.add(tag.lower())
+            tags.append(tag)
+    return tags[:MAX_TAGS]
+
+
+class Folder(TenantModel):
+    """A folder in a company's documents; folders can hold folders.
+
+    Folders only organise files: moving a file between folders never changes
+    the file, its record or its retention.
+
+    Attributes:
+        company: The company whose documents it organises.
+        parent: The folder it sits in; None for a top-level folder.
+        name: Folder name, unique among its siblings.
+        tags: Labels for finding the folder, e.g. "2026", "tax".
+        created_by: Who made it.
+        created_at: When it was made.
+    """
+
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="document_folders")
+    parent = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.RESTRICT, related_name="children"
+    )
+    name = models.CharField(max_length=100)
+    tags = ArrayField(models.CharField(max_length=TAG_LENGTH), default=list, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                "company",
+                "parent",
+                Lower("name"),
+                name="folder_unique_name",
+                nulls_distinct=False,
+            ),
+        ]
+        indexes = [GinIndex(fields=["tags"], name="folder_tags")]
+
+    def __str__(self) -> str:
+        """Return the folder name."""
+        return self.name
+
+    def ancestors(self) -> list[Folder]:
+        """The folders above this one, top-level first.
+
+        Returns:
+            The path from the top-level folder down to (not including) this one.
+        """
+        chain: list[Folder] = []
+        node = self.parent
+        while node is not None and len(chain) <= MAX_FOLDER_DEPTH:
+            chain.append(node)
+            node = node.parent
+        return list(reversed(chain))
+
+    @property
+    def path(self) -> str:
+        """Full path for pickers, e.g. ``Tax / 2026 / VAT``."""
+        return " / ".join([*(f.name for f in self.ancestors()), self.name])
+
+    @property
+    def depth(self) -> int:
+        """1 for a top-level folder, 2 for a folder inside it, and so on."""
+        return len(self.ancestors()) + 1
+
+    def descendant_ids(self) -> list[int]:
+        """Ids of this folder and every folder below it.
+
+        Returns:
+            Folder ids, this one first.
+        """
+        ids = [self.pk]
+        frontier = [self.pk]
+        while frontier:
+            frontier = list(
+                Folder.objects.filter(parent_id__in=frontier).values_list("pk", flat=True)
+            )
+            ids.extend(frontier)
+        return ids
+
+
 class Attachment(TenantModel):
     """A file kept as proof with a record (bill, expense, contact, company, ...).
 
@@ -96,6 +209,8 @@ class Attachment(TenantModel):
         retain_until: Last day of the legal retention period.
         removed_at: When it was removed from the record, if it was.
         removed_by: Who removed it.
+        folder: Folder it is filed in, if any (only organises; can change).
+        tags: Labels for finding it, e.g. "insurance", "2026" (can change).
     """
 
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="attachments")
@@ -117,10 +232,15 @@ class Attachment(TenantModel):
     removed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    folder = models.ForeignKey(
+        Folder, null=True, blank=True, on_delete=models.SET_NULL, related_name="attachments"
+    )
+    tags = ArrayField(models.CharField(max_length=TAG_LENGTH), default=list, blank=True)
 
     class Meta:
         ordering = ["-uploaded_at", "-pk"]
         indexes = [
+            GinIndex(fields=["tags"], name="attachment_tags"),
             models.Index(fields=["content_type", "object_id"], name="attachment_target"),
             models.Index(fields=["company", "-uploaded_at"], name="attachment_company_recent"),
         ]

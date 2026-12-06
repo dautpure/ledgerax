@@ -1,0 +1,20 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Folder {{ folder.name }}{% endblock %}
+{% block crumb %}Folder {{ folder.name }}{% endblock %}
+{% block content %}
+<div class="mb-6"><h1 class="page-title">{% icon 'folder' 'size-6 inline -mt-1 text-brand-600' %} {{ folder.path }}</h1><p class="page-subtitle">Rename the folder, move it into another folder, or change its tags. Files inside keep their records and retention.</p></div>
+<form method="post" class="card max-w-xl">{% csrf_token %}
+  <div class="card-body space-y-4">
+    {% if error %}<p class="alert-error">{{ error }}</p>{% endif %}
+    <div><label class="label" for="f-name">Name</label><input id="f-name" name="name" value="{{ folder.name }}" required maxlength="100" class="input"></div>
+    <div><label class="label" for="f-parent">Inside</label>
+      <select id="f-parent" name="parent" class="input"><option value="">Top level</option>{% for f in parents %}<option value="{{ f.pk }}"{% if f.pk == folder.parent_id %} selected{% endif %}>{{ f.path }}</option>{% endfor %}</select></div>
+    <div><label class="label" for="f-tags">Tags <span class="font-normal text-neutral-400">(comma-separated)</span></label><input id="f-tags" name="tags" value="{{ folder.tags|join:', ' }}" class="input"></div>
+  </div>
+  <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <button name="delete" value="1" class="btn btn-ghost text-danger-text" formnovalidate onclick="return confirm('Delete folder {{ folder.name|escapejs }}? Only empty folders can be deleted.')">Delete folder</button>
+    <div class="flex gap-2"><a href="{% url 'attachments:archive' %}?folder={{ folder.pk }}" class="btn btn-secondary">Cancel</a><button class="btn btn-primary">Save</button></div>
+  </div>
+</form>
+{% endblock %}

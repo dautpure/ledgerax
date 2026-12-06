@@ -11,10 +11,12 @@
       <span class="inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-[10px] font-semibold tracking-wide text-neutral-600">{{ a.extension|truncatechars:5 }}</span>
       <div class="min-w-0 flex-1">
         <a href="{% url 'attachments:download' a.pk %}" target="_blank" rel="noopener" class="block truncate font-medium text-brand-600 hover:text-brand-700" title="{{ a.name }}">{{ a.name }}</a>
+        {% if a.tags or a.folder %}<p class="mt-0.5 flex flex-wrap items-center gap-1">{% if a.folder %}<a href="{% url 'attachments:archive' %}?folder={{ a.folder_id }}" class="inline-flex items-center gap-1 text-xs text-neutral-500 hover:text-brand-700">{% icon 'folder' 'size-3.5' %}{{ a.folder.name }}</a>{% endif %}{% for t in a.tags %}<a href="{% url 'attachments:archive' %}?tag={{ t|urlencode }}" class="badge badge-draft">#{{ t }}</a>{% endfor %}</p>{% endif %}
         <p class="truncate text-xs text-neutral-500">{{ a.size|filesizeformat }} · {{ a.uploaded_at|date:"d-m-Y H:i" }}{% if a.uploaded_by %} · {{ a.uploaded_by.get_full_name|default:a.uploaded_by.email }}{% endif %}{% if a.note %} · {{ a.note }}{% endif %}</p>
       </div>
+      {% if can_write and owns %}<a href="{% url 'attachments:edit' a.pk %}?next={{ next|urlencode }}" class="text-xs font-medium text-brand-600 hover:text-brand-700" title="Folder, tags and note">Edit</a>{% endif %}
       {% if r.can_remove %}
-      <form method="post" action="{% url 'attachments:remove' a.pk %}" onsubmit="return confirm('Remove {{ a.name|escapejs }} from this {{ target.title|lower }}? The file stays in the documents archive.')">
+      <form method="post" action="{% url 'attachments:remove' a.pk %}" onsubmit="return confirm('Remove {{ a.name|escapejs }} from this {{ kind|lower }}? The file stays in the documents archive.')">
         <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ next }}">
         <button class="btn btn-ghost btn-sm" title="Remove">Remove</button>
       </form>
@@ -33,6 +35,10 @@
     <label class="label" for="att-files-{{ label }}-{{ obj.pk }}">Add files</label>
     <input id="att-files-{{ label }}-{{ obj.pk }}" type="file" name="files" multiple required accept="{{ accept }}" class="block w-full text-sm text-neutral-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100">
     <input type="text" name="note" maxlength="200" placeholder="Note (optional), e.g. signed copy" class="input" aria-label="Note">
+    <div class="grid grid-cols-1 gap-2 {% if folders %}sm:grid-cols-2{% endif %}">
+      <input type="text" name="tags" placeholder="Tags (optional), e.g. contract, 2026" class="input" aria-label="Tags">
+      {% if folders %}<select name="folder" class="input" aria-label="Folder"><option value="">No folder</option>{% for f in folders %}<option value="{{ f.pk }}">{{ f.path }}</option>{% endfor %}</select>{% endif %}
+    </div>
     <div class="flex items-center justify-between gap-3">
       <p class="text-xs text-neutral-500">{{ target.hint }} Max {{ max_mb }} MB per file.</p>
       <button class="btn btn-secondary btn-sm">{% icon 'upload' 'size-4' %} Attach</button>
