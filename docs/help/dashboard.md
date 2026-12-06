@@ -30,8 +30,9 @@ so it always agrees with the books.
 3. Work through **Set up your company** until every step is ticked. A step
    is only ticked when Ledgerax can see it is done (for example the KvK and
    VAT numbers are filled in, or a second person has access).
-4. Look at **Upcoming obligations**: the next deadlines from the
-   [compliance calendar](compliance-calendar.md).
+4. Look at **Upcoming obligations**: the next six open deadlines from the
+   [compliance calendar](compliance-calendar.md), overdue ones in red. Click a
+   deadline to open the screen behind it, or **Open calendar** for the rest.
 5. Use **New invoice** or **Add expense** at the top to start the most common
    tasks straight away.
 

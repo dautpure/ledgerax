@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import datetime as dt
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -12,10 +14,13 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from ledgerax.compliance.calendar import sync_calendar
+from ledgerax.compliance.models import ComplianceTask
 from ledgerax.core.models import AuditEvent
 from ledgerax.sales.models import Invoice
 from ledgerax.signup.models import JoinRequest
 from ledgerax.tenancy.context import company_session_key, resolve
+from ledgerax.tenancy.impersonation import system_setup
 from ledgerax.tenancy.models import Company, Membership
 from ledgerax.web.access import can_write, company_view, shell
 from ledgerax.web.company_forms import CompanyDetailsForm, CompanyLinkForm
@@ -23,6 +28,9 @@ from ledgerax.web.figures import key_figures
 from ledgerax.web.group import build_tree, totals
 from ledgerax.web.navigation import find_item
 from ledgerax.web.onboarding import greeting, setup_steps
+
+#: How many open deadlines the dashboard lists (the calendar has the rest).
+UPCOMING_LIMIT = 6
 
 PHASE_NAMES = {
     2: "Core books + invoicing",
@@ -45,6 +53,29 @@ def _shell(request: HttpRequest, template: str, context: dict, active: str) -> H
         The rendered response.
     """
     return shell(request, template, context, active)
+
+
+def upcoming_obligations(company: Company, today: dt.date) -> list[ComplianceTask]:
+    """The next open deadlines of a company, overdue ones first.
+
+    Brings the compliance calendar up to date first, the same way the
+    calendar screen does, so a company whose calendar was never opened still
+    shows its deadlines.
+
+    Args:
+        company: The company.
+        today: Local date.
+
+    Returns:
+        Up to :data:`UPCOMING_LIMIT` open tasks, ordered by due date.
+    """
+    with system_setup():
+        sync_calendar(company, today)
+    return list(
+        ComplianceTask.objects.filter(company=company, status=ComplianceTask.Status.OPEN).order_by(
+            "due_date", "title"
+        )[:UPCOMING_LIMIT]
+    )
 
 
 @login_required
@@ -75,10 +106,12 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     today = now.date()
     steps = []
     figures: dict[str, object] = {}
+    upcoming: list[ComplianceTask] = []
     if tenant.company:
         invoices = Invoice.objects.filter(company=tenant.company).exclude(status="draft").count()
         steps = setup_steps(tenant.company, len(members), invoices)
         figures = key_figures(tenant.company, today)
+        upcoming = upcoming_obligations(tenant.company, today)
     context = {
         "recent_activity": recent,
         "members": members,
@@ -88,6 +121,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         "quarter": f"Q{(today.month - 1) // 3 + 1} {today.year}",
         "today": today,
         "figures": figures,
+        "upcoming": upcoming,
     }
     return _shell(request, "web/dashboard.html", context, "dashboard")
 
