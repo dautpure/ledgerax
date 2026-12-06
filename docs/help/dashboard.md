@@ -30,10 +30,11 @@ so it always agrees with the books.
     * **Payable**: supplier bills still to pay;
     * **VAT to pay** for the current quarter, with its deadline.
    Click a figure to open the invoices, bills or VAT quarter behind it.
-4. Work through **Set up your company** until every step is ticked (the card
-   disappears once everything is done). A step
-   is only ticked when Ledgerax can see it is done (for example the KvK and
-   VAT numbers are filled in, or a second person has access).
+4. Every company's dashboard has the same blocks in the same place. The
+   **Company** card shows **Set-up**: how many of the five set-up steps are
+   done, and a **Next** link to the first one still open. A step is only
+   counted when Ledgerax can see it is done (for example the KvK and VAT
+   numbers are filled in, or a second person has access).
 5. Look at **Upcoming obligations**. It is one bar of months: last year,
    this year and next year, with a **Today** marker. A month with deadlines has a marker with the
    number still to do. Hover over it (or tap it) to see the deadlines of that

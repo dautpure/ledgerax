@@ -61,37 +61,6 @@
 <div id="tl-tip" role="tooltip" class="card fixed z-50 hidden w-96 max-w-[calc(100vw-2rem)] p-3 shadow-menu"></div>
 <script src="{% static 'js/obligations.js' %}" defer></script>
 
-{% if setup_done < setup_steps|length %}
-<section class="card mt-6" aria-labelledby="setup-title">
-  <div class="px-5 pt-4 pb-4">
-    <div class="flex items-center justify-between">
-      <h2 id="setup-title" class="card-title">Set up {{ tenant.company.name }}</h2>
-      <span class="text-xs font-medium text-neutral-500 tabular-nums">{{ setup_done }} of {{ setup_steps|length }} done</span>
-    </div>
-    <div class="progress mt-3"><span style="width: {% widthratio setup_done setup_steps|length 100 %}%"></span></div>
-  </div>
-  <ol class="grid grid-cols-1 border-t border-neutral-100 md:grid-cols-2">
-    {% for step in setup_steps %}
-    <li class="border-b border-neutral-100 md:odd:border-r">
-      <{% if step.url_name %}a href="{% url step.url_name %}"{% elif step.slug %}a href="{% url 'web:coming_soon' step.slug %}"{% else %}div{% endif %} class="group flex items-center gap-3.5 px-5 py-3 {% if step.slug or step.url_name %}hover:bg-neutral-50/70{% endif %}">
-        {% if step.done %}
-        <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white">{% icon 'check' 'size-3.5' %}</span>
-        {% else %}
-        <span class="flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-dashed border-neutral-300 text-[11px] font-semibold text-neutral-400 tabular-nums">{{ forloop.counter }}</span>
-        {% endif %}
-        <span class="min-w-0 flex-1">
-          <span class="block text-sm font-medium {% if step.done %}text-neutral-400 line-through decoration-neutral-300{% else %}text-neutral-900{% endif %}">{{ step.title }}</span>
-          <span class="block text-xs text-neutral-500">{{ step.detail }}</span>
-        </span>
-        {% if step.phase %}<span class="badge badge-draft">Phase {{ step.phase }}</span>{% endif %}
-        {% if step.slug or step.url_name %}{% icon 'arrow-right' 'size-4 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600' %}{% endif %}
-      </{% if step.slug or step.url_name %}a{% else %}div{% endif %}>
-    </li>
-    {% endfor %}
-  </ol>
-</section>
-{% endif %}
-
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
   <section class="card" aria-labelledby="cash-title">
     <div class="card-header"><h2 id="cash-title" class="card-title">Free cash vs. reserved liabilities</h2></div>
@@ -113,6 +82,11 @@
       <div class="flex justify-between gap-4 px-5 py-2"><dt class="text-neutral-500">Parent company</dt><dd class="text-right text-neutral-900"><a href="{% url 'web:group' %}" class="hover:text-brand-700">{{ tenant.company.parent.name|default:"—" }}{% if tenant.company.ownership_percentage %} ({{ tenant.company.ownership_percentage|pct }}){% endif %}</a></dd></div>
       <div class="flex justify-between gap-4 px-5 py-2"><dt class="text-neutral-500">Your role</dt><dd class="capitalize text-neutral-900">{{ tenant.role|cut:"_"|default:"—" }}</dd></div>
       <div class="flex justify-between gap-4 px-5 py-2"><dt class="text-neutral-500">Account</dt><dd class="text-right text-neutral-900">{{ tenant.account.name }}</dd></div>
+      <div class="px-5 py-2.5">
+        <div class="flex items-center justify-between gap-4"><dt class="text-neutral-500">Set-up</dt><dd class="text-xs font-medium tabular-nums {% if setup_done == setup_steps|length %}text-success-text{% else %}text-neutral-700{% endif %}">{{ setup_done }} of {{ setup_steps|length }} done</dd></div>
+        <div class="progress mt-2"><span style="width: {% widthratio setup_done setup_steps|length 100 %}%"></span></div>
+        {% if next_step %}<p class="mt-2 text-xs text-neutral-500">Next: {% if next_step.url_name %}<a href="{% url next_step.url_name %}" class="font-medium text-brand-600 hover:text-brand-700">{{ next_step.title }} →</a>{% else %}{{ next_step.title }}{% endif %}</p>{% endif %}
+      </div>
     </dl>
   </section>
 

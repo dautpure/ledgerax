@@ -22,8 +22,8 @@ before you send your first invoice.
 1. Go to *Settings → Company details*.
 2. Fill in the company name, KvK number, VAT number (for example
    `NL123456789B01`), address, e-mail and IBAN.
-3. Click **Save**. Check: the dashboard's *Set up your company* checklist
-   ticks the company details step.
+3. Click **Save**. Check: the **Set-up** count in the dashboard's *Company*
+   card goes up by one.
 4. Open any invoice and click **Print / PDF** to see the details on the
    printed invoice.
 

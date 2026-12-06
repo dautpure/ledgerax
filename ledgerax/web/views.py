@@ -130,6 +130,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         "greeting": greeting(now.hour),
         "setup_steps": steps,
         "setup_done": sum(1 for s in steps if s.done),
+        "next_step": next((s for s in steps if not s.done), None),
         "quarter": f"Q{(today.month - 1) // 3 + 1} {today.year}",
         "today": today,
         "figures": figures,

@@ -19,8 +19,8 @@ accounts and the Dutch VAT rates.
 1. Go to *Settings → Company details*.
 2. Fill in name, KvK number, VAT number (like `NL123456789B01`), address,
    e-mail and IBAN, and click **Save**.
-3. Go to the *Dashboard* and look at **Set up your company**. Check: the
-   company details step is ticked.
+3. Go to the *Dashboard* and look at **Set-up** in the *Company* card.
+   Check: the count went up by one and *Next* points at the following step.
 4. Go to *Settings → Tax rates* and glance at the list: 21%, 9%, 0%, reverse
    charge, EU and export are all there. Nothing to change.
 5. Go to *Accounting → Chart of accounts*: the standard Dutch accounts are

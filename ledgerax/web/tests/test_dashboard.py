@@ -36,8 +36,9 @@ def test_setup_steps_follow_real_data(two_tenants):
 def test_dashboard_shows_checklist(client, two_tenants):
     client.force_login(two_tenants["alice"])
     html = client.get("/").content.decode()
-    assert "Set up Acme" in html
+    assert "Set-up" in html
     assert "of 5 done" in html
+    assert "Next:" in html
 
 
 def test_admin_console_uses_theme(client):
@@ -112,3 +113,16 @@ def test_dashboard_layout_blocks(client, two_tenants):
     assert "Free cash vs. reserved liabilities" in html
     assert "Net available cash" in html
     assert "Recent activity" in html
+
+
+def test_dashboard_layout_is_the_same_whatever_the_setup(client, two_tenants):
+    """No block appears or disappears with the set-up state (person, 2026-12-06)."""
+    _as_alice_in_ops(client, two_tenants)
+    before = client.get("/").content.decode()
+    company = two_tenants["acme_ops"]
+    company.kvk_number, company.vat_number = "12345678", "NL123456789B01"
+    company.save()
+    after = client.get("/").content.decode()
+    for html in (before, after):
+        assert html.count('class="card') == before.count('class="card')
+        assert "Set up Acme" not in html

@@ -39,8 +39,8 @@ number.
 Confirming opens your new account on the **Core** plan with your company in
 it. You are the customer admin: you can add companies, invite users and
 change the [plan](plan.md). Next steps: fill in the
-[company details](company-details.md) and follow the *Set up your company*
-checklist on the [dashboard](dashboard.md).
+[company details](company-details.md) and follow **Set-up → Next** in the
+*Company* card on the [dashboard](dashboard.md).
 
 ### If your company already uses Ledgerax
 
