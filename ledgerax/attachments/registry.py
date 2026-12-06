@@ -172,6 +172,27 @@ TARGETS: dict[str, Target] = {
             hint="Signed resolution, distribution test, dividend tax return.",
         ),
         Target(
+            "assettax.property",
+            "Property",
+            lambda p: reverse("assettax:property", args=[p.pk]),
+            hint="Deed of transfer, rental agreement, WOZ decisions.",
+        ),
+        Target(
+            "assettax.propertyassessment",
+            "OZB assessment",
+            lambda a: reverse("assettax:assessment", args=[a.pk]),
+            companies=lambda a: (a.estate.company_id,),
+            owner=lambda a: a.estate.company_id,
+            is_final=lambda a: a.bill is not None and not a.bill.is_draft,
+            hint="The municipal assessment and WOZ decision, objection letter, decision.",
+        ),
+        Target(
+            "assettax.vehicle",
+            "Vehicle",
+            lambda v: reverse("assettax:vehicle", args=[v.pk]),
+            hint="Registration card, purchase or lease contract, road tax bills.",
+        ),
+        Target(
             "compliance.compliancetask",
             "Compliance task",
             lambda t: reverse("compliance:task", args=[t.pk]),

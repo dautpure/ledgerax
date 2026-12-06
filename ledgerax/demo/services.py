@@ -22,6 +22,7 @@ from ledgerax.catalog.models import Item
 from ledgerax.core import audit
 from ledgerax.core.rls import bypass_rls
 from ledgerax.crm.models import Contact
+from ledgerax.demo.assettax_demo import seed_company_assettax
 from ledgerax.demo.attachments_demo import seed_company_attachments
 from ledgerax.demo.bank_demo import seed_company_bank
 from ledgerax.demo.books_demo import BooksCounts, seed_company_books
@@ -155,7 +156,9 @@ def _seed_account() -> DemoSummary:
     employed by the holding and a management fee paid by the first werk-BV,
     from :mod:`ledgerax.demo.payroll_demo`. Demo PDFs are attached to bills,
     expenses, a customer and each operating company
-    (:mod:`ledgerax.demo.attachments_demo`).
+    (:mod:`ledgerax.demo.attachments_demo`). The first operating BV has an
+    office, a van and a leased car with OZB and road tax bills
+    (:mod:`ledgerax.demo.assettax_demo`).
 
     The users are an owner of every company, who is also the customer admin,
     an accountant, a member of one operating BV and a read-only viewer of the
@@ -232,6 +235,8 @@ def _seed_account() -> DemoSummary:
     for company in operating:
         c = seed_company_books(company, owner)  # type: ignore[arg-type]
         books = BooksCounts(*(getattr(books, f) + getattr(c, f) for f in vars(books)))
+    # The first werk-BV owns its office, a van and leases a car (OZB and road tax).
+    seed_company_assettax(werk_bvs[0], owner)  # type: ignore[arg-type]
     # The holding and the first werk-BV file VAT together (btw-eenheid).
     _demo_unity(holding, werk_bvs[0])  # type: ignore[arg-type]
     bank_lines = 0

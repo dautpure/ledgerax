@@ -112,6 +112,8 @@ class ComplianceTask(TenantModel):
         MANAGEMENT_FEE = "management_fee", "Management fee"
         DBA = "dba", "Wet DBA"
         INSURANCE = "insurance", "Insurance"
+        OZB = "ozb", "Property tax (OZB)"
+        MRB = "mrb", "Road tax (MRB)"
         INCOME_TAX = "income_tax", "Income tax"
         RETENTION = "retention", "Record keeping"
         OTHER = "other", "Other"

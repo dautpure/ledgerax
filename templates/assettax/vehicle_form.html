@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}
+{% block title %}{% if vehicle.pk %}{{ vehicle.plate }}{% else %}New vehicle{% endif %}{% endblock %}
+{% block crumb %}{% if vehicle.pk %}{{ vehicle.plate }}{% else %}New vehicle{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="page-title">{% if vehicle.pk %}Edit vehicle{% else %}New vehicle{% endif %}</h1>
+  <p class="page-subtitle">Add each car, van or motorcycle the company owns or leases. With an operational lease the lease company pays the road tax, so there are no reminders.</p>
+</div>
+<form method="post" class="card max-w-3xl">{% csrf_token %}
+  <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="sm:col-span-3">{% include "web/_form_errors.html" %}</div>
+    {% include "web/_field.html" with field=form.plate %}
+    {% include "web/_field.html" with field=form.description wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.kind %}
+    {% include "web/_field.html" with field=form.holding wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.periods_start %}
+    {% include "web/_field.html" with field=form.payment %}
+    {% include "web/_field.html" with field=form.quarterly_amount %}
+    {% include "web/_field.html" with field=form.disposed_on %}
+    {% include "web/_field.html" with field=form.collector wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.notes wrap="sm:col-span-3" %}
+  </div>
+  <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <div>{% if vehicle.pk and can_write %}<button name="delete" value="1" class="btn btn-ghost btn-sm text-danger-text" formnovalidate onclick="return confirm('Remove {{ vehicle.plate }} from the register?')">Remove</button>{% endif %}</div>
+    <div class="flex gap-2"><a href="{% if vehicle.pk %}{% url 'assettax:vehicle' vehicle.pk %}{% else %}{% url 'assettax:index' %}{% endif %}" class="btn btn-secondary">Cancel</a>{% if can_write %}<button class="btn btn-primary">Save</button>{% endif %}</div>
+  </div>
+</form>
+{% endblock %}

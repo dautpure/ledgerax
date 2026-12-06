@@ -30,6 +30,8 @@ their deadline, based on what Ledgerax knows about your company.
 | File the annual accounts with the KvK | 8 days after adoption, at the latest 12 months after the year end |
 | Corporate income tax (Vpb) return | 5 months after the year end (1 June) |
 | Dividend tax return | One month after a dividend is made available |
+| OZB: enter the assessment, last day to object, payment | 31 March; 6 weeks and 2 months after the date on the assessment (from *Property & vehicles*) |
+| Road tax per vehicle | 30 days after each period of 3 months starts, for vehicles paid by bill |
 | Provisional Vpb terms, the DGA's income tax return, insurance renewal | When switched on in the settings |
 | Record keeping | 7 years after a closed year |
 

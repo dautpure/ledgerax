@@ -1,0 +1,61 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Property & vehicles{% endblock %}
+{% block crumb %}Property & vehicles{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+  <h1 class="page-title mt-1">Property &amp; vehicles</h1>
+  <p class="page-subtitle">The buildings the company owns or uses (municipal property tax, OZB) and the vehicles registered in its name (road tax, MRB). Ledgerax puts the assessment, objection and payment dates on the compliance calendar and prepares the bills on accounts 4110 and 4210.</p>
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <div class="space-y-6 lg:col-span-3">
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Properties (OZB)</h2>{% if can_write %}<a href="{% url 'assettax:property_create' %}" class="btn btn-ghost btn-sm">{% icon 'plus' 'size-4' %} Add property</a>{% endif %}</div>
+      <table class="table">
+        <thead><tr><th>Property</th><th>Municipality</th><th>Latest assessment</th><th class="num">WOZ value</th><th class="num">OZB + charges</th></tr></thead>
+        <tbody>
+          {% for p in properties %}
+          <tr class="cursor-pointer hover:bg-neutral-50" onclick="window.location='{% url 'assettax:property' p.pk %}'">
+            <td><a class="font-medium text-neutral-900 hover:text-brand-700" href="{% url 'assettax:property' p.pk %}">{{ p.name }}</a><span class="block text-xs text-neutral-500">{{ p.get_role_display }} · {{ p.get_kind_display }}{% if p.owned_until %} · until {{ p.owned_until|date:"d-m-Y" }}{% endif %}</span></td>
+            <td class="text-neutral-600">{{ p.municipality }}</td>
+            <td class="text-neutral-600">{% if p.latest %}{{ p.latest.year }}{% if p.latest.bill %} <span class="badge {% if p.latest.bill.status == 'paid' %}badge-paid{% elif p.latest.bill.is_draft %}badge-draft{% else %}badge-sent{% endif %}">{{ p.latest.bill.display_status }}</span>{% endif %}{% else %}<span class="text-neutral-400">None yet</span>{% endif %}</td>
+            <td class="num">{% if p.latest %}{{ p.latest.woz_value|eur }}{% endif %}</td>
+            <td class="num font-medium">{% if p.latest %}{{ p.latest.total|eur }}{% endif %}</td>
+          </tr>
+          {% empty %}<tr><td colspan="5" class="py-8 text-center text-sm text-neutral-500">No properties. Add one if the company owns or rents business premises.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Vehicles (MRB)</h2>{% if can_write %}<a href="{% url 'assettax:vehicle_create' %}" class="btn btn-ghost btn-sm">{% icon 'plus' 'size-4' %} Add vehicle</a>{% endif %}</div>
+      <table class="table">
+        <thead><tr><th>Vehicle</th><th>Held as</th><th>Next period</th><th class="num">Per 3 months</th></tr></thead>
+        <tbody>
+          {% for v in vehicles %}
+          <tr class="cursor-pointer hover:bg-neutral-50" onclick="window.location='{% url 'assettax:vehicle' v.pk %}'">
+            <td><a class="font-mono font-medium text-neutral-900 hover:text-brand-700" href="{% url 'assettax:vehicle' v.pk %}">{{ v.plate }}</a><span class="block text-xs text-neutral-500">{{ v.description|default:v.get_kind_display }}</span></td>
+            <td class="text-neutral-600">{% if v.disposed_on %}Gone since {{ v.disposed_on|date:"d-m-Y" }}{% elif v.pays_road_tax %}{{ v.get_holding_display|truncatewords:2 }} · {{ v.get_payment_display|lower }}{% else %}Operational lease: no road tax for you{% endif %}</td>
+            <td class="tabular-nums text-neutral-600">{% if v.pays_road_tax and v.next_period %}{{ v.next_period.0|date:"d-m-Y" }}{% else %}–{% endif %}</td>
+            <td class="num font-medium">{% if v.pays_road_tax %}{{ v.quarterly_amount|eur }}{% else %}–{% endif %}</td>
+          </tr>
+          {% empty %}<tr><td colspan="4" class="py-8 text-center text-sm text-neutral-500">No vehicles. Add cars and vans registered to the company.</td></tr>{% endfor %}
+        </tbody>
+        {% if vehicles %}<tfoot class="border-t border-neutral-100"><tr><td colspan="3" class="px-5 py-2.5 text-right text-xs text-neutral-500">Road tax per year</td><td class="num px-5 py-2.5 font-semibold">{{ yearly_road_tax|eur }}</td></tr></tfoot>{% endif %}
+      </table>
+    </section>
+  </div>
+
+  <section class="card self-start overflow-hidden lg:col-span-2">
+    <div class="card-header"><h2 class="card-title">Next deadlines</h2><a href="{% url 'compliance:calendar' %}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Calendar</a></div>
+    <ul class="divide-y divide-neutral-100 text-sm">
+      {% for t in tasks %}
+      <li class="px-5 py-2.5"><a href="{% url 'compliance:task' t.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ t.title }}</a>
+        <span class="block text-xs {% if t.due_date < today %}font-medium text-danger-text{% else %}text-neutral-500{% endif %}">{{ t.get_kind_display }} · due {{ t.due_date|date:"j M Y" }}</span></li>
+      {% empty %}<li class="px-5 py-6 text-center text-neutral-500">Nothing to do for property or road tax.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

@@ -4,7 +4,7 @@ summary: A simple weekly, monthly, quarterly and yearly routine built on the com
 order: 12
 level: Basics
 audience: Every director and bookkeeper.
-help_pages: [compliance-calendar, bank, vat-returns, payroll, year-end]
+help_pages: [compliance-calendar, bank, vat-returns, payroll, year-end, property-and-vehicles]
 keywords: [routine, planning, deadlines, termijnen, kalender]
 ---
 

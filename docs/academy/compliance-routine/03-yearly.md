@@ -10,6 +10,7 @@ minutes: 4
 |---|---|---|
 | January | Q4 VAT return; salary statements; set DGA salary; management fee review; Wet DBA check | VAT returns, Salary statements, DGA customary salary check, Management fee |
 | February | WKR final levy with the February wage tax return | Staff perks budget |
+| February to April | OZB assessment: check the WOZ value, object within 6 weeks, pay | Property & vehicles |
 | March | UBO register check | Compliance calendar (own check) |
 | By May | Close the year, annual accounts adopted | Year-end & accounts |
 | By 1 June | Vpb return (or extension via adviser) | Corporate tax (Vpb) |

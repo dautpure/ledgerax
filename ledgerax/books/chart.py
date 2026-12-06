@@ -91,7 +91,17 @@ DEFAULT_CHART: tuple[AccountTemplate, ...] = (
         VatCode.PURCHASE_HIGH,
     ),
     AccountTemplate("4100", "Rent and housing", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
+    AccountTemplate(
+        "4110",
+        "Property taxes (onroerendezaakbelasting)",
+        T.EXPENSE,
+        "property_tax",
+        VatCode.PURCHASE_NONE,
+    ),
     AccountTemplate("4200", "Car and travel costs", T.EXPENSE, "car_costs", VatCode.PURCHASE_HIGH),
+    AccountTemplate(
+        "4210", "Road tax (motorrijtuigenbelasting)", T.EXPENSE, "road_tax", VatCode.PURCHASE_NONE
+    ),
     AccountTemplate("4300", "Office costs", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
     AccountTemplate("4310", "Software and subscriptions", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
     AccountTemplate("4320", "Telephone and internet", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),

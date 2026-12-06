@@ -1,0 +1,53 @@
+{% extends "layouts/app.html" %}
+{% load ui attachments %}
+{% block title %}{{ prop.name }}{% endblock %}
+{% block crumb %}{{ prop.name }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="flex items-center gap-2"><span class="badge badge-draft">{{ prop.get_role_display }}</span><a href="{% url 'assettax:index' %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">Property &amp; vehicles</a></p>
+    <h1 class="page-title mt-2">{{ prop.name }}</h1>
+    <p class="page-subtitle">{{ prop.address }}{% if prop.postal_code %}, {{ prop.postal_code }}{% endif %} · municipality of {{ prop.municipality }} · {{ prop.get_kind_display }}{% if prop.pays_in_instalments %} · paid in {{ prop.instalments }} instalments{% endif %}{% if prop.owned_until %} · until {{ prop.owned_until|date:"j M Y" }}{% endif %}</p>
+  </div>
+  {% if can_write %}<div class="flex gap-2">
+    <a href="{% url 'assettax:property_edit' prop.pk %}" class="btn btn-secondary">Edit</a>
+    <a href="{% url 'assettax:assessment_create' prop.pk %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} Enter assessment</a>
+  </div>{% endif %}
+</div>
+
+{% if missing and can_write %}
+<div class="mb-6 rounded-lg border border-warning-text/20 bg-warning-bg px-4 py-3 text-sm text-warning-text">
+  No assessment entered for {% for y in missing %}<a class="font-medium underline" href="{% url 'assettax:assessment_create' prop.pk %}?year={{ y }}">{{ y }}</a>{% if not forloop.last %} and {% endif %}{% endfor %}. Municipalities send it in February, together with the WOZ value.
+</div>
+{% endif %}
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <section class="card self-start overflow-hidden lg:col-span-3">
+    <div class="card-header"><h2 class="card-title">Assessments</h2></div>
+    <table class="table">
+      <thead><tr><th>Year</th><th>Object by</th><th>Pay by</th><th>Bill</th><th class="num">WOZ value</th><th class="num">Total</th></tr></thead>
+      <tbody>
+        {% for a in assessments %}
+        <tr class="cursor-pointer hover:bg-neutral-50" onclick="window.location='{% url 'assettax:assessment' a.pk %}'">
+          <td><a class="font-medium text-neutral-900 hover:text-brand-700" href="{% url 'assettax:assessment' a.pk %}">{{ a.year }}</a>{% if a.reference %}<span class="block font-mono text-xs text-neutral-500">{{ a.reference }}</span>{% endif %}</td>
+          <td class="tabular-nums text-neutral-600">{{ a.objection_deadline|date:"d-m-Y" }}{% if a.objection_filed %}<span class="block text-xs">Objection sent</span>{% endif %}</td>
+          <td class="tabular-nums text-neutral-600">{{ a.payment_due|date:"d-m-Y" }}</td>
+          <td>{% if a.bill %}<span class="badge {% if a.bill.status == 'paid' %}badge-paid{% elif a.bill.is_draft %}badge-draft{% else %}badge-sent{% endif %}">{{ a.bill.display_status }}</span>{% else %}<span class="text-xs text-neutral-400">Not booked</span>{% endif %}</td>
+          <td class="num">{{ a.woz_value|eur }}</td>
+          <td class="num font-medium">{{ a.total|eur }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="6" class="py-8 text-center text-sm text-neutral-500">No assessments yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <div class="space-y-6 lg:col-span-2">
+    {% attachments_card prop %}
+    <section class="card"><div class="card-body space-y-2 text-sm text-neutral-700">
+      <p class="eyebrow">Who pays what</p>
+      <p>The owner on 1 January pays the owner's part of the OZB.{% if prop.kind == 'non_residential' %} For business premises the user on 1 January also pays the user's part.{% else %} Homes have no user's part.{% endif %} Selling or moving out during the year does not change that year's assessment.</p>
+      {% if prop.collector %}<p class="text-neutral-500">Assessments come from <a class="text-brand-600 hover:text-brand-700" href="{% url 'crm:detail' prop.collector.pk %}">{{ prop.collector }}</a>.</p>{% endif %}
+      {% if prop.notes %}<p class="whitespace-pre-line text-neutral-500">{{ prop.notes }}</p>{% endif %}
+    </div></section>
+  </div>
+</div>
+{% endblock %}
