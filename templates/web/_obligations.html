@@ -1,0 +1,86 @@
+{% load ui %}
+<section id="obligations" class="card mt-6" aria-labelledby="obligations-title" data-tl>
+  <div class="card-header flex-wrap gap-3">
+    <div class="flex items-center gap-3">
+      <h2 id="obligations-title" class="card-title">Upcoming obligations</h2>
+      <span class="text-xs text-neutral-500 tabular-nums">{% with last_year=timeline.years|last %}{{ timeline.years.0.year }} to {{ last_year.year }}{% endwith %}</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5">
+      {% if timeline.can_go_back %}<a href="?back={{ timeline.back|add:1 }}&ahead={{ timeline.ahead }}#obligations" hx-get="{% url 'web:obligations' %}?back={{ timeline.back|add:1 }}&ahead={{ timeline.ahead }}" hx-target="#obligations" hx-swap="outerHTML" class="btn btn-ghost btn-sm" title="Show one more year back (up to 10)">{% icon 'chevron-right' 'size-4 rotate-180' %} Earlier</a>{% endif %}
+      {% if timeline.can_go_ahead %}<a href="?back={{ timeline.back }}&ahead={{ timeline.ahead|add:1 }}#obligations" hx-get="{% url 'web:obligations' %}?back={{ timeline.back }}&ahead={{ timeline.ahead|add:1 }}" hx-target="#obligations" hx-swap="outerHTML" class="btn btn-ghost btn-sm" title="Show one more year ahead (up to 3)">Later {% icon 'chevron-right' 'size-4' %}</a>{% endif %}
+      {% if not timeline.is_default %}<a href="?#obligations" hx-get="{% url 'web:obligations' %}" hx-target="#obligations" hx-swap="outerHTML" class="btn btn-ghost btn-sm">Reset</a>{% endif %}
+      <a href="{% url 'compliance:calendar' %}" class="btn btn-secondary btn-sm">{% icon 'calendar' 'size-4' %} Open calendar</a>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto" data-tl-scroll>
+    <div class="flex min-w-full">
+      {% for y in timeline.years %}
+      <div class="min-w-[27rem] flex-1 border-l border-neutral-100 first:border-l-0">
+        <p class="px-3 pt-3 text-xs font-semibold tabular-nums {% if y.year == today.year %}text-brand-700{% else %}text-neutral-500{% endif %}">{{ y.year }}</p>
+        <div class="grid grid-cols-12">
+          {% for m in y.months %}
+          <div class="relative flex flex-col items-center pt-2 pb-2 {% if m.is_current %}bg-brand-50/70{% elif not m.tracked %}bg-[repeating-linear-gradient(135deg,var(--color-neutral-100)_0_3px,transparent_3px_7px)]{% endif %}" {% if m.is_current %}data-tl-current{% endif %}>
+            <span class="pointer-events-none absolute inset-x-0 top-[1.375rem] h-px bg-neutral-200" aria-hidden="true"></span>
+            {% if m.items %}
+            <button type="button" data-tl-month class="relative z-10 flex size-6 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums shadow-card transition hover:scale-110 focus-visible:scale-110
+              {% if m.state == 'overdue' %}bg-red-600 text-white
+              {% elif m.state == 'open' %}bg-brand-600 text-white
+              {% elif m.state == 'planned' %}border border-dashed border-brand-400 bg-white text-brand-700
+              {% elif m.state == 'done' %}bg-emerald-500 text-white
+              {% else %}bg-neutral-200 text-neutral-600{% endif %}"
+              aria-label="{{ m.start|date:'F Y' }}: {{ m.items|length }} deadline{{ m.items|length|pluralize }}">{% if m.state == 'done' or m.state == 'skipped' %}{% icon 'check' 'size-3.5' %}{% else %}{{ m.open_count }}{% endif %}</button>
+            <div data-tl-pop hidden>
+              <p class="mb-1.5 text-xs font-semibold text-neutral-900">{{ m.start|date:"F Y" }}</p>
+              <ul class="space-y-1.5">
+                {% for i in m.items %}
+                <li class="flex items-start gap-2 text-xs">
+                  <span class="mt-1 size-2 shrink-0 rounded-full {% if i.status == 'overdue' %}bg-red-600{% elif i.status == 'open' %}bg-brand-600{% elif i.status == 'planned' %}border border-dashed border-brand-400{% elif i.status == 'done' %}bg-emerald-500{% else %}bg-neutral-300{% endif %}"></span>
+                  <span class="min-w-0">
+                    <span class="block font-medium {% if i.status == 'done' or i.status == 'skipped' %}text-neutral-500{% else %}text-neutral-900{% endif %}">{% if i.link %}<a href="{{ i.link }}" class="hover:text-brand-700">{{ i.title }}</a>{% else %}{{ i.title }}{% endif %}</span>
+                    <span class="block text-neutral-500"><span class="tabular-nums">{{ i.due_date|date:"j M" }}</span> · {{ i.status_label }}{% if i.kind %} · {{ i.kind }}{% endif %}</span>
+                  </span>
+                </li>
+                {% endfor %}
+              </ul>
+            </div>
+            {% else %}
+            <span class="relative z-10 mt-2.5 size-1 rounded-full {% if m.tracked %}bg-neutral-300{% else %}bg-transparent{% endif %}" aria-hidden="true"></span>
+            <span class="mt-2.5"></span>
+            {% endif %}
+            <span class="mt-1.5 text-[11px] {% if m.is_current %}font-semibold text-brand-700{% else %}text-neutral-400{% endif %}">{{ m.start|date:"M"|slice:":1" }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-500">
+    <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-red-600"></span> Overdue</span>
+    <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-brand-600"></span> To do</span>
+    <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full border border-dashed border-brand-400"></span> Planned from your settings</span>
+    <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-emerald-500"></span> Done</span>
+    {% if timeline.tracked_from and timeline.tracked_from.year >= timeline.years.0.year %}<span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-[repeating-linear-gradient(135deg,var(--color-neutral-200)_0_2px,transparent_2px_4px)] ring-1 ring-neutral-200"></span> Before {{ tenant.company.name }} was in Ledgerax ({{ timeline.tracked_from|date:"j M Y" }})</span>{% endif %}
+    <span class="ml-auto">Hover or tap a month to see its deadlines.</span>
+  </div>
+
+  {% if upcoming %}
+  <div class="border-t border-neutral-100">
+    <p class="px-5 pt-3 text-xs font-semibold uppercase tracking-wide text-neutral-500">Next deadlines</p>
+    <ul class="divide-y divide-neutral-100">
+      {% for t in upcoming %}
+      <li class="flex items-center gap-4 px-5 py-2.5">
+        <span class="w-24 shrink-0 text-[13px] font-semibold tabular-nums {% if t.due_date < today %}text-danger-text{% else %}text-neutral-900{% endif %}">{{ t.due_date|date:"j M Y" }}</span>
+        <span class="w-36 shrink-0 whitespace-nowrap text-xs {% if t.due_date < today %}font-medium text-danger-text{% else %}text-neutral-500{% endif %}">{% if t.due_date < today %}overdue{% elif t.due_date == today %}today{% else %}in {{ t.due_date|timeuntil:today }}{% endif %}</span>
+        <span class="min-w-0 flex-1 truncate text-sm font-medium text-neutral-900">{% if t.link %}<a href="{{ t.link }}" class="hover:text-brand-700">{{ t.title }}</a>{% else %}{{ t.title }}{% endif %}</span>
+        <span class="badge badge-draft shrink-0">{{ t.get_kind_display }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% else %}
+  <p class="border-t border-neutral-100 px-5 py-3 text-sm text-neutral-500">Nothing due in the coming year. Check the <a href="{% url 'compliance:settings' %}" class="font-medium text-brand-600 hover:text-brand-700">compliance settings</a> if you expected VAT, payroll or Vpb deadlines.</p>
+  {% endif %}
+</section>

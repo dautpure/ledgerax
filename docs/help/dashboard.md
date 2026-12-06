@@ -30,9 +30,19 @@ so it always agrees with the books.
 3. Work through **Set up your company** until every step is ticked. A step
    is only ticked when Ledgerax can see it is done (for example the KvK and
    VAT numbers are filled in, or a second person has access).
-4. Look at **Upcoming obligations**: the next six open deadlines from the
-   [compliance calendar](compliance-calendar.md), overdue ones in red. Click a
-   deadline to open the screen behind it, or **Open calendar** for the rest.
+4. Look at **Upcoming obligations**. It is a timeline of months: last year,
+   this year and next year. A month with deadlines has a marker with the
+   number still to do. Hover over it (or tap it) to see the deadlines of that
+   month; click one to open the screen behind it.
+   * **Red**: overdue. **Blue**: still to do. **Dashed blue**: planned from your
+     [compliance settings](compliance-calendar.md), further ahead than the
+     calendar itself. **Green** with a tick: everything in that month is done.
+   * **Earlier** adds a year at the left (up to 10 years back), **Later** a year
+     at the right (up to 3 years ahead). **Reset** goes back to three years.
+   * Hatched months are from before the company was added to Ledgerax. Ledgerax
+     can't know whether those deadlines were met, so it only shows the ones it
+     can see were done (for example a VAT return marked as filed).
+   * Under the timeline, **Next deadlines** lists the next five open ones.
 5. Use **New invoice** or **Add expense** at the top to start the most common
    tasks straight away.
 

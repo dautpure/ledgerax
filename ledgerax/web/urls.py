@@ -8,6 +8,7 @@ app_name = "web"
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("obligations/", views.obligations_timeline, name="obligations"),
     path("switch-company/", views.switch_company, name="switch_company"),
     path("activity/", views.activity, name="activity"),
     path("settings/company/", views.company_details, name="company"),

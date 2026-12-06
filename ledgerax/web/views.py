@@ -10,12 +10,14 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from ledgerax.compliance.calendar import sync_calendar
 from ledgerax.compliance.models import ComplianceTask
+from ledgerax.compliance.timeline import build_timeline, clamp_range
 from ledgerax.core.models import AuditEvent
 from ledgerax.sales.models import Invoice
 from ledgerax.signup.models import JoinRequest
@@ -29,8 +31,8 @@ from ledgerax.web.group import build_tree, totals
 from ledgerax.web.navigation import find_item
 from ledgerax.web.onboarding import greeting, setup_steps
 
-#: How many open deadlines the dashboard lists (the calendar has the rest).
-UPCOMING_LIMIT = 6
+#: How many open deadlines the dashboard lists under the timeline.
+UPCOMING_LIMIT = 5
 
 PHASE_NAMES = {
     2: "Core books + invoicing",
@@ -60,7 +62,7 @@ def upcoming_obligations(company: Company, today: dt.date) -> list[ComplianceTas
 
     Brings the compliance calendar up to date first, the same way the
     calendar screen does, so a company whose calendar was never opened still
-    shows its deadlines.
+    shows its deadlines. Call it before :func:`build_timeline`.
 
     Args:
         company: The company.
@@ -107,11 +109,14 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     steps = []
     figures: dict[str, object] = {}
     upcoming: list[ComplianceTask] = []
+    context_timeline = None
     if tenant.company:
         invoices = Invoice.objects.filter(company=tenant.company).exclude(status="draft").count()
         steps = setup_steps(tenant.company, len(members), invoices)
         figures = key_figures(tenant.company, today)
         upcoming = upcoming_obligations(tenant.company, today)
+        back, ahead = clamp_range(request.GET.get("back"), request.GET.get("ahead"))
+        context_timeline = build_timeline(tenant.company, today, back, ahead)
     context = {
         "recent_activity": recent,
         "members": members,
@@ -122,8 +127,35 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         "today": today,
         "figures": figures,
         "upcoming": upcoming,
+        "timeline": context_timeline,
     }
     return _shell(request, "web/dashboard.html", context, "dashboard")
+
+
+@company_view("dashboard")
+def obligations_timeline(request: HttpRequest) -> HttpResponse:
+    """The dashboard's obligations card on its own, for the Earlier / Later buttons (HTMX).
+
+    Query parameters ``back`` and ``ahead`` set the years shown around the
+    current one (up to 10 back and 3 ahead).
+
+    Args:
+        request: GET.
+
+    Returns:
+        The card, or a redirect to the dashboard for a normal page load.
+    """
+    company = request.company  # type: ignore[attr-defined]
+    if not request.headers.get("HX-Request"):
+        return redirect(f"{reverse('web:dashboard')}?{request.GET.urlencode()}#obligations")
+    today = timezone.localdate()
+    back, ahead = clamp_range(request.GET.get("back"), request.GET.get("ahead"))
+    context = {
+        "upcoming": upcoming_obligations(company, today),
+        "timeline": build_timeline(company, today, back, ahead),
+        "today": today,
+    }
+    return _shell(request, "web/_obligations.html", context, "dashboard")
 
 
 @login_required

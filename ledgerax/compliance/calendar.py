@@ -429,6 +429,26 @@ def _dividend_tasks(company: Company) -> list[Wanted]:
     return out
 
 
+def _generate(company: Company, years: range, fy_years: range) -> list[Wanted]:
+    """Every generated deadline for the given years, without a date filter.
+
+    Args:
+        company: The company.
+        years: Calendar years to cover.
+        fy_years: Financial years to cover.
+
+    Returns:
+        The tasks, unsaved.
+    """
+    profile = profile_for(company)
+    tasks = _vat_tasks(company, profile, years)
+    tasks += _yearly_checks(company, profile, years)
+    if company.legal_form != Company.LegalForm.EENMANSZAAK:
+        tasks += _year_tasks(company, fy_years)
+        tasks += _dividend_tasks(company)
+    return tasks
+
+
 def wanted_tasks(company: Company, today: dt.date | None = None) -> list[Wanted]:
     """Every generated deadline that applies to a company, within the window.
 
@@ -440,19 +460,35 @@ def wanted_tasks(company: Company, today: dt.date | None = None) -> list[Wanted]
         The tasks, unsaved.
     """
     today = today or dt.date.today()
-    profile = profile_for(company)
     first, last = today - dt.timedelta(days=DAYS_BACK), today + dt.timedelta(days=DAYS_AHEAD)
     if company.created_at:
         # Deadlines from before the company was added to Ledgerax were handled elsewhere.
         first = max(first, company.created_at.date())
-    years = range(today.year - 1, today.year + 2)
-    tasks = _vat_tasks(company, profile, years)
-    tasks += _yearly_checks(company, profile, years)
-    if company.legal_form != Company.LegalForm.EENMANSZAAK:
-        fy_years = range(year_of(company, today) - 2, year_of(company, today) + 1)
-        tasks += _year_tasks(company, fy_years)
-        tasks += _dividend_tasks(company)
+    fy_now = year_of(company, today)
+    tasks = _generate(company, range(today.year - 1, today.year + 2), range(fy_now - 2, fy_now + 1))
     return [t for t in tasks if first <= t.due_date <= last or t.kind == K.DIVIDEND_TAX]
+
+
+def projected_tasks(company: Company, first: dt.date, last: dt.date) -> list[Wanted]:
+    """The deadlines that the current settings give for any date range.
+
+    Unlike :func:`wanted_tasks` nothing is limited to the sync window, so the
+    dashboard timeline can show years further back or ahead. Nothing is saved.
+
+    Args:
+        company: The company.
+        first: First due date to include.
+        last: Last due date to include.
+
+    Returns:
+        The tasks due between ``first`` and ``last``, unsaved.
+    """
+    tasks = _generate(
+        company,
+        range(first.year - 1, last.year + 1),
+        range(year_of(company, first) - 2, year_of(company, last) + 1),
+    )
+    return [t for t in tasks if first <= t.due_date <= last]
 
 
 FIELDS = ("kind", "title", "due_date", "period_label", "detail", "link")
