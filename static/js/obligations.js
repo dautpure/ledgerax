@@ -58,7 +58,9 @@
     const box = document.querySelector("[data-tl-scroll]");
     const now = box && box.querySelector("[data-tl-current]");
     if (!box || !now) return;
-    box.scrollLeft = now.offsetLeft - box.clientWidth / 2 + now.offsetWidth / 2;
+    const b = box.getBoundingClientRect();
+    const n = now.getBoundingClientRect();
+    box.scrollLeft += n.left - b.left - b.width / 2 + n.width / 2;
   };
   document.addEventListener("DOMContentLoaded", centre);
   document.body.addEventListener("htmx:afterSwap", () => {

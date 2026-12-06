@@ -84,3 +84,31 @@ def test_dashboard_obligations_empty_state(client, two_tenants):
     )
     html = client.get("/").content.decode()
     assert "Nothing due in the coming year" in html
+
+
+def test_free_cash_and_actions():
+    from decimal import Decimal
+
+    from ledgerax.web.figures import actions_needed, free_cash
+
+    figures = {
+        "bank": Decimal("47893.56"),
+        "payable": {"open": Decimal("12707.55"), "overdue": Decimal("11751.46")},
+        "receivable": {"open": Decimal("100"), "overdue": Decimal("0")},
+        "vat_payable": Decimal("4227.84"),
+    }
+    cash = free_cash(figures)
+    assert cash.net == Decimal("30958.17")
+    assert free_cash({**figures, "vat_payable": Decimal("-50")}).vat_reserved == 0
+    actions = actions_needed(figures, overdue_obligations=2)
+    assert [a.link_text for a in actions] == ["Open calendar", "Review bills"]
+    assert actions[1].text == "€ 11.751,46 in supplier bills is overdue"
+    assert actions_needed({**figures, "payable": {"open": 0, "overdue": 0}}, 0) == []
+
+
+def test_dashboard_layout_blocks(client, two_tenants):
+    _as_alice_in_ops(client, two_tenants)
+    html = client.get("/").content.decode()
+    assert "Free cash vs. reserved liabilities" in html
+    assert "Net available cash" in html
+    assert "Recent activity" in html

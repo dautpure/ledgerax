@@ -117,12 +117,57 @@ class Timeline:
         back: Years shown before the current one.
         ahead: Years shown after the current one.
         tracked_from: The day the company was added to Ledgerax.
+        today: Reference date.
     """
 
     years: list[Year]
     back: int
     ahead: int
     tracked_from: dt.date | None
+    today: dt.date
+
+    @property
+    def month_count(self) -> int:
+        """Number of month columns."""
+        return 12 * len(self.years)
+
+    @property
+    def first(self) -> dt.date:
+        """First day shown."""
+        return dt.date(self.years[0].year, 1, 1)
+
+    @property
+    def last(self) -> dt.date:
+        """Last day shown."""
+        return dt.date(self.years[-1].year, 12, 31)
+
+    def position(self, day: dt.date) -> float:
+        """Where a date falls on the bar, as a percentage from the left.
+
+        Args:
+            day: The date.
+
+        Returns:
+            0 to 100, clamped to the range shown.
+        """
+        if day < self.first:
+            return 0.0
+        if day > self.last:
+            return 100.0
+        months = (day.year - self.first.year) * 12 + day.month - 1
+        next_month = dt.date(day.year + day.month // 12, day.month % 12 + 1, 1)
+        days = (next_month - dt.date(day.year, day.month, 1)).days
+        return round((months + (day.day - 1) / days) / self.month_count * 100, 3)
+
+    @property
+    def today_pct(self) -> float:
+        """Position of today on the bar."""
+        return self.position(self.today)
+
+    @property
+    def tracked_pct(self) -> float:
+        """Position of the day the company was added (0 when before the range)."""
+        return self.position(self.tracked_from) if self.tracked_from else 0.0
 
     @property
     def can_go_back(self) -> bool:
@@ -246,4 +291,4 @@ def build_timeline(
                 )
             )
         years.append(Year(year, months))
-    return Timeline(years, back, ahead, tracked_from)
+    return Timeline(years, back, ahead, tracked_from, today)
