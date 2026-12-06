@@ -323,7 +323,10 @@ class AppStack(Stack):
 
         link = self._staging_power(env_cfg, cluster, service, data, log_group, image_tag)
         web.add_environment("LEDGERAX_SITE_URL", link)
-        web.add_environment("LEDGERAX_ACTIVITY_SIGNAL", "true")
+        # Staging only: shows the "Sleep staging" button in the app and the admin console.
+        web.add_environment("LEDGERAX_STAGING_POWER_URL", link)
+        if env_cfg.idle_minutes:
+            web.add_environment("LEDGERAX_ACTIVITY_SIGNAL", "true")
         self._daily_jobs(
             cluster, image, web_env, web_secrets, log_group, data, task_subnets, hosts, link
         )
@@ -341,8 +344,10 @@ class AppStack(Stack):
     ) -> str:
         """STAGING ONLY: the sleep/wake function, its schedules and the staging link.
 
-        * A CloudWatch Logs metric filter counts the app's signed-in activity.
-        * Every 5 minutes the function reconciles and sleeps staging when idle.
+        * Optional (``idle_minutes`` > 0): a CloudWatch Logs metric filter
+          counts the app's signed-in activity and staging sleeps when idle.
+        * Every 5 minutes the function reconciles (e.g. stops the database
+          again after RDS restarts it on its own after 7 days).
         * Every night it puts staging to sleep (safety net).
         * Its function URL is the staging link (wake button, then redirect).
         * A custom resource wakes staging (starts the database) before every
@@ -360,15 +365,16 @@ class AppStack(Stack):
             The staging link (function URL).
         """
         namespace = f"Ledgerax/{env_cfg.name}"
-        logs.MetricFilter(
-            self,
-            "ActivityMetric",
-            log_group=log_group,
-            metric_namespace=namespace,
-            metric_name="UserActivity",
-            filter_pattern=logs.FilterPattern.literal(f'"{ACTIVITY_MARKER}"'),
-            metric_value="1",
-        )
+        if env_cfg.idle_minutes:
+            logs.MetricFilter(
+                self,
+                "ActivityMetric",
+                log_group=log_group,
+                metric_namespace=namespace,
+                metric_name="UserActivity",
+                filter_pattern=logs.FilterPattern.literal(f'"{ACTIVITY_MARKER}"'),
+                metric_value="1",
+            )
         state_param = f"/ledgerax/{env_cfg.name}/power"
         param_arn = f"arn:aws:ssm:{self.region}:{self.account}:parameter{state_param}"
         db_id = data.database.instance_identifier
@@ -438,7 +444,7 @@ class AppStack(Stack):
         events.Rule(
             self,
             "PowerCheck",
-            description="Ledgerax staging: sleep when idle",
+            description="Ledgerax staging: keep the wanted sleep/wake state",
             schedule=events.Schedule.rate(Duration.minutes(5)),
             targets=[
                 targets.LambdaFunction(

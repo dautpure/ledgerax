@@ -16,8 +16,9 @@ def ledgerax(request: HttpRequest) -> dict[str, Any]:
 
     Returns:
         ``tenant``, ``login_as``, ``ledgerax_env``, ``ledgerax_version``,
-        ``demo_tools_enabled``, ``platform_login_as_enabled`` and
-        ``signup_open``.
+        ``demo_tools_enabled``, ``platform_login_as_enabled``,
+        ``signup_open`` and ``staging_power_url`` (staging only: the
+        "Sleep staging" button posts there).
     """
     return {
         "tenant": getattr(request, "tenant", None),
@@ -27,6 +28,7 @@ def ledgerax(request: HttpRequest) -> dict[str, Any]:
         "ledgerax_version": settings.LEDGERAX_VERSION,
         "demo_tools_enabled": settings.LEDGERAX_DEMO_TOOLS_ENABLED,
         "signup_open": signup_open(),
+        "staging_power_url": settings.LEDGERAX_STAGING_POWER_URL,
     }
 
 

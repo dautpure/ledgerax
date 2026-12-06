@@ -133,6 +133,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   font-size: 13px; font-weight: 500; text-decoration: none; text-transform: none;
 }
 #user-tools a:hover, #logout-form button:hover { background: rgb(255 255 255 / 0.07); color: #fff; text-decoration: none; }
+/* Staging only: "Sleep staging" button (templates/_staging_power.html). */
+.lx-inline-form { display: inline; margin: 0; }
+.lx-inline-form button {
+  border: 0; cursor: pointer; background: transparent; color: #fcd34d; padding: 6px 10px;
+  border-radius: var(--lx-radius); font-size: 13px; font-weight: 500;
+}
+.lx-inline-form button:hover { background: rgb(255 255 255 / 0.07); color: #fde68a; }
 .lx-avatar {
   display: inline-flex; width: 28px; height: 28px; margin-left: 8px; align-items: center; justify-content: center;
   border-radius: 999px; background: linear-gradient(135deg, var(--lx-brand-500), var(--lx-brand-700));

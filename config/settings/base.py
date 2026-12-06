@@ -177,6 +177,9 @@ LEDGERAX_SITE_URL = env("LEDGERAX_SITE_URL", default="").rstrip("/")
 #: Staging only: log a LEDGERAX_ACTIVITY line for signed-in requests so the
 #: staging power function can tell when nobody is using staging (it then sleeps).
 LEDGERAX_ACTIVITY_SIGNAL = env.bool("LEDGERAX_ACTIVITY_SIGNAL", default=False)
+#: Staging only: the staging link (sleep/wake function URL). When set, the app
+#: shows a "Sleep staging" button. Always empty in production (prod.py).
+LEDGERAX_STAGING_POWER_URL = env("LEDGERAX_STAGING_POWER_URL", default="").rstrip("/")
 
 # --- Demo data ------------------------------------------------------------
 #: When False, demo-data generation and deletion are refused everywhere.
