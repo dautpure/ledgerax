@@ -23,7 +23,7 @@ from ledgerax.core.rls import bypass_rls
 from ledgerax.crm.models import Contact
 from ledgerax.demo.bank_demo import seed_company_bank
 from ledgerax.demo.books_demo import BooksCounts, seed_company_books
-from ledgerax.demo.compliance_demo import seed_company_compliance
+from ledgerax.demo.compliance_demo import seed_company_compliance, seed_handled_history
 from ledgerax.demo.factories import (
     AccountFactory,
     AccountUserFactory,
@@ -232,6 +232,7 @@ def _seed_account() -> DemoSummary:
         bank_lines += seed_company_bank(company, owner)  # type: ignore[arg-type]
     seed_company_compliance(holding, companies, operating, owner)  # type: ignore[arg-type]
     employees = seed_company_payroll(holding, werk_bvs[0], owner)  # type: ignore[arg-type]
+    seed_handled_history(companies, owner)  # type: ignore[arg-type]
     account_id: int = holding.account_id  # type: ignore[attr-defined]
     return DemoSummary(
         accounts=1,

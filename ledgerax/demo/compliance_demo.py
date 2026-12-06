@@ -3,7 +3,9 @@
 The demo group gets a shareholder register (the owner holds the top
 holding; group links fill in the rest, with an outside investor for the
 part of the venture the group doesn't own), compliance settings and a
-calendar with one own task per company, a Vpb estimate for the running year
+calendar with one own task per company and a history of deadlines handled
+since 1 January of last year (so the dashboard timeline has a past), a Vpb
+estimate for the running year
 on each operating company, and a draft dividend on the first werk-BV when
 it has reserves to pay one from.
 """
@@ -14,7 +16,7 @@ import datetime as dt
 from decimal import Decimal
 
 from ledgerax.books.year_end import year_of
-from ledgerax.compliance.calendar import profile_for, sync_calendar
+from ledgerax.compliance.calendar import profile_for, projected_tasks, sync_calendar
 from ledgerax.compliance.models import ComplianceTask
 from ledgerax.corporate import dividends as divs
 from ledgerax.corporate.models import Dividend, Shareholder
@@ -62,7 +64,12 @@ def seed_company_compliance(
                 percentage=100 - company.ownership_percentage,
             )
     tasks = 0
+    since = dt.date(today.year - 1, 1, 1)
+    Company.objects.filter(pk__in=[c.pk for c in companies]).update(
+        created_at=dt.datetime(since.year, 1, 1, tzinfo=dt.UTC)
+    )
     for company in companies:
+        company.refresh_from_db(fields=["created_at"])
         profile = profile_for(company)
         profile.insurance_name = "Beroepsaansprakelijkheid (demo)"
         profile.insurance_expires_on = today + dt.timedelta(days=fake.random_int(20, 200))
@@ -98,3 +105,63 @@ def seed_company_compliance(
             created_by=owner,
         )
     return tasks
+
+
+def seed_handled_history(
+    companies: list[Company], owner: User, today: dt.date | None = None
+) -> int:
+    """Save each company's past deadlines, since 1 January last year, as done.
+
+    A real company gets these tasks one by one as the calendar is synced
+    over time; the demo gets them at once, each ticked off a few days early.
+    Run it after the payroll demo, which switches payroll on.
+
+    Args:
+        companies: The demo group's companies.
+        owner: Who ticked them off.
+        today: Reference date (defaults to today).
+
+    Returns:
+        The number of tasks created.
+    """
+    today = today or dt.date.today()
+    since = dt.date(today.year - 1, 1, 1)
+    return sum(_handled_history(c, owner, since, today) for c in companies)
+
+
+def _handled_history(company: Company, owner: User, since: dt.date, today: dt.date) -> int:
+    """Save one company's deadlines from ``since`` until yesterday as done by the owner.
+
+    Args:
+        company: The company.
+        owner: Who ticked them off.
+        since: First due date.
+        today: Reference date.
+
+    Returns:
+        The number of tasks created.
+    """
+    created = 0
+    existing = {t.key: t for t in ComplianceTask.objects.filter(company=company).exclude(key="")}
+    for w in projected_tasks(company, since, today - dt.timedelta(days=1)):
+        task = existing.get(w.key)
+        if task is None:
+            task = ComplianceTask(
+                account_id=company.account_id,
+                company=company,
+                key=w.key,
+                kind=w.kind,
+                title=w.title,
+                due_date=w.due_date,
+                period_label=w.period_label,
+                detail=w.detail,
+                link=w.link,
+            )
+            created += 1
+        elif not task.is_open:
+            continue
+        task.status = ComplianceTask.Status.DONE
+        task.done_on = w.done_on or w.due_date - dt.timedelta(days=fake.random_int(1, 10))
+        task.done_by = owner
+        task.save()
+    return created

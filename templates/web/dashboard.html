@@ -1,5 +1,5 @@
 {% extends "layouts/app.html" %}
-{% load ui humanize %}
+{% load ui humanize static %}
 {% block title %}Dashboard{% endblock %}
 {% block crumb %}Dashboard{% endblock %}
 {% block content %}
@@ -47,6 +47,10 @@
   </div>
 </section>
 
+{% include "web/_obligations.html" %}
+<div id="tl-tip" role="tooltip" class="card fixed z-50 hidden w-80 max-w-[calc(100vw-2rem)] p-3 shadow-menu"></div>
+<script src="{% static 'js/obligations.js' %}" defer></script>
+
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
   <div class="space-y-6 lg:col-span-3">
     <section class="card" aria-labelledby="setup-title">
@@ -78,32 +82,6 @@
       </ol>
     </section>
 
-    <section class="card">
-      <div class="card-header"><h2 class="card-title">Upcoming obligations</h2><a href="{% url 'compliance:calendar' %}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Open calendar</a></div>
-      {% if upcoming %}
-      <ul class="divide-y divide-neutral-100">
-        {% for t in upcoming %}
-        <li class="flex items-start gap-4 px-5 py-3">
-          <div class="w-24 shrink-0 text-[13px] tabular-nums">
-            <p class="font-semibold {% if t.due_date < today %}text-danger-text{% else %}text-neutral-900{% endif %}">{{ t.due_date|date:"j M Y" }}</p>
-            <p class="text-xs {% if t.due_date < today %}font-medium text-danger-text{% else %}text-neutral-500{% endif %}">{% if t.due_date < today %}overdue{% elif t.due_date == today %}today{% else %}in {{ t.due_date|timeuntil:today }}{% endif %}</p>
-          </div>
-          <div class="min-w-0 flex-1">
-            <p class="text-sm font-medium text-neutral-900">{% if t.link %}<a href="{{ t.link }}" class="hover:text-brand-700">{{ t.title }}</a>{% else %}{{ t.title }}{% endif %}</p>
-            {% if t.period_label %}<p class="text-xs text-neutral-500">{{ t.period_label }}</p>{% endif %}
-          </div>
-          <span class="badge badge-draft shrink-0">{{ t.get_kind_display }}</span>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <div class="empty-dashed">
-        <span class="empty-icon">{% icon 'calendar' 'size-5' %}</span>
-        <p class="mt-4 text-sm font-semibold text-neutral-900">Nothing due in the coming year</p>
-        <p class="mt-1 max-w-sm text-sm text-neutral-500">Every deadline for {{ tenant.company.name }} is handled. Check the <a href="{% url 'compliance:settings' %}" class="font-medium text-brand-600 hover:text-brand-700">compliance settings</a> if you expected VAT, payroll or Vpb deadlines here.</p>
-      </div>
-      {% endif %}
-    </section>
   </div>
 
   <div class="space-y-6 lg:col-span-2">
