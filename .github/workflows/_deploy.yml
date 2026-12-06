@@ -58,10 +58,15 @@ jobs:
           npx --yes aws-cdk@2 deploy "Ledgerax-${{ inputs.stack_env }}-*" \
             -c imageTag=${{ inputs.sha }} --require-approval never --progress events
       - name: Wait for the new version on /healthz
-        if: vars.APP_URL != ''
         run: |
+          # The App stack's AppUrl output: the load balancer address, or on staging
+          # (no load balancer) the staging link, which redirects to the running task.
+          url=$(aws cloudformation describe-stacks --stack-name "Ledgerax-${{ inputs.stack_env }}-App" \
+            --query "Stacks[0].Outputs[?OutputKey=='AppUrl'].OutputValue" --output text)
+          url=${url%/}
+          echo "App URL: $url"
           for i in $(seq 1 60); do
-            v=$(curl -fsS "${{ vars.APP_URL }}/healthz" | python3 -c "import sys,json;print(json.load(sys.stdin)['version'])" || true)
+            v=$(curl -fsSL "$url/healthz" | python3 -c "import sys,json;print(json.load(sys.stdin)['version'])" || true)
             echo "attempt $i: live version=$v"
             [ "$v" = "${{ inputs.sha }}" ] && exit 0
             sleep 10

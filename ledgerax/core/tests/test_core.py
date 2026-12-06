@@ -146,3 +146,21 @@ def test_django_system_checks_pass():
     from django.core.management import call_command
 
     call_command("check", fail_level="ERROR")
+
+
+def test_activity_signal_only_for_signed_in_users(client, settings, two_tenants, caplog):
+    settings.LEDGERAX_ACTIVITY_SIGNAL = True
+    with caplog.at_level("INFO", logger="ledgerax.activity"):
+        client.get("/login/")
+        assert "LEDGERAX_ACTIVITY" not in caplog.text
+        client.force_login(two_tenants["alice"])
+        client.get("/")
+        client.get("/")  # throttled: one line a minute per process
+    assert caplog.text.count("LEDGERAX_ACTIVITY") == 1
+
+
+def test_activity_signal_off_by_default(client, two_tenants, caplog):
+    client.force_login(two_tenants["alice"])
+    with caplog.at_level("INFO", logger="ledgerax.activity"):
+        client.get("/")
+    assert "LEDGERAX_ACTIVITY" not in caplog.text

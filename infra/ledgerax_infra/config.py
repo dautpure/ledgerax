@@ -56,6 +56,10 @@ class EnvConfig:
     object_lock_mode: str
     demo_tools: bool
     tasks_in_public_subnets: bool = False
+    load_balancer: bool = True
+    sleep_when_idle: bool = False
+    idle_minutes: int = 120
+    nightly_sleep_hour_utc: int = 1
 
     @property
     def https(self) -> bool:
@@ -98,8 +102,10 @@ def load(raw: dict[str, Any]) -> LedgeraxConfig:
         The parsed configuration.
 
     Raises:
-        ValueError: If prod enables demo tools or public-subnet tasks, or an
-            environment has no NAT gateway while its tasks are in private subnets.
+        ValueError: If prod enables demo tools, public-subnet tasks, sleeping or
+            drops its load balancer; or an environment has no NAT gateway while
+            its tasks are in private subnets; or sleeping is set up without its
+            prerequisites.
     """
     envs: dict[str, EnvConfig] = {}
     for name, e in raw["environments"].items():
@@ -115,6 +121,16 @@ def load(raw: dict[str, Any]) -> LedgeraxConfig:
         if name == "prod" and cfg.tasks_in_public_subnets:
             # Staging-only cost saving. Production keeps private subnets + NAT.
             raise ValueError("tasks_in_public_subnets is for staging only, never prod")
+        if name == "prod" and (cfg.sleep_when_idle or not cfg.load_balancer):
+            # Staging-only cost saving. Production is always on, behind its load balancer.
+            raise ValueError("sleep_when_idle and load_balancer=false are for staging only")
+        if cfg.sleep_when_idle and (cfg.load_balancer or not cfg.tasks_in_public_subnets):
+            raise ValueError(
+                f"{name}: sleep_when_idle needs load_balancer=false and "
+                "tasks_in_public_subnets=true"
+            )
+        if not cfg.load_balancer and not cfg.tasks_in_public_subnets:
+            raise ValueError(f"{name}: load_balancer=false needs tasks_in_public_subnets=true")
         if cfg.nat_gateways == 0 and not cfg.tasks_in_public_subnets:
             raise ValueError(
                 f"{name}: nat_gateways=0 needs tasks_in_public_subnets=true "

@@ -6,6 +6,9 @@
     `tasks_in_public_subnets` for `prod` (`infra/ledgerax_infra/config.py`),
     so a copy-paste into the prod block fails at `cdk synth`.
 
+Staging also has no load balancer and sleeps when idle: see
+[Staging sleeps when idle](staging-sleep.md).
+
 ## Why
 
 A NAT gateway costs about $0.045 an hour plus data, so roughly $33 to $38 a

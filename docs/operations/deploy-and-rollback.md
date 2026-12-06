@@ -10,7 +10,9 @@ commit, so redeploying an older tag restores exactly that version.
 | Publish a GitHub Release (tag `vYYYY.MM.N`) | The tag's image is deployed to **production** after approval |
 | Actions → Deploy → *Run workflow* (environment + tag/SHA) | That version is deployed: **rollback** |
 
-Each deploy waits until `/healthz` reports the new SHA.
+Each deploy waits until `/healthz` reports the new SHA (read through the App
+stack's `AppUrl` output). A staging deploy first wakes staging if it is asleep
+(see [Staging sleeps when idle](staging-sleep.md)).
 
 ## Automatic rollback
 

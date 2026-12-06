@@ -51,7 +51,7 @@ Note the `DeployRoleArn` output of each OIDC stack.
   production deploy waits for approval.
 * **Environment variables**, in each environment:
   * `AWS_DEPLOY_ROLE_ARN`: the role ARN from step 2;
-  * `APP_URL`: the environment's URL (after the first deploy; the `AppUrl` stack output).
+  * `APP_URL`: the environment's URL (after the first deploy; the `AppUrl` stack output). Only shown as a link on the deploy job; the health check reads the stack output itself. On staging it is the staging link (see `staging-sleep.md`).
 * **Repository variable**: `ECR_ACCOUNT_ID`.
 * **Branch protection** on `main`: require a pull request and the CI checks.
 
