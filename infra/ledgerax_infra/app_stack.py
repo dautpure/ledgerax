@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from aws_cdk import CfnOutput, Duration, RemovalPolicy, SecretValue, Stack
+from pathlib import Path
+
+from aws_cdk import CfnOutput, CustomResource, Duration, RemovalPolicy, SecretValue, Stack
 from aws_cdk import aws_applicationautoscaling as appscaling
 from aws_cdk import aws_certificatemanager as acm
 from aws_cdk import aws_cognito as cognito
@@ -11,12 +13,22 @@ from aws_cdk import aws_ecr as ecr
 from aws_cdk import aws_ecs as ecs
 from aws_cdk import aws_ecs_patterns as patterns
 from aws_cdk import aws_elasticloadbalancingv2 as elbv2
+from aws_cdk import aws_events as events
+from aws_cdk import aws_events_targets as targets
+from aws_cdk import aws_iam as iam
+from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_secretsmanager as sm
+from aws_cdk import custom_resources as cr
 from constructs import Construct
 
 from ledgerax_infra.config import EnvConfig
 from ledgerax_infra.data_stack import APP_DB_USER, DB_NAME, DataStack
+
+APP_PORT = 8000
+POWER_CODE = Path(__file__).parent / "staging_power"
+#: Log line the app writes for signed-in requests (see ActivitySignalMiddleware).
+ACTIVITY_MARKER = "LEDGERAX_ACTIVITY"
 
 
 class AppStack(Stack):
@@ -30,6 +42,11 @@ class AppStack(Stack):
     as ``-c imageTag=<sha>``, so deploying an older tag is a rollback. The ECS
     deployment circuit breaker rolls back automatically when the new tasks
     fail their health checks.
+
+    STAGING ONLY (``load_balancer`` false, ``sleep_when_idle``): no load
+    balancer; each web task serves the app on its own public address, and the
+    staging link (a Lambda function URL) wakes staging and redirects there.
+    See ``docs/operations/staging-sleep.md``.
     """
 
     def __init__(
@@ -48,7 +65,13 @@ class AppStack(Stack):
         super().__init__(scope, construct_id, **kwargs)  # type: ignore[arg-type]
         prod = env_cfg.name == "prod"
         cluster = ecs.Cluster(
-            self, "Cluster", vpc=vpc, container_insights_v2=ecs.ContainerInsights.ENABLED
+            self,
+            "Cluster",
+            vpc=vpc,
+            # Container Insights is billed per metric; staging does without it.
+            container_insights_v2=ecs.ContainerInsights.ENABLED
+            if prod
+            else ecs.ContainerInsights.DISABLED,
         )
         repo = ecr.Repository.from_repository_attributes(
             self,
@@ -125,8 +148,24 @@ class AppStack(Stack):
             essential=True,
             environment=web_env,
             secrets=web_secrets,
-            port_mappings=[ecs.PortMapping(container_port=8000)],
+            port_mappings=[ecs.PortMapping(container_port=APP_PORT)],
             logging=ecs.LogDriver.aws_logs(stream_prefix="web", log_group=log_group),
+            # Without a load balancer, ECS itself must know when a task is healthy
+            # (deployment circuit breaker, and the staging link's redirect).
+            health_check=None
+            if env_cfg.load_balancer
+            else ecs.HealthCheck(
+                command=[
+                    "CMD-SHELL",
+                    'python -c "import urllib.request,sys; sys.exit(0 if urllib.request'
+                    f".urlopen('http://127.0.0.1:{APP_PORT}/healthz', timeout=4).status == 200"
+                    ' else 1)"',
+                ],
+                interval=Duration.seconds(15),
+                timeout=Duration.seconds(5),
+                retries=3,
+                start_period=Duration.seconds(60),
+            ),
         )
         web.add_container_dependencies(
             ecs.ContainerDependency(
@@ -134,6 +173,22 @@ class AppStack(Stack):
             )
         )
 
+        if not env_cfg.load_balancer:
+            self._without_load_balancer(
+                env_cfg,
+                cluster,
+                task,
+                migrate,
+                web,
+                image,
+                web_env,
+                web_secrets,
+                log_group,
+                data,
+                task_subnets,
+                image_tag,
+            )
+            return
         certificate = (
             acm.Certificate.from_certificate_arn(self, "Cert", env_cfg.certificate_arn)
             if env_cfg.https and env_cfg.certificate_arn
@@ -194,6 +249,256 @@ class AppStack(Stack):
 
         CfnOutput(self, "AppUrl", value=f"{scheme}://{host}")
         CfnOutput(self, "ImageTag", value=image_tag)
+
+    def _without_load_balancer(
+        self,
+        env_cfg: EnvConfig,
+        cluster: ecs.Cluster,
+        task: ecs.FargateTaskDefinition,
+        migrate: ecs.ContainerDefinition,
+        web: ecs.ContainerDefinition,
+        image: ecs.ContainerImage,
+        web_env: dict[str, str],
+        web_secrets: dict[str, ecs.Secret],
+        log_group: logs.LogGroup,
+        data: DataStack,
+        task_subnets: ec2.SubnetSelection,
+        image_tag: str,
+    ) -> None:
+        """STAGING ONLY: run the web tasks without a load balancer, with sleep/wake.
+
+        Each task gets a public IP and DNS name and serves plain HTTP on port
+        8000. That address changes whenever a task starts, so people use the
+        staging link instead, which redirects to the current task.
+
+        Args:
+            env_cfg: Environment settings (staging).
+            cluster: The ECS cluster.
+            task: The web task definition.
+            migrate: The migrate container.
+            web: The web container.
+            image: The app image (for the daily jobs).
+            web_env: The web container's environment (for the daily jobs).
+            web_secrets: The web container's secrets (for the daily jobs).
+            log_group: Where the app logs.
+            data: The data stack.
+            task_subnets: Public subnets.
+            image_tag: Image tag being deployed.
+        """
+        sg = ec2.SecurityGroup(
+            self, "WebSecurityGroup", vpc=cluster.vpc, description="Ledgerax staging web tasks"
+        )
+        sg.add_ingress_rule(
+            ec2.Peer.any_ipv4(), ec2.Port.tcp(APP_PORT), "Staging app, no load balancer"
+        )
+        service = ecs.FargateService(
+            self,
+            "WebService",
+            cluster=cluster,
+            task_definition=task,
+            desired_count=env_cfg.desired_count,
+            assign_public_ip=True,
+            vpc_subnets=task_subnets,
+            security_groups=[sg],
+            circuit_breaker=ecs.DeploymentCircuitBreaker(enable=True, rollback=True),
+            min_healthy_percent=100,
+            max_healthy_percent=200,
+        )
+        ec2.CfnSecurityGroupIngress(
+            self,
+            "DbFromWeb",
+            group_id=data.db_security_group.security_group_id,
+            source_security_group_id=sg.security_group_id,
+            ip_protocol="tcp",
+            from_port=5432,
+            to_port=5432,
+            description="Ledgerax staging web tasks to Postgres",
+        )
+        # Tasks are reached on their public EC2 DNS name, which changes per task.
+        hosts = f".{env_cfg.region}.compute.amazonaws.com"
+        for container in (migrate, web):
+            container.add_environment("DJANGO_ALLOWED_HOSTS", hosts)
+            container.add_environment("DJANGO_CSRF_TRUSTED_ORIGINS", f"http://*{hosts}:{APP_PORT}")
+            container.add_environment("DJANGO_SECURE_SSL_REDIRECT", "false")
+
+        link = self._staging_power(env_cfg, cluster, service, data, log_group, image_tag)
+        web.add_environment("LEDGERAX_SITE_URL", link)
+        web.add_environment("LEDGERAX_ACTIVITY_SIGNAL", "true")
+        self._daily_jobs(
+            cluster, image, web_env, web_secrets, log_group, data, task_subnets, hosts, link
+        )
+        CfnOutput(self, "AppUrl", value=link, description="Staging link (wakes staging)")
+        CfnOutput(self, "ImageTag", value=image_tag)
+
+    def _staging_power(
+        self,
+        env_cfg: EnvConfig,
+        cluster: ecs.Cluster,
+        service: ecs.FargateService,
+        data: DataStack,
+        log_group: logs.LogGroup,
+        image_tag: str,
+    ) -> str:
+        """STAGING ONLY: the sleep/wake function, its schedules and the staging link.
+
+        * A CloudWatch Logs metric filter counts the app's signed-in activity.
+        * Every 5 minutes the function reconciles and sleeps staging when idle.
+        * Every night it puts staging to sleep (safety net).
+        * Its function URL is the staging link (wake button, then redirect).
+        * A custom resource wakes staging (starts the database) before every
+          deploy; CloudFormation then sets the task count back.
+
+        Args:
+            env_cfg: Environment settings (staging).
+            cluster: The ECS cluster.
+            service: The web service.
+            data: The data stack (database).
+            log_group: The app's log group.
+            image_tag: Image tag being deployed (re-runs the wake on every deploy).
+
+        Returns:
+            The staging link (function URL).
+        """
+        namespace = f"Ledgerax/{env_cfg.name}"
+        logs.MetricFilter(
+            self,
+            "ActivityMetric",
+            log_group=log_group,
+            metric_namespace=namespace,
+            metric_name="UserActivity",
+            filter_pattern=logs.FilterPattern.literal(f'"{ACTIVITY_MARKER}"'),
+            metric_value="1",
+        )
+        state_param = f"/ledgerax/{env_cfg.name}/power"
+        param_arn = f"arn:aws:ssm:{self.region}:{self.account}:parameter{state_param}"
+        db_id = data.database.instance_identifier
+        common_env = {"STATE_PARAM": state_param, "DB_INSTANCE": db_id}
+        db_policy = iam.PolicyStatement(
+            actions=["rds:DescribeDBInstances", "rds:StartDBInstance", "rds:StopDBInstance"],
+            resources=[data.database.instance_arn],
+        )
+        param_policy = iam.PolicyStatement(
+            actions=["ssm:GetParameter", "ssm:PutParameter"], resources=[param_arn]
+        )
+        code = lambda_.Code.from_asset(str(POWER_CODE))
+
+        fn = lambda_.Function(
+            self,
+            "PowerFunction",
+            description=f"Ledgerax {env_cfg.name}: sleep when idle, wake on request",
+            runtime=lambda_.Runtime.PYTHON_3_13,
+            handler="handler.handler",
+            code=code,
+            timeout=Duration.seconds(30),
+            memory_size=256,
+            log_group=logs.LogGroup(
+                self,
+                "PowerLogs",
+                retention=logs.RetentionDays.ONE_MONTH,
+                removal_policy=RemovalPolicy.DESTROY,
+            ),
+            environment={
+                **common_env,
+                "CLUSTER": cluster.cluster_name,
+                "DESIRED_COUNT": str(env_cfg.desired_count),
+                "APP_PORT": str(APP_PORT),
+                "IDLE_MINUTES": str(env_cfg.idle_minutes),
+                "ACTIVITY_NAMESPACE": namespace,
+                "ACTIVITY_METRIC": "UserActivity",
+            },
+        )
+        fn.add_to_role_policy(db_policy)
+        fn.add_to_role_policy(param_policy)
+        fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ecs:DescribeServices", "ecs:UpdateService"],
+                # By cluster, not service ARN: the service's task definition
+                # holds this function's URL, so referencing the service here
+                # would be a dependency cycle. The cluster has one service.
+                resources=[
+                    f"arn:aws:ecs:{self.region}:{self.account}:service/{cluster.cluster_name}/*"
+                ],
+            )
+        )
+        fn.add_to_role_policy(
+            iam.PolicyStatement(
+                # These calls do not support resource-level permissions.
+                actions=[
+                    "ecs:ListServices",
+                    "ecs:ListTasks",
+                    "ecs:DescribeTasks",
+                    "ec2:DescribeNetworkInterfaces",
+                    "cloudwatch:GetMetricStatistics",
+                ],
+                resources=["*"],
+            )
+        )
+        url = fn.add_function_url(auth_type=lambda_.FunctionUrlAuthType.NONE)
+
+        events.Rule(
+            self,
+            "PowerCheck",
+            description="Ledgerax staging: sleep when idle",
+            schedule=events.Schedule.rate(Duration.minutes(5)),
+            targets=[
+                targets.LambdaFunction(
+                    fn, event=events.RuleTargetInput.from_object({"action": "check"})
+                )
+            ],
+        )
+        events.Rule(
+            self,
+            "PowerNightly",
+            description="Ledgerax staging: nightly sleep (safety net)",
+            schedule=events.Schedule.cron(minute="0", hour=str(env_cfg.nightly_sleep_hour_utc)),
+            targets=[
+                targets.LambdaFunction(
+                    fn,
+                    event=events.RuleTargetInput.from_object({"action": "sleep", "by": "nightly"}),
+                )
+            ],
+        )
+
+        def deploy_fn(name: str, handler: str) -> lambda_.Function:
+            """Create one of the custom resource's functions.
+
+            Args:
+                name: Construct id.
+                handler: ``module.function`` in the power code.
+
+            Returns:
+                The function.
+            """
+            f = lambda_.Function(
+                self,
+                name,
+                runtime=lambda_.Runtime.PYTHON_3_13,
+                handler=handler,
+                code=code,
+                timeout=Duration.seconds(30),
+                environment=common_env,
+            )
+            f.add_to_role_policy(db_policy)
+            f.add_to_role_policy(param_policy)
+            return f
+
+        provider = cr.Provider(
+            self,
+            "WakeProvider",
+            on_event_handler=deploy_fn("WakeOnEvent", "handler.on_event"),
+            is_complete_handler=deploy_fn("WakeIsComplete", "handler.is_complete"),
+            query_interval=Duration.seconds(20),
+            total_timeout=Duration.minutes(30),
+        )
+        wake = CustomResource(
+            self,
+            "WakeBeforeDeploy",
+            service_token=provider.service_token,
+            properties={"ImageTag": image_tag},
+        )
+        # The database must be up before new tasks run their migrations.
+        service.node.add_dependency(wake)
+        return url.url
 
     def _daily_jobs(
         self,

@@ -61,6 +61,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "ledgerax.core.middleware.ActivitySignalMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
@@ -173,6 +174,9 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Ledgerax <no-reply@ledge
 #: Public address of the app, e.g. https://app.ledgerax.nl, for links in
 #: e-mails sent by background jobs (no request to take the host from).
 LEDGERAX_SITE_URL = env("LEDGERAX_SITE_URL", default="").rstrip("/")
+#: Staging only: log a LEDGERAX_ACTIVITY line for signed-in requests so the
+#: staging power function can tell when nobody is using staging (it then sleeps).
+LEDGERAX_ACTIVITY_SIGNAL = env.bool("LEDGERAX_ACTIVITY_SIGNAL", default=False)
 
 # --- Demo data ------------------------------------------------------------
 #: When False, demo-data generation and deletion are refused everywhere.
