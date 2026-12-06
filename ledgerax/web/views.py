@@ -26,7 +26,7 @@ from ledgerax.tenancy.impersonation import system_setup
 from ledgerax.tenancy.models import Company, Membership
 from ledgerax.web.access import can_write, company_view, shell
 from ledgerax.web.company_forms import CompanyDetailsForm, CompanyLinkForm
-from ledgerax.web.figures import key_figures
+from ledgerax.web.figures import actions_needed, free_cash, key_figures
 from ledgerax.web.group import build_tree, totals
 from ledgerax.web.navigation import find_item
 from ledgerax.web.onboarding import greeting, setup_steps
@@ -110,6 +110,8 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     figures: dict[str, object] = {}
     upcoming: list[ComplianceTask] = []
     context_timeline = None
+    actions: list = []
+    cash = None
     if tenant.company:
         invoices = Invoice.objects.filter(company=tenant.company).exclude(status="draft").count()
         steps = setup_steps(tenant.company, len(members), invoices)
@@ -117,6 +119,11 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         upcoming = upcoming_obligations(tenant.company, today)
         back, ahead = clamp_range(request.GET.get("back"), request.GET.get("ahead"))
         context_timeline = build_timeline(tenant.company, today, back, ahead)
+        overdue = ComplianceTask.objects.filter(
+            company=tenant.company, status=ComplianceTask.Status.OPEN, due_date__lt=today
+        ).count()
+        actions = actions_needed(figures, overdue)
+        cash = free_cash(figures)
     context = {
         "recent_activity": recent,
         "members": members,
@@ -128,6 +135,8 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         "figures": figures,
         "upcoming": upcoming,
         "timeline": context_timeline,
+        "actions": actions,
+        "cash": cash,
     }
     return _shell(request, "web/dashboard.html", context, "dashboard")
 

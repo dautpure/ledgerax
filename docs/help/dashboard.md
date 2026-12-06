@@ -21,17 +21,21 @@ so it always agrees with the books.
 
 1. Check the company name at the top left. To look at another company, click
    it and pick one (see [Switching company](switch-company.md)).
-2. Read the **key figures**:
+2. If a yellow **Action needed** bar shows at the top, deal with it first: it
+   lists overdue deadlines, overdue supplier bills and overdue customer
+   invoices, each with a link to the screen where you fix it.
+3. Read the **key figures**:
     * **Bank balance** as booked in the ledger;
     * **Receivable**: what customers owe you, with the overdue part;
     * **Payable**: supplier bills still to pay;
     * **VAT to pay** for the current quarter, with its deadline.
    Click a figure to open the invoices, bills or VAT quarter behind it.
-3. Work through **Set up your company** until every step is ticked. A step
+4. Work through **Set up your company** until every step is ticked (the card
+   disappears once everything is done). A step
    is only ticked when Ledgerax can see it is done (for example the KvK and
    VAT numbers are filled in, or a second person has access).
-4. Look at **Upcoming obligations**. It is a timeline of months: last year,
-   this year and next year. A month with deadlines has a marker with the
+5. Look at **Upcoming obligations**. It is one bar of months: last year,
+   this year and next year, with a **Today** marker. A month with deadlines has a marker with the
    number still to do. Hover over it (or tap it) to see the deadlines of that
    month; click one to open the screen behind it.
    * **Red**: overdue. **Blue**: still to do. **Dashed blue**: planned from your
@@ -42,8 +46,15 @@ so it always agrees with the books.
    * Hatched months are from before the company was added to Ledgerax. Ledgerax
      can't know whether those deadlines were met, so it only shows the ones it
      can see were done (for example a VAT return marked as filed).
-   * Under the timeline, **Next deadlines** lists the next five open ones.
-5. Use **New invoice** or **Add expense** at the top to start the most common
+   * Under the bar Ledgerax names the next open deadline.
+6. **Free cash vs. reserved liabilities** shows the bank balance minus open
+   supplier bills and minus this quarter's VAT. The result, **Net available
+   cash**, is what you can really spend (a VAT refund is not counted until it
+   is received). Wage tax and corporate tax are not reserved here.
+7. **Company** and **People with access** show the company's details and who
+   can open it; **Recent activity** lists the latest changes, who made them
+   and when (**View all** for the full log).
+8. Use **New invoice** or **Add expense** at the top to start the most common
    tasks straight away.
 
 ## What to check

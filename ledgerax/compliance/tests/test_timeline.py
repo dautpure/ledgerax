@@ -104,7 +104,8 @@ def test_dashboard_draws_the_timeline(client, two_tenants):
     _login(client, two_tenants)
     html = client.get("/?back=2&ahead=3").content.decode()
     today = dt.date.today()
-    assert f"{today.year - 2} to {today.year + 3}" in html
+    assert f"Jan {today.year - 2} \u2013 Dec {today.year + 3}" in html
+    assert "Today ·" in html
     assert "data-tl-month" in html and "js/obligations.js" in html
     assert "Later" not in html.split("data-tl-scroll")[0]  # 3 ahead is the maximum
 
@@ -128,3 +129,13 @@ def test_demo_history_is_ticked_off(ops, two_tenants):
     past = ComplianceTask.objects.filter(company=ops, due_date__lt=TODAY)
     assert past.exists() and not past.filter(status=ComplianceTask.Status.OPEN).exists()
     assert _month(build_timeline(ops, TODAY), 2026, 3).state == "done"
+
+
+def test_bar_positions(ops):
+    tl = build_timeline(ops, TODAY)
+    assert tl.month_count == 36
+    assert tl.position(dt.date(2025, 1, 1)) == 0
+    assert tl.position(dt.date(2026, 1, 1)) == pytest.approx(100 / 3, abs=0.01)
+    assert tl.position(dt.date(2030, 1, 1)) == 100
+    assert 63 < tl.today_pct < 66
+    assert tl.tracked_pct == pytest.approx(tl.position(dt.date(2026, 6, 1)))

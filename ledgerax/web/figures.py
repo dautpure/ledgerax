@@ -64,6 +64,99 @@ def key_figures(company: Company, today: dt.date) -> dict[str, object]:
 
 
 @dataclass(frozen=True)
+class FreeCash:
+    """Bank balance less what is already owed: the cash the company can really use.
+
+    Attributes:
+        bank: Bank balance per the ledger.
+        payable: Open supplier bills.
+        vat_reserved: VAT to pay for the current quarter (zero for a refund).
+        net: ``bank - payable - vat_reserved``.
+    """
+
+    bank: Decimal
+    payable: Decimal
+    vat_reserved: Decimal
+    net: Decimal
+
+
+def free_cash(figures: dict[str, object]) -> FreeCash:
+    """Work out the free cash from the dashboard figures.
+
+    A VAT refund is not counted as cash until it is received.
+
+    Args:
+        figures: The result of :func:`key_figures`.
+
+    Returns:
+        The calculation.
+    """
+    bank = Decimal(str(figures["bank"]))
+    payable = Decimal(str(figures["payable"]["open"]))  # type: ignore[index]
+    vat = max(Decimal(str(figures["vat_payable"])), ZERO)
+    return FreeCash(bank, payable, vat, bank - payable - vat)
+
+
+@dataclass(frozen=True)
+class Action:
+    """One line of the dashboard's "Action needed" banner.
+
+    Attributes:
+        text: What is wrong, e.g. "€ 1.250,00 in supplier bills is overdue".
+        link_text: The button text.
+        url: Where to fix it.
+    """
+
+    text: str
+    link_text: str
+    url: str
+
+
+def actions_needed(figures: dict[str, object], overdue_obligations: int) -> list[Action]:
+    """The overdue things the dashboard banner points at, most urgent first.
+
+    Args:
+        figures: The result of :func:`key_figures`.
+        overdue_obligations: Open compliance tasks past their deadline.
+
+    Returns:
+        Zero or more actions.
+    """
+    from django.urls import reverse
+
+    from ledgerax.web.templatetags.ui import eur
+
+    out = []
+    if overdue_obligations:
+        out.append(
+            Action(
+                f"{_plural(overdue_obligations, 'deadline')} overdue",
+                "Open calendar",
+                reverse("compliance:calendar"),
+            )
+        )
+    payable = figures["payable"]["overdue"]  # type: ignore[index]
+    if payable:
+        out.append(
+            Action(
+                f"{eur(payable)} in supplier bills is overdue",
+                "Review bills",
+                f"{reverse('purchases:bills')}?status=open",
+            )
+        )
+    receivable = figures["receivable"]["overdue"]  # type: ignore[index]
+    if receivable:
+        out.append(
+            Action(
+                f"{eur(receivable)} from customers is overdue",
+                "Chase invoices",
+                f"{reverse('sales:invoices')}?status=open",
+            )
+        )
+    return out
+
+
+@dataclass(frozen=True)
 class OpenItem:
     """Something that needs attention in a company.
 
