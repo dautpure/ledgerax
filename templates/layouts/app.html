@@ -92,12 +92,12 @@
       </nav>
 
       <div class="ml-auto flex items-center gap-1.5">
-        <label class="relative mr-2 hidden w-64 lg:block">
-          <span class="sr-only">Search</span>
+        <form method="get" action="{% url 'help:index' %}" class="relative mr-2 hidden w-64 lg:block" role="search">
+          <label for="topbar-help-q" class="sr-only">Search help</label>
           <span class="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-neutral-400">{% icon 'search' 'size-4' %}</span>
-          <input type="search" placeholder="Search…" class="input h-8 border-neutral-200 bg-neutral-50 pr-12 pl-8 text-[13px] shadow-none" disabled title="Search arrives with the first modules (phase 2)">
-          <span class="pointer-events-none absolute inset-y-0 right-2 flex items-center"><kbd class="kbd">⌘K</kbd></span>
-        </label>
+          <input id="topbar-help-q" type="search" name="q" placeholder="Search help…" class="input h-8 border-neutral-200 bg-neutral-50 pl-8 text-[13px] shadow-none">
+        </form>
+        <a href="{% if screen_help %}{{ screen_help.url }}{% else %}{% url 'help:index' %}{% endif %}" class="btn btn-ghost btn-sm" id="screen-help" title="{% if screen_help %}Help: {{ screen_help.title }}{% else %}Help center{% endif %}">{% icon 'help' 'size-4' %} Help</a>
         {% include "_staging_power.html" %}
         <a href="{% url 'web:activity' %}" class="btn btn-ghost btn-icon" aria-label="Activity" title="Activity">{% icon 'bell' 'size-4' %}</a>
         <details class="relative ml-1">

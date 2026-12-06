@@ -21,6 +21,8 @@ plugins:
             show_root_heading: true
 markdown_extensions:
   - admonition
+  - attr_list
+  - md_in_html
   - tables
   - toc:
       permalink: true
@@ -32,51 +34,140 @@ nav:
       - Tenancy and row-level security: architecture/tenancy.md
       - Audit log: architecture/audit-log.md
       - Ledger and documents: architecture/ledger.md
+      - Help center and academy: architecture/help-center.md
   - Operations:
       - AWS setup (one-time): operations/aws-setup.md
       - Deploy and rollback: operations/deploy-and-rollback.md
       - Demo data: operations/demo-data.md
       - Staging without NAT (staging only): operations/staging-without-nat.md
       - Staging sleep and wake (staging only): operations/staging-sleep.md
-  - User help:
-      - Signing in: help/sign-in.md
-      - Signing up: help/sign-up.md
-      - Dashboard: help/dashboard.md
-      - Group structure: help/group-structure.md
-      - Customers and suppliers: help/customers-and-suppliers.md
-      - Products and services: help/products-and-services.md
-      - Invoices: help/invoices.md
-      - Credit notes: help/credit-notes.md
-      - Timesheets: help/timesheets.md
-      - Bills: help/bills.md
-      - Expenses: help/expenses.md
-      - Bank and reconciliation: help/bank.md
-      - VAT returns: help/vat-returns.md
-      - VAT unity (btw-eenheid): help/vat-unity.md
-      - Compliance calendar: help/compliance-calendar.md
-      - Year-end close: help/year-end.md
-      - Annual accounts: help/annual-accounts.md
-      - Corporate tax (Vpb): help/corporate-tax.md
-      - Dividends: help/dividends.md
-      - Employees: help/employees.md
-      - Payroll: help/payroll.md
-      - Salary statements (jaaropgave): help/jaaropgave.md
-      - Staff perks budget (WKR): help/wkr.md
-      - DGA customary salary: help/customary-salary.md
-      - Management fee: help/management-fee.md
-      - Payroll documents: help/payroll-documents.md
-      - General ledger: help/general-ledger.md
-      - Chart of accounts: help/chart-of-accounts.md
-      - Companies: help/companies.md
-      - Company details: help/company-details.md
-      - Users and access: help/users-and-access.md
-      - Requests to join: help/join-requests.md
-      - Plan: help/plan.md
-      - Log in as (read-only): help/log-in-as.md
-      - Tax rates: help/tax-rates.md
-      - Switching company: help/switch-company.md
-      - Activity log: help/activity-log.md
-      - Platform admin: help/platform-admin.md
+  - Help center:
+      - Getting started:
+          - Signing in: help/sign-in.md
+          - Signing up: help/sign-up.md
+          - Dashboard: help/dashboard.md
+          - Switching company: help/switch-company.md
+          - Companies: help/companies.md
+          - Company details: help/company-details.md
+          - Group structure: help/group-structure.md
+      - Sales:
+          - Customers and suppliers: help/customers-and-suppliers.md
+          - Products and services: help/products-and-services.md
+          - Invoices: help/invoices.md
+          - Credit notes: help/credit-notes.md
+          - Timesheets: help/timesheets.md
+      - Purchases:
+          - Bills: help/bills.md
+          - Expenses: help/expenses.md
+      - Bank and VAT:
+          - Bank and reconciliation: help/bank.md
+          - VAT returns: help/vat-returns.md
+          - VAT unity (btw-eenheid): help/vat-unity.md
+          - Tax rates: help/tax-rates.md
+      - Bookkeeping:
+          - General ledger: help/general-ledger.md
+          - Chart of accounts: help/chart-of-accounts.md
+      - Year-end and tax:
+          - Compliance calendar: help/compliance-calendar.md
+          - Year-end close: help/year-end.md
+          - Annual accounts: help/annual-accounts.md
+          - Corporate tax (Vpb): help/corporate-tax.md
+          - Dividends: help/dividends.md
+      - Payroll and DGA:
+          - Employees: help/employees.md
+          - Payroll: help/payroll.md
+          - Salary statements (jaaropgave): help/jaaropgave.md
+          - Staff perks budget (WKR): help/wkr.md
+          - DGA customary salary (gebruikelijk loon): help/customary-salary.md
+          - Management fee: help/management-fee.md
+          - Payroll documents: help/payroll-documents.md
+      - Settings and access:
+          - Users and access: help/users-and-access.md
+          - Requests to join: help/join-requests.md
+          - Plan: help/plan.md
+          - Log in as (read-only): help/log-in-as.md
+          - Activity log: help/activity-log.md
+          - Platform admin: help/platform-admin.md
+  - Academy:
+      - Getting started with Ledgerax:
+          - Overview: academy/getting-started/index.md
+          - 1. How Ledgerax is organised: academy/getting-started/01-how-ledgerax-is-organised.md
+          - 2. Set up your company: academy/getting-started/02-set-up-your-company.md
+          - 3. Invite your accountant and colleagues: academy/getting-started/03-invite-your-team.md
+          - 4. Find help while you work: academy/getting-started/04-find-help.md
+      - Sell and get paid:
+          - Overview: academy/invoicing/index.md
+          - 1. What makes a Dutch invoice valid: academy/invoicing/01-what-makes-an-invoice-valid.md
+          - 2. Set up customers and items once: academy/invoicing/02-customers-and-items.md
+          - 3. Send your first invoice: academy/invoicing/03-your-first-invoice.md
+          - 4. Correct an invoice with a credit note: academy/invoicing/04-correct-with-a-credit-note.md
+          - 5. Get paid and chase late payers: academy/invoicing/05-get-paid.md
+      - From hours to invoice:
+          - Overview: academy/time-to-invoice/index.md
+          - 1. Why track time: academy/time-to-invoice/01-why-track-time.md
+          - 2. Record your week: academy/time-to-invoice/02-record-your-week.md
+          - 3. Invoice the hours and trace them: academy/time-to-invoice/03-invoice-and-trace.md
+      - "Costs: bills and receipts":
+          - Overview: academy/purchases/index.md
+          - 1. Bill or expense?: academy/purchases/01-bill-or-expense.md
+          - 2. Book a supplier bill: academy/purchases/02-book-a-supplier-bill.md
+          - 3. Receipts and costs paid privately: academy/purchases/03-receipts-and-private-payments.md
+          - 4. Buying from abroad (reverse charge): academy/purchases/04-foreign-suppliers.md
+      - Bank reconciliation:
+          - Overview: academy/bank-reconciliation/index.md
+          - 1. Why reconcile: academy/bank-reconciliation/01-why-reconcile.md
+          - 2. Upload a bank statement: academy/bank-reconciliation/02-upload-a-statement.md
+          - 3. Match and link: academy/bank-reconciliation/03-match-and-link.md
+          - 4. Rules and lines without a document: academy/bank-reconciliation/04-rules-and-difficult-lines.md
+      - VAT (btw) in the Netherlands:
+          - Overview: academy/vat/index.md
+          - 1. How VAT works: academy/vat/01-how-vat-works.md
+          - 2. Rates, reverse charge and exports: academy/vat/02-rates-and-reverse-charge.md
+          - 3. Check the quarterly return: academy/vat/03-the-quarterly-return.md
+          - 4. Finalise, file and pay: academy/vat/04-file-and-pay.md
+          - 5. The VAT unity (btw-eenheid): academy/vat/05-vat-unity.md
+      - Bookkeeping basics:
+          - Overview: academy/bookkeeping-basics/index.md
+          - 1. Debit and credit in plain words: academy/bookkeeping-basics/01-double-entry.md
+          - 2. The chart of accounts: academy/bookkeeping-basics/02-chart-of-accounts.md
+          - 3. Manual journal entries: academy/bookkeeping-basics/03-manual-entries.md
+          - 4. Read the reports: academy/bookkeeping-basics/04-reading-the-reports.md
+      - Year-end and annual accounts:
+          - Overview: academy/year-end/index.md
+          - 1. The year-end cycle and its deadlines: academy/year-end/01-the-year-end-cycle.md
+          - 2. Close the year: academy/year-end/02-close-the-year.md
+          - 3. Adopt and file the annual accounts: academy/year-end/03-adopt-and-file.md
+      - Corporate tax and dividends:
+          - Overview: academy/corporate-tax-and-dividends/index.md
+          - 1. How corporate tax (Vpb) works: academy/corporate-tax-and-dividends/01-how-vpb-works.md
+          - 2. Estimate and book the Vpb: academy/corporate-tax-and-dividends/02-estimate-and-book.md
+          - 3. The fiscal unity for Vpb: academy/corporate-tax-and-dividends/03-fiscal-unity.md
+          - 4. Pay a dividend: academy/corporate-tax-and-dividends/04-pay-a-dividend.md
+      - Running payroll:
+          - Overview: academy/payroll/index.md
+          - 1. What an employer must do: academy/payroll/01-employer-obligations.md
+          - 2. Add an employee: academy/payroll/02-add-an-employee.md
+          - 3. The monthly pay run: academy/payroll/03-the-monthly-pay-run.md
+          - 4. The wage tax return and payments: academy/payroll/04-wage-tax-return.md
+          - 5. Payroll year-end: academy/payroll/05-year-end-payroll.md
+      - DGA in a holding structure:
+          - Overview: academy/dga-holding/index.md
+          - 1. Why a holding, and how the money flows: academy/dga-holding/01-why-a-holding.md
+          - 2. Set your customary salary: academy/dga-holding/02-customary-salary.md
+          - 3. Set up the management agreement: academy/dga-holding/03-management-agreement.md
+          - 4. The monthly fee invoice and bill: academy/dga-holding/04-monthly-fee-invoices.md
+          - 5. Yearly review and your proof file: academy/dga-holding/05-review-and-proof.md
+      - Your compliance routine:
+          - Overview: academy/compliance-routine/index.md
+          - 1. Set up the calendar: academy/compliance-routine/01-the-calendar.md
+          - 2. Weekly, monthly and quarterly: academy/compliance-routine/02-weekly-monthly-quarterly.md
+          - 3. The yearly checklist: academy/compliance-routine/03-yearly.md
+      - Running your account (customer admins):
+          - Overview: academy/account-admin/index.md
+          - 1. Roles and least access: academy/account-admin/01-roles-and-access.md
+          - 2. Handle requests to join: academy/account-admin/02-join-requests.md
+          - '3. Help a user with "log in as"': academy/account-admin/03-log-in-as-and-activity.md
+          - 4. Plans and companies: academy/account-admin/04-plans-and-companies.md
   - Design:
       - Gemini design refresh (2026): design/gemini-design-refresh.md
       - Gemini design brief (original): design/gemini-design-brief.md

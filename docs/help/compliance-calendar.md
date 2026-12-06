@@ -1,12 +1,22 @@
+---
+title: Compliance calendar
+summary: Every filing and payment deadline of your company for the coming year, with reminders and tick-off.
+section: Year-end and tax
+order: 1
+screens: [compliance:calendar, compliance:settings]
+keywords: [deadline, termijn, kalender, aangifte, reminder, herinnering, ubo, kvk, deponeren, jaarrekening, vpb, loonheffingen]
+---
+
 # Compliance calendar
 
-The compliance calendar lists every filing and payment deadline of your
-company for the coming year, so nothing is missed. Open it from
-*Overview → Compliance calendar*.
+## What it is for
 
-## What is on it
-
-Ledgerax works the deadlines out from what it knows about the company:
+A Dutch B.V. has a long list of fixed obligations: quarterly VAT, monthly wage
+tax, the annual accounts and their filing with the KvK, the corporate tax
+return, dividend tax, the DGA salary, the UBO register and keeping records for
+7 years. Missing one costs fines or, for the annual accounts, can make the
+directors personally liable. The compliance calendar lists them all with
+their deadline, based on what Ledgerax knows about your company.
 
 | Deadline | When |
 | --- | --- |
@@ -23,34 +33,35 @@ Ledgerax works the deadlines out from what it knows about the company:
 | Provisional Vpb terms, the DGA's income tax return, insurance renewal | When switched on in the settings |
 | Record keeping | 7 years after a closed year |
 
-Members of a fiscal unity for Vpb get no Vpb return of their own; the
-parent files it. Companies in a VAT unity see that their return is the
-combined one.
+## How to do it in Ledgerax
 
-## Ticking off
+### Set it up once
 
-* **Done** marks a task handled; add a note (for example a reference) if you
-  like. **N/A** marks it not applicable. **Reopen** undoes either.
+1. Go to *Overview → Compliance calendar* and click **Settings**.
+2. Tick what applies to the company: salary, EU sales, a management fee in the
+   group, client contracts (Wet DBA), provisional Vpb terms, the DGA's
+   personal return, and the professional liability insurance end date.
+3. Set the reminder days (14 and 3 days before by default) and click **Save**.
+   Check: the calendar shows the matching tasks.
+
+### Work with it
+
+1. Use **To do / Done / All** to filter, and **All companies** to see every
+   company you can open in one list.
+2. Click a task's link to go to the screen where the work is done.
+3. When done, click **Done** and add a note (for example the filing
+   reference). **N/A** marks a task not applicable; **Reopen** undoes either.
+4. Click **Add task** for your own one-off items, for example the final
+   income tax return of a former eenmanszaak.
+
+## Good to know
+
 * Some tasks tick themselves off: a VAT return marked filed, a year closed,
   accounts adopted or filed with the KvK. If that work is undone, the task
   opens again.
-* **Add task** puts your own item on the calendar, for example a one-off
-  final return of an eenmanszaak.
-
-Use **To do / Done / All** to filter, and **All companies** to see the
-deadlines of every company you can open in one list.
-
-## Reminders
-
-Owners of the company and customer admins get one e-mail a day when any
-task reaches a reminder day (14 and 3 days before by default) and once
-when a deadline has just passed. Change the days in the settings.
-
-## Settings
-
-*Settings* says what applies to the company: salary, EU sales, a management
-fee in the group, client contracts (Wet DBA), provisional Vpb terms, the
-DGA's personal return, and the professional liability insurance end date.
-
-Ledgerax never files anything with the Belastingdienst or the KvK. It
-prepares the figures; you or your accountant file them.
+* Members of a fiscal unity for Vpb have no Vpb return of their own; companies
+  in a VAT unity see that their return is the combined one.
+* Owners and customer admins get one e-mail a day when a task reaches a
+  reminder day, and once when a deadline has just passed.
+* Ledgerax never files anything with the Belastingdienst or the KvK. It
+  prepares the figures; you or your accountant file them.

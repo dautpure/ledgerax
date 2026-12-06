@@ -1,9 +1,32 @@
+---
+title: Switching company
+summary: Move between your holding, your operating company and any other company you have a role in.
+section: Getting started
+order: 4
+keywords: [holding, werk-bv, company switcher, bedrijf wisselen]
+---
+
 # Switching company
 
-An account can hold several companies, for example a holding B.V. and an
-operating B.V. When you can open two or more, click the company name at the
-top left and pick another one. Everything you see then belongs to that
-company. With only one company the name is shown without a menu.
+## What it is for
 
-You only see companies where you have a role. Customer admins see every
-company in the account. The [Companies](companies.md) screen lists them all.
+Many Dutch entrepreneurs have more than one company: typically a **holding
+B.V.** that owns the shares of an operating **werk-B.V.** Each company keeps
+its own books, VAT return and annual accounts by law, so in Ledgerax you
+always work in one company at a time: the **active company**.
+
+## How to do it in Ledgerax
+
+1. Click the company name at the top of the left sidebar.
+2. Pick the company you want. Check: the name at the top left and the first
+   part of the breadcrumb in the top bar now show that company.
+
+Everything you see and create from then on belongs to that company. With
+only one company the name is shown without a menu.
+
+## Good to know
+
+* You only see companies where you have a role. Customer admins see every
+  company in the account.
+* [Companies](companies.md) lists them all, and
+  [Group structure](group-structure.md) shows who owns whom.

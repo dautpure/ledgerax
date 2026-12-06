@@ -1,23 +1,51 @@
+---
+title: Expenses
+summary: Book receipts you paid on the spot, from the company account, in cash or privately, including the VAT inside the amount.
+section: Purchases
+order: 2
+screens: [purchases:expenses, purchases:expense_create, purchases:expense_detail]
+keywords: [bon, bonnetje, kassabon, receipt, declaratie, onkosten, rekening-courant, privé betaald]
+---
+
 # Expenses
 
-*Purchases → Expenses* is for receipts you paid on the spot: a train
-ticket, lunch with a client, a monitor.
+## What it is for
 
-* Enter the **total on the receipt** (including VAT) and pick the VAT rate;
-  Ledgerax works out the VAT inside the amount. Picking the cost account
-  selects its usual rate for you.
-* **Paid from** decides where the money came from:
+Not every cost comes with an invoice to pay later. A train ticket, a lunch
+with a client or a monitor bought in a shop is paid at once. The **receipt**
+(kassabon) is your proof, and the VAT on it is deductible as long as the
+receipt shows it.
+
+Paid with your **own** card? Then the company owes you that money. In a BV
+it is booked on the **director's current account** (rekening-courant DGA),
+and the company pays you back later or sets it off.
+
+## How to do it in Ledgerax
+
+1. Go to *Purchases → Expenses* and click **Add expense**.
+2. Enter the date, a description and the **total on the receipt, including
+   VAT**.
+3. Pick the **cost account**; the VAT rate switches to its usual rate (for
+   example 9% for a business lunch). Change it if the receipt says
+   otherwise. Ledgerax works out the VAT inside the amount.
+4. Choose **Paid from**:
     * *Company bank account* or *Cash*;
-    * *Paid privately*: you paid with your own card. The amount is booked to
-      the director's current account (rekening-courant DGA) so the company
-      owes it back to you.
-* Saving posts the expense to the ledger at once.
+    * *Paid privately*: booked to the director's current account.
+5. Click **Save and post**. Check: the expense opens with its posting and VAT
+   quarter.
 
-Made a mistake? Open the expense and **Void** it: a reversal is posted and
-the expense is shown as void. Then enter it again correctly.
+### Paid from the company bank
 
-An expense paid from the company bank account can be linked to its bank
-line (**Find bank payment** on the expense, or from the bank line); that
-link books nothing new, because the expense already did.
+After uploading the bank statement, click **Find bank payment** on the
+expense (or link it from the bank line). The link books nothing new,
+because the expense already did; it only marks the line as explained.
 
-Receipt photos and automatic reading of receipts come in a later phase.
+## Made a mistake?
+
+Open the expense and click **Void expense**: a reversal is posted and the
+expense shows as void. Then enter it again correctly.
+
+## Good to know
+
+Keep the receipt (photo or PDF) with your records for 7 years. Uploading
+receipt photos to Ledgerax comes in a later phase.

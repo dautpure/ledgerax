@@ -11,8 +11,10 @@ dependencies = [
     "factory-boy>=3.3.3",
     "faker>=40.69.0",
     "gunicorn>=27.0.1",
+    "markdown>=3.10",
     "mozilla-django-oidc>=5.0.2",
     "psycopg[binary]>=3.3.9",
+    "pyyaml>=6.0",
     "whitenoise>=6.12.0",
 ]
 
@@ -30,6 +32,8 @@ dev = [
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
     "ruff>=0.17.6",
+    "types-markdown>=3.11.4.20261206",
+    "types-pyyaml>=6.0.12.20261122",
 ]
 
 [tool.ruff]

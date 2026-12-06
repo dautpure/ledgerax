@@ -1,0 +1,39 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Help center{% endblock %}
+{% block crumb %}Help center{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500">Help</p>
+  <h1 class="page-title mt-1">Help center</h1>
+  <p class="page-subtitle">Every screen explained: what the business process is (in Dutch practice), then exactly what to click and what to check.</p>
+</div>
+<div class="mb-6 max-w-3xl">{% include "helpcenter/_search.html" %}</div>
+<div id="help-results" class="mb-8 max-w-3xl">{% include "helpcenter/_results.html" %}</div>
+
+{% if not query %}
+<a href="{% url 'help:academy' %}" class="card mb-8 flex items-center gap-4 px-5 py-4 transition hover:ring-2 hover:ring-brand-100">
+  <span class="kpi-icon bg-brand-50 text-brand-600 ring-brand-100">{% icon 'academy' 'size-5' %}</span>
+  <span class="min-w-0 flex-1">
+    <span class="block text-sm font-semibold text-neutral-900">New here? Take a course in the Academy</span>
+    <span class="block text-[13px] text-neutral-500">{{ courses|length }} short courses, from your first invoice to DGA salary in a holding structure.</span>
+  </span>
+  {% icon 'arrow-right' 'size-4 text-neutral-400' %}
+</a>
+<div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+  {% for section, pages in sections %}
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{{ section }}</h2><span class="text-[12px] text-neutral-400">{{ pages|length }}</span></div>
+    <ul class="px-2 py-2">
+      {% for p in pages %}
+      <li><a href="{{ p.url }}" class="block rounded-lg px-3 py-2 hover:bg-neutral-50">
+        <span class="text-[13.5px] font-medium text-neutral-900">{{ p.title }}</span>
+        <span class="block text-[12.5px] leading-5 text-neutral-500">{{ p.summary }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

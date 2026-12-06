@@ -1,0 +1,38 @@
+---
+title: Match and link
+summary: Let Match all do the certain ones, then link the rest by hand.
+minutes: 6
+---
+
+# Match and link
+
+## Do it in Ledgerax
+
+1. On *Accounting → Bank & reconciliation* click **Match all**. Every line
+   with exactly one certain match (same amount plus invoice number or
+   customer name) is linked. Check: those lines show a small sparkle.
+2. Open the first line still under **To match**.
+3. If a **suggestion** is right, click **Link** next to it.
+4. If not, **find a document**: choose Invoices, Bills, Expenses or VAT
+   returns, search, and click **Link**. Type an amount to link only part.
+5. Check: the line leaves *To match*; the invoice or bill shows **Paid** once
+   it is fully linked.
+6. Linked the wrong thing? Open the line and click **Remove** next to the
+   link. The posting is reversed.
+
+## What it books
+
+Linking an invoice books *bank* against *accounts receivable*; a bill books
+*accounts payable* against *bank*; a VAT return books the *VAT settlement
+account (1530)* against *bank*. An expense paid from the bank books nothing
+new, because the expense already did.
+
+## Check yourself
+
+<details><summary>A customer paid € 900 on a € 1.000 invoice. How do you link it?</summary>
+Link the bank line to the invoice for € 900. The invoice stays open for the remaining € 100.
+</details>
+
+<details><summary>Does Match all change links you made yourself?</summary>
+No. It skips anything that already has a link.
+</details>

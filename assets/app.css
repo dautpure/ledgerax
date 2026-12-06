@@ -266,6 +266,41 @@
   }
 
   /* HTMX: thin loading bar instead of layout-shifting spinners */
+  /* Help center and academy: rendered Markdown (docs/help, docs/academy) */
+  .doc { @apply max-w-3xl text-[14.5px] leading-7 text-neutral-700; }
+  .doc h2 { @apply mt-10 mb-3 scroll-mt-20 border-t border-neutral-100 pt-8 text-lg font-semibold tracking-tight text-neutral-900 first:mt-0 first:border-0 first:pt-0; }
+  .doc h3 { @apply mt-7 mb-2 scroll-mt-20 text-[15px] font-semibold text-neutral-900; }
+  .doc h4 { @apply mt-5 mb-1.5 text-sm font-semibold text-neutral-900; }
+  .doc p { @apply my-3; }
+  .doc ul { @apply my-3 list-disc space-y-1.5 pl-6 marker:text-neutral-400; }
+  .doc ol { @apply my-3 list-decimal space-y-2 pl-6 marker:font-semibold marker:text-brand-600; }
+  .doc li > ul, .doc li > ol { @apply my-1.5; }
+  .doc a { @apply font-medium text-brand-700 underline decoration-brand-200 underline-offset-2 hover:decoration-brand-600; }
+  .doc strong { @apply font-semibold text-neutral-900; }
+  .doc em { @apply text-neutral-800 not-italic; }
+  .doc code { @apply rounded bg-neutral-100 px-1 py-0.5 font-mono text-[12.5px] text-neutral-800; }
+  .doc pre { @apply my-4 overflow-x-auto rounded-lg bg-neutral-950 p-4 text-[12.5px] text-neutral-100; }
+  .doc pre code { @apply bg-transparent p-0 text-inherit; }
+  .doc table { @apply my-4 w-full border-collapse text-left text-[13.5px]; }
+  .doc th { @apply border-b border-neutral-200 bg-neutral-50 px-3 py-2 font-semibold text-neutral-900; }
+  .doc td { @apply border-b border-neutral-100 px-3 py-2 align-top; }
+  .doc blockquote { @apply my-4 border-l-2 border-neutral-200 pl-4 text-neutral-600; }
+  .doc .admonition { @apply my-5 rounded-lg px-4 py-3 ring-1 ring-inset; }
+  .doc .admonition > p { @apply my-1.5; }
+  .doc .admonition-title { @apply mb-1 text-[12px] font-semibold tracking-wide uppercase; }
+  .doc .admonition.note, .doc .admonition.info { @apply bg-info-bg text-info-text ring-brand-200/70; }
+  .doc .admonition.tip, .doc .admonition.success { @apply bg-success-bg text-success-text ring-emerald-200/70; }
+  .doc .admonition.warning, .doc .admonition.danger { @apply bg-warning-bg text-warning-text ring-amber-200/80; }
+  .doc .admonition.example { @apply bg-neutral-50 text-neutral-700 ring-neutral-200; }
+  .doc details { @apply my-3 rounded-lg border border-neutral-200 bg-white px-4 py-2.5; }
+  .doc details > summary { @apply cursor-pointer list-none font-medium text-neutral-900; }
+  .doc details > summary::before { content: "▸ "; @apply text-brand-600; }
+  .doc details[open] > summary::before { content: "▾ "; }
+  .doc details[open] > summary { @apply mb-2; }
+  .doc-toc a { @apply block rounded-md px-2.5 py-1.5 text-[13px] text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900; }
+  .doc-toc a[aria-current="page"] { @apply bg-brand-50 font-medium text-brand-700; }
+  mark { @apply rounded-sm bg-amber-100 px-0.5 text-inherit; }
+
   .htmx-bar {
     @apply pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 origin-left scale-x-0 bg-brand-600 opacity-0;
   }

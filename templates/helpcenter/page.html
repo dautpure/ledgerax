@@ -1,0 +1,34 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ page.title }} · Help{% endblock %}
+{% block crumb %}Help · {{ page.title }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500"><a href="{% url 'help:index' %}" class="hover:text-neutral-900">Help center</a> · {{ page.section }}</p>
+    <h1 class="page-title mt-1">{{ page.title }}</h1>
+    <p class="page-subtitle max-w-3xl">{{ page.summary }}</p>
+    {% if page.audience %}<span class="badge badge-warning mt-3">For {{ page.audience }}</span>{% endif %}
+  </div>
+  <form method="get" action="{% url 'help:index' %}" class="w-72"><label class="sr-only" for="q">Search help</label><input id="q" class="input" type="search" name="q" placeholder="Search help…"></form>
+</div>
+<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
+  <article class="card px-8 py-7"><div class="doc">{{ page.html|safe }}</div></article>
+  <aside class="space-y-5 lg:sticky lg:top-20 lg:self-start">
+    {% if page.headings %}
+    <nav class="doc-toc" aria-label="On this page"><p class="eyebrow px-2.5 pb-1.5">On this page</p>
+      {% for anchor, title in page.headings %}<a href="#{{ anchor }}">{{ title }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+    {% if courses %}
+    <div class="card px-4 py-3.5">
+      <p class="eyebrow flex items-center gap-1.5">{% icon 'academy' 'size-3.5' %} Learn it in the Academy</p>
+      <ul class="mt-2 space-y-1.5">{% for c in courses %}<li><a class="text-[13px] font-medium text-brand-700 hover:underline" href="{{ c.url }}">{{ c.title }}</a> <span class="text-[12px] text-neutral-400">{{ c.lessons|length }} lessons</span></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    <nav class="doc-toc" aria-label="{{ page.section }}"><p class="eyebrow px-2.5 pb-1.5">{{ page.section }}</p>
+      {% for p in siblings %}<a href="{{ p.url }}" {% if p.slug == page.slug %}aria-current="page"{% endif %}>{{ p.title }}</a>{% endfor %}
+    </nav>
+  </aside>
+</div>
+{% endblock %}

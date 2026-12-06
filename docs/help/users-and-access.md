@@ -1,39 +1,64 @@
+---
+title: Users and access
+summary: Invite people, give them a role per company, make someone customer admin, and take access away again.
+section: Settings and access
+order: 1
+screens: [web:users, web:user_invite, web:user_edit, signup:join_request]
+audience: customer admins
+keywords: [gebruikers, rechten, rollen, roles, permissions, invite, uitnodigen, accountant, boekhouder, read-only, admin]
+---
+
 # Users and access
 
-*Settings → Users & access* (customer admins only) lists everyone who can sign
-in to your account and what they can see.
+## What it is for
 
-## Roles
+Books are shared work: you, perhaps a partner or office manager, and your
+accountant (boekhouder). Each needs the right access to the right company,
+and no more. Salaries in particular should only be seen by a few people.
+Ledgerax gives each person a **role per company**, and one or more **customer
+admins** manage the whole account.
 
-* **Customer admin**: sees and edits every company in the account, adds
-  companies, invites users, chooses their companies and roles, and can
-  [log in as](log-in-as.md) any of them, read-only. This is one of your own
-  users (usually the owner), not an extra login. The platform admin sets it,
-  and a customer admin can hand it on by ticking *Customer admin* for someone
-  else.
-* **Owner**: everything in that company, including its details.
-* **Accountant** and **Member**: day-to-day bookkeeping in that company.
-* **Read-only**: can look at that company but change nothing.
+## The roles
 
-A user sees only the companies they have a role in. With two or more, the
-company switcher appears at the top left.
+| Role | Can |
+|---|---|
+| **Customer admin** | Everything in every company of the account; add companies, invite users, choose their roles, [log in as](log-in-as.md) any of them (read-only), change the [plan](plan.md) |
+| **Owner** | Everything in that company, including its details and payroll |
+| **Accountant** | Day-to-day bookkeeping, payroll, year-end |
+| **Member** | Day-to-day bookkeeping (no payroll screens) |
+| **Read-only** | Look, change nothing |
 
-## Invite someone
+A customer admin is one of your own users (usually the owner), not an extra
+login. Payroll screens are open only to owners, accountants and customer
+admins.
 
-Click **Invite user**, enter their e-mail address, optionally a name, and pick
-a role per company ("No access" hides the company). Tick *Customer admin* to
-give them the whole account. They get an e-mail with a one-time link to choose
-a password. On staging every e-mail goes to the platform owner's address
-instead, and the link is also shown on screen after you invite.
+## How to do it in Ledgerax
 
-## Requests to join
+### Invite someone
 
-People who sign up with the KvK number of one of your companies show up here
-under **Requests to join**. See [Requests to join](join-requests.md).
+1. Go to *Settings → Users & access* and click **Invite user**.
+2. Enter their e-mail address and, optionally, a name.
+3. Per company pick a role, or *No access* to hide the company.
+4. Tick *Customer admin* only to give them the whole account.
+5. Click **Send invitation**. Check: they appear in the list as invited. They
+   get an e-mail with a one-time link to choose a password.
 
-## Change or remove access
+### Change or remove access
 
-Click **Edit** next to a user to change their roles, or **Remove access** to
-take them out of the account (their login stays for any other account). The
-account always keeps at least one customer admin, and you can't remove
-yourself.
+* Click **Edit** next to a user to change their roles or customer admin tick,
+  then **Save**.
+* Click **Remove access** to take them out of the account. Their login stays
+  for any other account they use.
+
+### Requests to join
+
+People who sign up with the KvK number of one of your companies appear at the
+top under **Requests to join**. See [Requests to join](join-requests.md).
+
+## Good to know
+
+* The account always keeps at least one customer admin, and you can't remove
+  yourself.
+* Every change is written to the [activity log](activity-log.md).
+* On staging every e-mail goes to the platform owner's address, and the
+  invitation link is also shown on screen.

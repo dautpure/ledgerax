@@ -11,7 +11,9 @@ PostgreSQL, Cognito) for Dutch freelancers and small companies. Roadmap:
 - **Every posting is balanced**: a journal entry's debits equal its credits, enforced in code and by a DB constraint/trigger.
 - **Every function, class and module has a Google-style docstring.** CI fails below 100% (`interrogate`) and on
   ruff `D` rules. Docstrings feed the generated docs and, later, the AI assistant.
-- **Every user-facing screen has a help page** in `docs/help/` (plain English, what the screen does).
+- **Every user-facing screen has a help page** in `docs/help/`: front matter (`screens:` = its URL names, for the
+  contextual Help button), then the business process in plain words, then exact clicks and what to check. Add an
+  academy lesson in `docs/academy/` for new processes. See `docs/architecture/help-center.md`.
 - **Tenant isolation is in the database.** Every tenant table inherits `TenantModel` (has `account_id`), and its
   migration enables RLS with `ledgerax.core.rls.enable_rls_sql`. Add an isolation test. Use `bypass_rls()` only for
   platform work (migrations, admin console, demo tools).
@@ -62,6 +64,7 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
   figures (prepared, never filed), jaaropgave, WKR, DGA customary salary (`dga.py`) and the group management fee
   (`fees.py`: draft invoice in the provider, draft bill in the client; no VAT inside a VAT unity, code `SFE`).
   Payroll screens are open only to owners, accountants and customer admins (`TenantContext.sees_payroll`)
+- `ledgerax/helpcenter`: `/help/` and `/academy/`, rendered from `docs/help` and `docs/academy` (`export_help` for AI)
 - `ledgerax/web`: app shell, dashboard, navigation, company details, Companies screen, Users & access
 - `infra/`: CDK (Python) stacks; `.github/workflows/`: CI, deploy, rollback
 

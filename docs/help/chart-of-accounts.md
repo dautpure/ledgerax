@@ -1,17 +1,55 @@
+---
+title: Chart of accounts
+summary: The ledger accounts (grootboekrekeningen) of the company, their balances and every posting on them.
+section: Bookkeeping
+order: 2
+screens: [books:accounts, books:account_create, books:account_detail, books:account_edit]
+keywords: [rekeningschema, grootboekrekening, ledger account, balance, saldo, rgs]
+---
+
 # Chart of accounts
 
-*Accounting → Chart of accounts* lists the company's ledger accounts
-(grootboekrekeningen) grouped by type, with their balance.
+## What it is for
 
-Every company starts with a Dutch standard chart: fixed assets and equity
-(0), bank, receivables, payables, VAT and the director's current account (1),
-costs (4), cost of sales (7) and revenue (8). Your accountant will recognise
-it.
+The **chart of accounts** (rekeningschema) is the list of buckets your
+bookkeeping sorts money into: bank, receivables, VAT, equity, revenue, each
+kind of cost. Dutch accountants use a familiar numbering by class:
 
-* Click an account to see every posting on it with a running balance, for a
-  period you choose.
-* **New account** adds one, for example a separate cost account.
-* **Edit** renames an account or switches it off. Inactive accounts keep
-  their history but get no new postings.
-* Accounts marked **system** are used by invoices, bills and VAT. They can be
-  renamed but not switched off.
+| Class | Holds |
+|---|---|
+| 0 | Fixed assets, equity and long-term debts |
+| 1 | Bank, receivables, payables, VAT, wage tax, the director's current account |
+| 4 | Costs (salaries, housing, car, office, advice) |
+| 7 | Cost of sales |
+| 8 | Revenue |
+| 9 | Financial income, participations, corporate tax |
+
+Every company in Ledgerax starts with this standard Dutch chart, so your
+accountant will recognise it.
+
+## How to do it in Ledgerax
+
+### Look at an account
+
+1. Go to *Accounting → Chart of accounts*. Accounts are grouped by type with
+   their balance.
+2. Click an account to see every posting on it with a running balance. Pick a
+   period at the top.
+
+### Add an account
+
+1. Click **New account**.
+2. Enter the code (for example `4610`), the name and the type. For a cost
+   account you can set the usual purchase VAT rate.
+3. Click **Save**. Check: it appears in its group and in the account pickers.
+
+### Rename or switch off
+
+Click **Edit** on the account. Untick *Active* to stop new postings; the
+history stays.
+
+## Good to know
+
+Accounts marked **system** (bank, receivables, payables, VAT, rounding and
+others) are used by invoices, bills, VAT and payroll. They can be renamed but
+not switched off.

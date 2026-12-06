@@ -6,7 +6,10 @@ static/build
 staticfiles
 site
 infra
-docs
+# Only the help center and academy ship in the image (rendered in the app).
+docs/*
+!docs/help
+!docs/academy
 **/__pycache__
 .env
 *.sqlite3
