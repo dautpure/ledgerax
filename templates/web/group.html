@@ -7,39 +7,12 @@
   <div>
     <p class="text-[13px] font-medium text-neutral-500">{{ tenant.account.name }}</p>
     <h1 class="page-title mt-1">Group structure</h1>
-    <p class="page-subtitle">Every company you can open, under the company that owns it. Hover or click a company for its figures.</p>
+    <p class="page-subtitle">Every company you can open: pick one for its receivable, payable, VAT and documents, or see the whole group. The ownership tree is below.</p>
   </div>
   {% if may_link %}<a href="{% url 'web:company_link' tenant.company.pk %}" class="btn btn-secondary">{% icon 'network' 'size-4 text-neutral-500' %} Link {{ tenant.company.name }}</a>{% endif %}
 </div>
 
-<section aria-label="Group totals" class="card grid grid-cols-2 divide-neutral-100 sm:grid-cols-3 xl:grid-cols-5 xl:divide-x">
-  <div class="p-5">
-    <p class="kpi-label">Companies</p>
-    <p class="kpi-value">{{ totals.companies }}</p>
-    <p class="mt-1.5 text-xs text-neutral-500">{{ roots|length }} top-level</p>
-  </div>
-  <div class="p-5">
-    <p class="kpi-label">Receivable</p>
-    <p class="kpi-value {% if not totals.receivable %}is-empty{% endif %}">{{ totals.receivable|eur }}</p>
-    <p class="mt-1.5 text-xs text-neutral-500">Open, all companies</p>
-  </div>
-  <div class="p-5">
-    <p class="kpi-label">Payable</p>
-    <p class="kpi-value {% if not totals.payable %}is-empty{% endif %}">{{ totals.payable|eur }}</p>
-    <p class="mt-1.5 text-xs text-neutral-500">Open, all companies</p>
-  </div>
-  <div class="p-5">
-    <p class="kpi-label">VAT to pay · {{ quarter }}</p>
-    <p class="kpi-value {% if not totals.vat_payable %}is-empty{% endif %}">{{ totals.vat_payable|eur }}</p>
-    <p class="mt-1.5 text-xs text-neutral-500">Each company files its own return</p>
-  </div>
-  <div class="p-5">
-    <p class="kpi-label">Open items</p>
-    <p class="kpi-value {% if not totals.open_items %}is-empty{% endif %}">{{ totals.open_items }}</p>
-    <p class="mt-1.5 text-xs text-neutral-500">Overdue, due soon, drafts</p>
-  </div>
-</section>
-<p class="mt-2 text-xs text-neutral-500">Totals are simple sums of each company's own books, not consolidated: amounts between group companies are not eliminated.</p>
+{% include "web/_group_overview.html" %}
 
 <section class="card mt-6" aria-labelledby="tree-title">
   <div class="card-header">
@@ -55,28 +28,6 @@
         {% for node in roots %}{% include "web/_group_node.html" %}{% endfor %}
       </ul>
     </div>
-  </div>
-</section>
-
-<section class="card mt-6" aria-labelledby="list-title">
-  <div class="card-header"><h2 id="list-title" class="card-title">All companies</h2></div>
-  <div class="overflow-x-auto">
-    <table class="table">
-      <thead><tr><th>Company</th><th>Owned by</th><th class="num">Share</th><th class="num">Receivable</th><th class="num">Payable</th><th class="num">VAT {{ quarter }}</th><th class="num">Open items</th></tr></thead>
-      <tbody>
-        {% for node in nodes %}{% with s=node.snapshot c=node.company %}
-        <tr>
-          <td><span class="flex items-center gap-2" style="padding-left: {% widthratio node.depth 1 20 %}px">{% if node.depth %}<span class="text-neutral-300">└</span>{% endif %}<span class="font-medium text-neutral-900">{{ c.name }}</span><span class="text-xs text-neutral-500">{{ c.get_legal_form_display }}</span></span></td>
-          <td class="text-neutral-600">{{ node.parent.name|default:"—" }}</td>
-          <td class="num">{% if node.parent %}{{ c.ownership_percentage|pct|default:"—" }}{% else %}—{% endif %}</td>
-          <td class="num">{{ s.receivable|eur }}</td>
-          <td class="num">{{ s.payable|eur }}</td>
-          <td class="num">{{ s.vat_payable|eur }}</td>
-          <td class="num">{% if s.open_items %}<span class="badge badge-warning">{{ s.open_items|length }}</span>{% else %}<span class="text-neutral-400">0</span>{% endif %}</td>
-        </tr>
-        {% endwith %}{% endfor %}
-      </tbody>
-    </table>
   </div>
 </section>
 

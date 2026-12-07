@@ -1,0 +1,149 @@
+{% load ui attachments %}
+<div id="group-overview" class="space-y-6">
+  {# 1. Every company the user can open, plus the whole group #}
+  <section class="card" aria-labelledby="companies-title">
+    <div class="card-header">
+      <h2 id="companies-title" class="card-title">Your companies <span class="badge badge-draft">{{ totals.companies }}</span></h2>
+      <span class="text-xs text-neutral-500">Pick a company to see its figures and documents below</span>
+    </div>
+    <nav class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" aria-label="Pick a company">
+      <a href="{% url 'web:group' %}" hx-get="{% url 'web:group' %}" hx-target="#group-overview" hx-swap="outerHTML" hx-push-url="true"
+         class="company-tile" aria-current="{% if selected %}false{% else %}true{% endif %}">
+        <span class="flex items-center gap-2.5">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-md bg-neutral-900 text-white">{% icon 'network' 'size-4' %}</span>
+          <span class="min-w-0 flex-1 leading-tight">
+            <span class="block truncate text-[13px] font-semibold text-neutral-900">Whole group</span>
+            <span class="block truncate text-[11px] text-neutral-500">{{ totals.companies }} compan{{ totals.companies|pluralize:"y,ies" }}, simple sum</span>
+          </span>
+          {% if totals.open_items %}<span class="badge badge-warning shrink-0 px-1.5 tabular-nums" title="{{ totals.open_items }} open items">{% icon 'alert' 'size-3' %}{{ totals.open_items }}</span>{% endif %}
+        </span>
+        <span class="grid grid-cols-3 gap-2 border-t border-neutral-100 pt-2 text-[11px] text-neutral-500">
+          <span>Receivable<span class="block text-[12.5px] font-semibold text-neutral-900 tabular-nums">{{ totals.receivable|eur }}</span></span>
+          <span>Payable<span class="block text-[12.5px] font-semibold text-neutral-900 tabular-nums">{{ totals.payable|eur }}</span></span>
+          <span class="text-right">VAT<span class="block text-[12.5px] font-semibold text-neutral-900 tabular-nums">{{ totals.vat_payable|eur }}</span></span>
+        </span>
+      </a>
+      {% for node, role in tiles %}{% with s=node.snapshot c=node.company %}
+      <a href="{% url 'web:group' %}?company={{ c.pk }}" hx-get="{% url 'web:group' %}?company={{ c.pk }}" hx-target="#group-overview" hx-swap="outerHTML" hx-push-url="true"
+         class="company-tile" aria-current="{% if selected and selected.company.pk == c.pk %}true{% else %}false{% endif %}" data-tile="{{ c.pk }}">
+        <span class="flex items-center gap-2.5">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-md text-xs font-semibold {% if not node.depth %}bg-brand-600 text-white{% else %}bg-neutral-100 text-neutral-600{% endif %}">{{ c.name|initials }}</span>
+          <span class="min-w-0 flex-1 leading-tight">
+            <span class="block truncate text-[13px] font-semibold text-neutral-900" title="{{ c.name }}">{{ c.name }}</span>
+            <span class="block truncate text-[11px] text-neutral-500">{% if node.parent %}{% if c.ownership_percentage %}{{ c.ownership_percentage|pct }} {% endif %}owned by {{ node.parent.name }}{% else %}{{ c.get_legal_form_display|cut:" (operating company)"|cut:" (sole proprietorship)" }}{% endif %}</span>
+          </span>
+          {% if s.open_items %}<span class="badge badge-warning shrink-0 px-1.5 tabular-nums" title="{{ s.open_items|length }} open items">{% icon 'alert' 'size-3' %}{{ s.open_items|length }}</span>{% endif %}
+        </span>
+        <span class="grid grid-cols-3 gap-2 border-t border-neutral-100 pt-2 text-[11px] text-neutral-500">
+          <span>Receivable<span class="block text-[12.5px] font-semibold text-neutral-900 tabular-nums">{{ s.receivable|eur }}</span></span>
+          <span>Payable<span class="block text-[12.5px] font-semibold text-neutral-900 tabular-nums">{{ s.payable|eur }}</span></span>
+          <span class="text-right">VAT<span class="block text-[12.5px] font-semibold text-neutral-900 tabular-nums">{{ s.vat_payable|eur }}</span></span>
+        </span>
+        <span class="flex flex-wrap items-center gap-1.5">
+          {% if c.pk == tenant.company.pk %}<span class="badge badge-sent">Active company</span>{% endif %}
+          {% if role == "admin" %}<span class="badge badge-draft">Customer admin</span>{% elif role %}<span class="badge badge-draft capitalize">{{ role|cut:"_" }}</span>{% endif %}
+        </span>
+      </a>
+      {% endwith %}{% endfor %}
+    </nav>
+  </section>
+
+  {# 2. Figures of the pick: the whole group, or one company #}
+  {% if selected %}{% with s=selected.snapshot c=selected.company %}
+  <section class="card" aria-labelledby="figures-title">
+    <div class="card-header flex-wrap gap-3">
+      <div class="flex min-w-0 items-center gap-2.5">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-md bg-brand-600 text-xs font-semibold text-white">{{ c.name|initials }}</span>
+        <div class="min-w-0">
+          <h2 id="figures-title" class="card-title truncate">{{ c.name }}</h2>
+          <p class="truncate text-xs text-neutral-500">{{ c.get_legal_form_display }}{% if c.kvk_number %} · KvK {{ c.kvk_number }}{% endif %}{% if c.vat_number %} · {{ c.vat_number }}{% endif %}</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        {% if may_edit %}<a href="{% url 'web:company_edit' c.pk %}?next=group" class="btn btn-secondary btn-sm">{% icon 'settings' 'size-4 text-neutral-500' %} Edit company</a>{% endif %}
+        {% if may_link %}<a href="{% url 'web:company_link' c.pk %}" class="btn btn-ghost btn-sm">{% icon 'network' 'size-4 text-neutral-500' %} Change link</a>{% endif %}
+        <a href="{% url 'web:company_view' c.pk %}" class="btn btn-ghost btn-sm">Details &amp; access</a>
+        {% if c.pk != tenant.company.pk %}
+        <form method="post" action="{% url 'web:switch_company' %}">{% csrf_token %}
+          <input type="hidden" name="company_id" value="{{ c.pk }}"><input type="hidden" name="next" value="{% url 'web:dashboard' %}">
+          <button class="btn btn-primary btn-sm">Open company {% icon 'arrow-right' 'size-4' %}</button>
+        </form>
+        {% else %}
+        <a href="{% url 'web:dashboard' %}" class="btn btn-primary btn-sm">Open dashboard {% icon 'arrow-right' 'size-4' %}</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="grid grid-cols-2 divide-neutral-100 sm:grid-cols-4 sm:divide-x">
+      <div class="p-5">
+        <p class="kpi-label">Receivable</p>
+        <p class="kpi-value {% if not s.receivable %}is-empty{% endif %}">{{ s.receivable|eur }}</p>
+        <p class="mt-1.5 text-xs {% if s.receivable_overdue %}font-medium text-danger-text{% else %}text-neutral-500{% endif %}">{{ s.receivable_overdue|eur }} overdue</p>
+      </div>
+      <div class="p-5">
+        <p class="kpi-label">Payable</p>
+        <p class="kpi-value {% if not s.payable %}is-empty{% endif %}">{{ s.payable|eur }}</p>
+        <p class="mt-1.5 text-xs {% if s.payable_overdue %}font-medium text-warning-text{% else %}text-neutral-500{% endif %}">{{ s.payable_overdue|eur }} overdue</p>
+      </div>
+      <div class="p-5">
+        <p class="kpi-label">VAT to pay · {{ s.vat_period }}</p>
+        <p class="kpi-value {% if not s.vat_payable %}is-empty{% endif %}">{{ s.vat_payable|eur }}</p>
+        <p class="mt-1.5 text-xs text-neutral-500">{{ s.vat_period.get_status_display }}, due {{ s.vat_period.due_date|date:"j M Y" }}</p>
+      </div>
+      <div class="p-5">
+        <p class="kpi-label">Bank balance</p>
+        <p class="kpi-value {% if not s.bank %}is-empty{% endif %}">{{ s.bank|eur }}</p>
+        <p class="mt-1.5 text-xs text-neutral-500">{% if s.unbilled_hours %}{{ s.unbilled_amount|eur }} unbilled time{% else %}Per the ledger{% endif %}</p>
+      </div>
+    </div>
+  </section>
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+    <section class="card lg:col-span-2" aria-labelledby="open-title">
+      <div class="card-header"><h2 id="open-title" class="card-title">Open items</h2></div>
+      <ul class="space-y-2 px-5 py-4">
+        {% for item in s.open_items %}
+        <li class="flex items-start gap-2 text-[13px] text-neutral-700"><span class="mt-1.5 size-1.5 shrink-0 rounded-full {% if item.tone == 'danger' %}bg-red-500{% elif item.tone == 'warning' %}bg-amber-500{% else %}bg-brand-500{% endif %}"></span>{{ item.text }}</li>
+        {% empty %}
+        <li class="flex items-center gap-2 text-[13px] text-neutral-500">{% icon 'check' 'size-3.5 text-emerald-600' %} Nothing needs attention</li>
+        {% endfor %}
+      </ul>
+      {% if c.pk != tenant.company.pk and s.open_items %}<p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">Click <strong>Open company</strong> to work on these.</p>{% endif %}
+    </section>
+    <div class="lg:col-span-3">{% attachments_card c %}</div>
+  </div>
+  {% endwith %}{% else %}
+  <section class="card" aria-labelledby="figures-title">
+    <div class="card-header">
+      <h2 id="figures-title" class="card-title">Whole group</h2>
+      <span class="text-xs text-neutral-500">{{ totals.companies }} compan{{ totals.companies|pluralize:"y,ies" }} · {{ quarter }}</span>
+    </div>
+    <div class="grid grid-cols-2 divide-neutral-100 sm:grid-cols-3 xl:grid-cols-5 xl:divide-x">
+      <div class="p-5">
+        <p class="kpi-label">Receivable</p>
+        <p class="kpi-value {% if not totals.receivable %}is-empty{% endif %}">{{ totals.receivable|eur }}</p>
+        <p class="mt-1.5 text-xs {% if totals.receivable_overdue %}font-medium text-danger-text{% else %}text-neutral-500{% endif %}">{{ totals.receivable_overdue|eur }} overdue</p>
+      </div>
+      <div class="p-5">
+        <p class="kpi-label">Payable</p>
+        <p class="kpi-value {% if not totals.payable %}is-empty{% endif %}">{{ totals.payable|eur }}</p>
+        <p class="mt-1.5 text-xs {% if totals.payable_overdue %}font-medium text-warning-text{% else %}text-neutral-500{% endif %}">{{ totals.payable_overdue|eur }} overdue</p>
+      </div>
+      <div class="p-5">
+        <p class="kpi-label">VAT to pay · {{ quarter }}</p>
+        <p class="kpi-value {% if not totals.vat_payable %}is-empty{% endif %}">{{ totals.vat_payable|eur }}</p>
+        <p class="mt-1.5 text-xs text-neutral-500">Each company files its own return</p>
+      </div>
+      <div class="p-5">
+        <p class="kpi-label">Bank balance</p>
+        <p class="kpi-value {% if not totals.bank %}is-empty{% endif %}">{{ totals.bank|eur }}</p>
+        <p class="mt-1.5 text-xs text-neutral-500">All companies, per the ledger</p>
+      </div>
+      <div class="p-5">
+        <p class="kpi-label">Open items</p>
+        <p class="kpi-value {% if not totals.open_items %}is-empty{% endif %}">{{ totals.open_items }}</p>
+        <p class="mt-1.5 text-xs text-neutral-500">Overdue, due soon, drafts</p>
+      </div>
+    </div>
+    <p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">Totals are simple sums of each company's own books, not consolidated: amounts between group companies are not eliminated. Pick a company above for its own figures, documents and Edit button.</p>
+  </section>
+  {% endif %}
+</div>

@@ -12,6 +12,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect
+from django.urls import reverse
 
 from ledgerax.books.chart import ensure_chart
 from ledgerax.books.tax import ensure_tax_rates
@@ -133,11 +134,13 @@ def company_edit(request: HttpRequest, pk: int) -> HttpResponse:
     """Edit a company's details.
 
     Args:
-        request: GET for the form, POST to save.
+        request: GET for the form, POST to save; ``?next=group`` returns to
+            the group overview with this company selected.
         pk: The company id.
 
     Returns:
-        The form, or a redirect to the company page after saving.
+        The form, or a redirect to the company page (or the group overview)
+        after saving.
 
     Raises:
         PermissionDenied: If the user is not an owner of the company or a
@@ -147,11 +150,21 @@ def company_edit(request: HttpRequest, pk: int) -> HttpResponse:
     if not _may_edit(request, company):
         raise PermissionDenied("Only owners and customer admins can edit a company.")
     form = CompanyForm(request.POST or None, instance=company)
+    back = (
+        f"{reverse('web:group')}?company={company.pk}"
+        if request.GET.get("next") == "group"
+        else reverse("web:company_view", args=[company.pk])
+    )
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, f"{company.name} saved.")
-        return redirect("web:company_view", pk=company.pk)
-    return shell(request, "web/company_form.html", {"form": form, "company": company}, "companies")
+        return redirect(back)
+    return shell(
+        request,
+        "web/company_form.html",
+        {"form": form, "company": company, "back": back},
+        "companies",
+    )
 
 
 @login_required

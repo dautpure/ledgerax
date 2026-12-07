@@ -58,15 +58,21 @@ class GroupTotals:
 
     Attributes:
         companies: Number of companies.
+        bank: Sum of bank balances per the ledger.
         receivable: Sum of open receivables.
+        receivable_overdue: Part of ``receivable`` past its due date.
         payable: Sum of open payables.
+        payable_overdue: Part of ``payable`` past its due date.
         vat_payable: Sum of VAT to pay for the current quarter.
         open_items: Number of open items.
     """
 
     companies: int = 0
+    bank: Decimal = ZERO
     receivable: Decimal = ZERO
+    receivable_overdue: Decimal = ZERO
     payable: Decimal = ZERO
+    payable_overdue: Decimal = ZERO
     vat_payable: Decimal = ZERO
     open_items: int = 0
 
@@ -125,8 +131,28 @@ def totals(roots: list[GroupNode]) -> GroupTotals:
     nodes = [n for root in roots for n in root.walk()]
     return GroupTotals(
         companies=len(nodes),
+        bank=sum((n.snapshot.bank for n in nodes), ZERO),
         receivable=sum((n.snapshot.receivable for n in nodes), ZERO),
+        receivable_overdue=sum((n.snapshot.receivable_overdue for n in nodes), ZERO),
         payable=sum((n.snapshot.payable for n in nodes), ZERO),
+        payable_overdue=sum((n.snapshot.payable_overdue for n in nodes), ZERO),
         vat_payable=sum((n.snapshot.vat_payable for n in nodes), ZERO),
         open_items=sum(len(n.snapshot.open_items) for n in nodes),
     )
+
+
+def find(roots: list[GroupNode], company_id: int) -> GroupNode | None:
+    """Find a company in the trees.
+
+    Args:
+        roots: Output of :func:`build_tree`.
+        company_id: The company to find.
+
+    Returns:
+        Its node, or None when the user cannot see that company.
+    """
+    for root in roots:
+        for node in root.walk():
+            if node.company.pk == company_id:
+                return node
+    return None

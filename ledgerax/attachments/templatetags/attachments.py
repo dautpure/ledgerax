@@ -10,6 +10,7 @@ from django.db.models import Model
 from ledgerax.attachments import services
 from ledgerax.attachments.folders import folder_choices
 from ledgerax.attachments.registry import target_for
+from ledgerax.web.access import may_write_in
 
 register = template.Library()
 
@@ -36,10 +37,20 @@ def attachments_card(context: template.Context, obj: Model | None) -> dict[str, 
         return {"show": False}
     can_write = bool(context.get("can_write"))
     company = getattr(request, "company", None) or getattr(tenant, "company", None)
-    owns = company is not None and company.pk == target.owner(obj)
+    owner = target.owner(obj)
+    owns = company is not None and company.pk == owner
+    folders = []
+    if target.group_wide and not owns:
+        # A company's own card shown from the group overview: the user's role
+        # in *that* company decides, and its own folders are offered.
+        can_write = can_write and may_write_in(request, owner)
+        if can_write:
+            folders = folder_choices(obj)  # type: ignore[arg-type]
+    elif company is not None and owns and can_write:
+        folders = folder_choices(company)
     return {
         "owns": owns,
-        "folders": folder_choices(company) if company is not None and owns and can_write else [],
+        "folders": folders,
         "show": True,
         "obj": obj,
         "target": target,

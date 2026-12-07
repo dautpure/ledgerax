@@ -161,3 +161,120 @@ def test_company_details_shows_group_card(client, group):
     html = c.get(reverse("web:company")).content.decode()
     assert "Acme Holding B.V." in html and "Acme Ventures B.V. (51%)" in html
     assert "?next=company" in html
+
+
+# --- Group overview: pick a company, its figures, Edit and documents --------------
+
+PDF = b"%PDF-1.7\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
+
+
+def _pdf(name="kvk-extract.pdf"):
+    """A tiny PDF upload."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    return SimpleUploadedFile(name, PDF, content_type="application/pdf")
+
+
+def test_overview_lists_companies_and_shows_group_totals_by_default(client, group):
+    html = (
+        _login(client, group["alice"], group["acme_hold"])
+        .get(reverse("web:group"))
+        .content.decode()
+    )
+    assert "Your companies" in html and "Whole group" in html
+    for key in ("acme_hold", "acme_ops", "part", "venture"):
+        assert f'data-tile="{group[key].pk}"' in html
+    assert 'id="attachments"' not in html  # documents only once a company is picked
+
+
+def test_picking_a_company_shows_its_figures_edit_and_documents(client, group):
+    venture = group["venture"]
+    c = _login(client, group["alice"], group["acme_hold"])
+    html = c.get(reverse("web:group"), {"company": venture.pk}).content.decode()
+    assert 'id="figures-title" class="card-title truncate">Acme Ventures B.V.' in html
+    assert f"{reverse('web:company_edit', args=[venture.pk])}?next=group" in html
+    assert reverse("attachments:upload", args=["tenancy.company", venture.pk]) in html
+    assert "Open company" in html  # not the active company
+
+
+def test_htmx_pick_returns_only_the_panel(client, group):
+    c = _login(client, group["alice"], group["acme_hold"])
+    r = c.get(
+        reverse("web:group"),
+        {"company": group["part"].pk},
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_TARGET="group-overview",
+    )
+    html = r.content.decode()
+    assert html.lstrip().startswith('<div id="group-overview"')
+    assert "Acme Participaties B.V." in html and "Ownership tree" not in html
+    assert "HX-Target" in r["Vary"]
+
+
+def test_member_cannot_pick_or_edit_a_company_they_cannot_see(client, group):
+    c = _login(client, group["bob"], group["acme_ops"])
+    html = c.get(reverse("web:group"), {"company": group["acme_hold"].pk}).content.decode()
+    assert "Acme Holding B.V." not in html  # falls back to the group view
+    html = c.get(reverse("web:group"), {"company": group["acme_ops"].pk}).content.decode()
+    assert reverse("web:company_edit", args=[group["acme_ops"].pk]) not in html  # member, not owner
+    assert reverse("attachments:upload", args=["tenancy.company", group["acme_ops"].pk]) in html
+
+
+def test_attach_a_document_to_another_company_from_the_overview(client, group):
+    from ledgerax.attachments import services
+
+    venture = group["venture"]
+    c = _login(client, group["alice"], group["acme_hold"])
+    back = f"{reverse('web:group')}?company={venture.pk}"
+    r = c.post(
+        reverse("attachments:upload", args=["tenancy.company", venture.pk]),
+        {"files": [_pdf()], "next": back},
+    )
+    assert r.status_code == 302 and r.url == back
+    (att,) = services.for_record(venture)
+    assert att.company_id == venture.pk  # stored with the picked company, not the active one
+    r = c.get(reverse("attachments:download", args=[att.pk]))
+    assert r.status_code == 200
+    assert "kvk-extract.pdf" in c.get(back).content.decode()
+
+
+def test_read_only_role_cannot_attach_to_that_company(client, group):
+    from ledgerax.demo.factories import AccountUserFactory, UserFactory
+
+    dave = UserFactory(email="dave@example.com", is_demo=False)
+    AccountUserFactory(account=group["acme"], user=dave)
+    MembershipFactory(company=group["acme_ops"], user=dave, role=Membership.Role.MEMBER)
+    MembershipFactory(company=group["venture"], user=dave, role=Membership.Role.READ_ONLY)
+    c = _login(client, dave, group["acme_ops"])
+    venture = group["venture"]
+    html = c.get(reverse("web:group"), {"company": venture.pk}).content.decode()
+    assert reverse("attachments:upload", args=["tenancy.company", venture.pk]) not in html
+    r = c.post(
+        reverse("attachments:upload", args=["tenancy.company", venture.pk]), {"files": [_pdf()]}
+    )
+    assert r.status_code == 403
+    # A company in another account stays invisible
+    r = c.post(
+        reverse("attachments:upload", args=["tenancy.company", group["beta_co"].pk]),
+        {"files": [_pdf()]},
+    )
+    assert r.status_code == 404
+
+
+def test_edit_from_overview_returns_to_the_overview(client, group):
+    part = group["part"]
+    c = _login(client, group["alice"], group["acme_hold"])
+    url = reverse("web:company_edit", args=[part.pk]) + "?next=group"
+    form = c.get(url)
+    assert f"{reverse('web:group')}?company={part.pk}" in form.content.decode()  # Cancel
+    data = {
+        k: v
+        for k, v in form.context["form"].initial.items()
+        if v is not None and k in form.context["form"].fields
+    }
+    data.update(name="Acme Participaties II B.V.")
+    r = c.post(url, data)
+    assert r.status_code == 302, r.context["form"].errors if r.context else r
+    assert r.url == f"{reverse('web:group')}?company={part.pk}"
+    part.refresh_from_db()
+    assert part.name == "Acme Participaties II B.V."

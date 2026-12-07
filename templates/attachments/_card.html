@@ -2,7 +2,7 @@
 <section class="card" id="attachments">
   <div class="card-header">
     <h2 class="card-title flex items-center gap-2">{% icon 'paperclip' 'size-4 text-neutral-500' %} Attachments{% if rows %} <span class="badge badge-draft">{{ rows|length }}</span>{% endif %}</h2>
-    <a href="{% url 'attachments:archive' %}?type={{ label }}" class="text-xs font-medium text-brand-600 hover:text-brand-700">All documents</a>
+    {% if owns %}<a href="{% url 'attachments:archive' %}?type={{ label }}" class="text-xs font-medium text-brand-600 hover:text-brand-700">All documents</a>{% endif %}
   </div>
   {% if rows %}
   <ul class="divide-y divide-neutral-100">

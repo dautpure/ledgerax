@@ -82,6 +82,9 @@ class Target:
         hint: What to attach, shown under the upload button.
         describe: What this particular record is called, when that depends on
             the record (a contact is a customer, a supplier or both).
+        group_wide: The record is a company itself: its files may be opened
+            and added from any company the user can see (the group overview),
+            not only while it is the active company.
     """
 
     label: str
@@ -93,6 +96,7 @@ class Target:
     payroll: bool = False
     hint: str = "PDF, scan or photo."
     describe: Callable[[Any], str] | None = None
+    group_wide: bool = False
 
     def kind(self, obj: Any) -> str:
         """Name of the kind of record, as shown next to its files.
@@ -116,6 +120,7 @@ TARGETS: dict[str, Target] = {
             companies=lambda c: (c.pk,),
             owner=lambda c: c.pk,
             hint="Deeds, KvK extract, articles, insurance policies, UBO proof.",
+            group_wide=True,
         ),
         Target(
             "crm.contact",

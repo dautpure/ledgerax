@@ -39,6 +39,38 @@ def can_write(request: HttpRequest) -> bool:
     return bool(tenant and tenant.company and tenant.role in WRITE_ROLES)
 
 
+def may_write_in(request: HttpRequest, company_id: int) -> bool:
+    """Whether the signed-in user may change data in a given company, active or not.
+
+    Used by group-wide screens, where the user acts on a company they can see
+    without switching to it first.
+
+    Args:
+        request: The current request (``request.tenant`` set by the middleware).
+        company_id: The company to check.
+
+    Returns:
+        True for customer admins and for owners, members and accountants of
+        that company; always False during a read-only "log in as" session or
+        for a company the user cannot see.
+    """
+    from ledgerax.tenancy.models import Membership
+
+    if getattr(request, "login_as", None):
+        return False
+    tenant = getattr(request, "tenant", None)
+    if tenant is None or company_id not in {c.pk for c in tenant.companies}:
+        return False
+    if tenant.is_account_admin:
+        return True
+    role = (
+        Membership.objects.filter(company_id=company_id, user=request.user.pk)
+        .values_list("role", flat=True)
+        .first()
+    )
+    return role in WRITE_ROLES
+
+
 def shell(
     request: HttpRequest, template: str, context: dict[str, Any], active: str
 ) -> HttpResponse:
