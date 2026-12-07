@@ -26,7 +26,7 @@ from django.db import transaction
 from django.db.models import Count, Model, QuerySet
 from django.utils import timezone
 
-from ledgerax.attachments.models import Attachment
+from ledgerax.attachments.models import Attachment, Folder, clean_tags
 from ledgerax.attachments.registry import Target, target_for
 from ledgerax.core import audit
 
@@ -198,12 +198,18 @@ def for_record(obj: Model, *, include_removed: bool = False) -> QuerySet[Attachm
     """
     qs = Attachment.objects.filter(
         content_type=ContentType.objects.get_for_model(obj), object_id=obj.pk
-    ).select_related("uploaded_by", "removed_by")
+    ).select_related("uploaded_by", "removed_by", "folder")
     return qs if include_removed else qs.filter(removed_at__isnull=True)
 
 
 def add(
-    obj: Model, uploads: Iterable[UploadedFile], user: object, note: str = ""
+    obj: Model,
+    uploads: Iterable[UploadedFile],
+    user: object,
+    note: str = "",
+    *,
+    folder: Folder | None = None,
+    tags: str | Iterable[str] = "",
 ) -> list[Attachment]:
     """Attach files to a record.
 
@@ -213,16 +219,22 @@ def add(
             if one is wrong.
         user: Who uploads them.
         note: Optional description for every file.
+        folder: Folder to file them in (must belong to the record's company).
+        tags: Tags for every file, comma-separated or a list.
 
     Returns:
         The new attachments.
 
     Raises:
-        ValidationError: If a file is refused or already attached to the record.
+        ValidationError: If a file is refused or already attached to the record,
+            or the folder belongs to another company.
     """
     target = _target(obj)
     files = check_files(uploads)
     company_id = target.owner(obj)
+    if folder is not None and folder.company_id != company_id:
+        raise ValidationError("That folder belongs to another company.")
+    tag_list = clean_tags(tags if isinstance(tags, str) else list(tags))
     existing = set(for_record(obj).values_list("sha256", flat=True))
     digests = []
     for f in files:
@@ -245,6 +257,8 @@ def add(
                 size=f.size or 0,
                 sha256=digest,
                 note=note[:200],
+                folder=folder,
+                tags=tag_list,
                 uploaded_by=user if getattr(user, "pk", None) else None,  # type: ignore[misc]
             )
             att.file.save(att.name, f, save=False)
@@ -252,7 +266,7 @@ def add(
             audit.record(
                 "attachment.add",
                 obj=att,
-                summary=f"{att.name} attached to {target.title.lower()} {obj}",
+                summary=f"{att.name} attached to {target.kind(obj).lower()} {obj}",
                 changes={"record": f"{target.label}:{obj.pk}", "sha256": digest, "size": att.size},
             )
             created.append(att)
@@ -279,7 +293,7 @@ def lock_reason(att: Attachment, obj: Model | None, now: dt.datetime | None = No
     if now - att.uploaded_at <= GRACE:
         return ""
     return (
-        f"Proof for a booked {target.title.lower()}: kept until "
+        f"Proof for a booked {target.kind(obj).lower()}: kept until "
         f"{att.retain_until:%d-%m-%Y} (7-year retention)."
     )
 

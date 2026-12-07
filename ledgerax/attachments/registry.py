@@ -53,6 +53,20 @@ def _own_company(obj: Any) -> tuple[int, ...]:
     return (obj.company_id,)
 
 
+def _contact_kind(contact: Any) -> str:
+    """Call a contact by its role: customer, supplier or both.
+
+    Args:
+        contact: A :class:`~ledgerax.crm.models.Contact`.
+
+    Returns:
+        "Customer", "Supplier" or "Customer and supplier".
+    """
+    if contact.is_customer and contact.is_supplier:
+        return "Customer and supplier"
+    return "Supplier" if contact.is_supplier else "Customer"
+
+
 @dataclass(frozen=True)
 class Target:
     """A kind of record that accepts attachments.
@@ -66,6 +80,8 @@ class Target:
         owner: The company that owns the record (stored on the attachment).
         payroll: Only users who may see salaries may open these attachments.
         hint: What to attach, shown under the upload button.
+        describe: What this particular record is called, when that depends on
+            the record (a contact is a customer, a supplier or both).
     """
 
     label: str
@@ -76,6 +92,18 @@ class Target:
     owner: Callable[[Any], int] = field(default=lambda obj: obj.company_id)
     payroll: bool = False
     hint: str = "PDF, scan or photo."
+    describe: Callable[[Any], str] | None = None
+
+    def kind(self, obj: Any) -> str:
+        """Name of the kind of record, as shown next to its files.
+
+        Args:
+            obj: The record.
+
+        Returns:
+            E.g. "Bill", or "Customer" / "Supplier" for a contact.
+        """
+        return self.describe(obj) if self.describe else self.title
 
 
 TARGETS: dict[str, Target] = {
@@ -91,9 +119,10 @@ TARGETS: dict[str, Target] = {
         ),
         Target(
             "crm.contact",
-            "Contact",
+            "Customer or supplier",
             lambda c: reverse("crm:detail", args=[c.pk]),
             hint="Contracts, framework agreements, KvK extract, ID check.",
+            describe=_contact_kind,
         ),
         Target(
             "corporate.shareholder",

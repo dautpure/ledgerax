@@ -8,15 +8,17 @@ from django.apps import apps
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Model, Q
+from django.db.models import Count, Model, Q, QuerySet
 from django.http import FileResponse, Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from ledgerax.attachments import services
-from ledgerax.attachments.models import Attachment
+from ledgerax.attachments import folders, services
+from ledgerax.attachments.models import Attachment, Folder
 from ledgerax.attachments.registry import TARGETS, Target, target_for
+from ledgerax.crm.models import Contact
 from ledgerax.web.access import company_view, shell
 
 
@@ -87,6 +89,40 @@ def _attachment(request: HttpRequest, pk: int) -> Attachment:
     return att
 
 
+def _folder(request: HttpRequest, value: str) -> Folder | None:
+    """Look up a folder of the active company from a form or query value.
+
+    Args:
+        request: The current request.
+        value: Folder id as text; empty for no folder.
+
+    Returns:
+        The folder, or None when ``value`` is empty.
+
+    Raises:
+        Http404: For an id that is not a folder of the active company.
+    """
+    if not value:
+        return None
+    if not value.isdigit():
+        raise Http404("No such folder")
+    return get_object_or_404(Folder, pk=int(value), company=request.company)  # type: ignore[attr-defined]
+
+
+def _safe_next(request: HttpRequest, nxt: str) -> str:
+    """Return ``nxt`` if it is a URL on this site, else an empty string.
+
+    Args:
+        request: The current request.
+        nxt: A URL from the query string or form.
+
+    Returns:
+        The URL or "".
+    """
+    ok = nxt and url_has_allowed_host_and_scheme(nxt, {request.get_host()}, request.is_secure())
+    return nxt if ok else ""
+
+
 def _back(request: HttpRequest, fallback: str) -> HttpResponse:
     """Redirect to the ``next`` page if it is on this site, else to ``fallback``.
 
@@ -122,7 +158,14 @@ def upload(request: HttpRequest, label: str, pk: int) -> HttpResponse:
         messages.error(request, "Choose a file to attach.")
         return _back(request, target.url(obj))
     try:
-        added = services.add(obj, files, request.user, request.POST.get("note", ""))
+        added = services.add(
+            obj,
+            files,
+            request.user,
+            request.POST.get("note", ""),
+            folder=_folder(request, request.POST.get("folder", "")),
+            tags=request.POST.get("tags", ""),
+        )
     except ValidationError as exc:
         for msg in exc.messages:
             messages.error(request, msg)
@@ -196,21 +239,70 @@ def _visible_labels(request: HttpRequest) -> list[str]:
     return [t.label for t in TARGETS.values() if sees_payroll or not t.payroll]
 
 
-@company_view("documents")
-def archive(request: HttpRequest) -> HttpResponse:
-    """Every file attached to any record of the active company.
+TYPE_CUSTOMERS = "crm.contact:customer"
+TYPE_SUPPLIERS = "crm.contact:supplier"
+
+
+def _type_choices(labels: list[str]) -> list[tuple[str, str]]:
+    """Record types for the archive filter; contacts split into customers and suppliers.
 
     Args:
-        request: GET with optional ``type`` (record type), ``q`` (file name or
-            note), ``removed=1`` (also removed files) and ``page``.
+        labels: Labels the user may see.
 
     Returns:
-        The archive page.
+        ``(value, title)`` pairs.
+    """
+    out: list[tuple[str, str]] = []
+    for label in labels:
+        if label == "crm.contact":
+            out += [(TYPE_CUSTOMERS, "Customer"), (TYPE_SUPPLIERS, "Supplier")]
+        else:
+            out.append((label, TARGETS[label].title))
+    return out
+
+
+def _filter_type(qs: QuerySet[Attachment], kind: str, company_id: int) -> QuerySet[Attachment]:
+    """Limit files to one record type.
+
+    Args:
+        qs: Files.
+        kind: A value from :func:`_type_choices`.
+        company_id: The active company (for the customer/supplier split).
+
+    Returns:
+        The filtered files.
+    """
+    label, _, role = kind.partition(":")
+    app_label, model = label.split(".")
+    qs = qs.filter(content_type__app_label=app_label, content_type__model=model)
+    if role:
+        contacts = Contact.objects.filter(company_id=company_id, **{f"is_{role}": True})
+        qs = qs.filter(object_id__in=contacts.values("pk"))
+    return qs
+
+
+@company_view("documents")
+def archive(request: HttpRequest) -> HttpResponse:
+    """The company's documents: folders, files and search.
+
+    Without filters it shows one folder at a time (its subfolders and the
+    files filed in it; the top level shows files without a folder). A search,
+    type or tag filter, or ``view=all``, lists matching files from the current
+    folder and everything below it.
+
+    Args:
+        request: GET with optional ``folder``, ``view=all``, ``type``, ``tag``,
+            ``q`` (file name or note), ``removed=1`` and ``page``.
+
+    Returns:
+        The documents page.
     """
     company = request.company  # type: ignore[attr-defined]
     labels = _visible_labels(request)
+    choices = _type_choices(labels)
+    current = _folder(request, request.GET.get("folder", ""))
     qs = Attachment.objects.filter(company=company).select_related(
-        "content_type", "uploaded_by", "removed_by"
+        "content_type", "uploaded_by", "removed_by", "folder"
     )
     allowed = Q()
     for label in labels:
@@ -218,15 +310,35 @@ def archive(request: HttpRequest) -> HttpResponse:
         allowed |= Q(content_type__app_label=app_label, content_type__model=model)
     qs = qs.filter(allowed)
     kind = request.GET.get("type", "")
-    if kind in labels:
-        app_label, model = kind.split(".")
-        qs = qs.filter(content_type__app_label=app_label, content_type__model=model)
+    if kind not in dict(choices):
+        kind = ""
+    tag = request.GET.get("tag", "").strip()
     q = request.GET.get("q", "").strip()
+    show_all = request.GET.get("view") == "all"
+    searching = bool(kind or tag or q or show_all)
+    if kind:
+        qs = _filter_type(qs, kind, company.pk)
+    if tag:
+        qs = folders.tagged(qs, tag)
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(note__icontains=q))
     show_removed = request.GET.get("removed") == "1"
     if not show_removed:
         qs = qs.filter(removed_at__isnull=True)
+    subfolders = Folder.objects.filter(company=company)
+    if searching:
+        if current is not None:
+            qs = qs.filter(folder_id__in=current.descendant_ids())
+        subfolders = folders.tagged(subfolders, tag) if tag else subfolders.none()
+        if current is not None:
+            subfolders = subfolders.filter(pk__in=current.descendant_ids()[1:])
+    else:
+        qs = qs.filter(folder=current)
+        subfolders = subfolders.filter(parent=current)
+    subfolders = subfolders.annotate(
+        n_files=Count("attachments", filter=Q(attachments__removed_at__isnull=True)),
+        n_folders=Count("children", distinct=True),
+    )
     page = Paginator(qs, 50).get_page(request.GET.get("page"))
     items: list[dict[str, Any]] = []
     for att in page.object_list:
@@ -236,17 +348,185 @@ def archive(request: HttpRequest) -> HttpResponse:
             {
                 "a": att,
                 "record": obj,
-                "kind": target.title if target else att.content_type.name.capitalize(),
+                "kind": target.kind(obj) if target and obj is not None else "Record",
                 "url": target.url(obj) if target and obj is not None else "",
             }
         )
     context = {
         "items": items,
         "page": page,
-        "types": [(label, TARGETS[label].title) for label in labels],
+        "types": choices,
         "kind": kind,
+        "tag": tag,
         "q": q,
+        "show_all": show_all,
+        "searching": searching,
         "show_removed": show_removed,
-        "total": qs.count(),
+        "total": page.paginator.count,
+        "current": current,
+        "crumbs": current.ancestors() if current else [],
+        "subfolders": subfolders,
+        "all_folders": folders.folder_choices(company),
+        "tags": folders.tag_counts(company)[:30],
+        "company": company,
+        "accept": services.ACCEPT,
     }
     return shell(request, "attachments/archive.html", context, "documents")
+
+
+def _archive_url(folder: Folder | None) -> str:
+    """URL of the documents page opened at a folder.
+
+    Args:
+        folder: The folder, or None for the top level.
+
+    Returns:
+        The URL.
+    """
+    url = reverse("attachments:archive")
+    return f"{url}?folder={folder.pk}" if folder else url
+
+
+@company_view("documents")
+@require_POST
+def folder_create(request: HttpRequest) -> HttpResponse:
+    """Make a folder in the current folder.
+
+    Args:
+        request: POST with ``name``, optional ``parent`` and ``tags``.
+
+    Returns:
+        A redirect to the new folder, or back with an error.
+    """
+    parent = _folder(request, request.POST.get("parent", ""))
+    try:
+        folder = folders.create_folder(
+            request.company,  # type: ignore[attr-defined]
+            request.POST.get("name", ""),
+            parent,
+            request.POST.get("tags", ""),
+            request.user,
+        )
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect(_archive_url(parent))
+    messages.success(request, f"Folder “{folder.name}” created.")
+    return redirect(_archive_url(folder))
+
+
+@company_view("documents")
+def folder_edit(request: HttpRequest, pk: int) -> HttpResponse:
+    """Rename, move, tag or delete a folder.
+
+    Args:
+        request: GET for the form; POST with ``name``, ``parent`` and ``tags``,
+            or ``delete``.
+        pk: Folder id.
+
+    Returns:
+        The form, or a redirect.
+    """
+    folder = get_object_or_404(Folder, pk=pk, company=request.company)  # type: ignore[attr-defined]
+    error = ""
+    if request.method == "POST":
+        parent = folder.parent
+        try:
+            if "delete" in request.POST:
+                folders.delete_folder(folder)
+                messages.success(request, f"Folder “{folder.name}” deleted.")
+                return redirect(_archive_url(parent))
+            folders.update_folder(
+                folder,
+                request.POST.get("name", ""),
+                _folder(request, request.POST.get("parent", "")),
+                request.POST.get("tags", ""),
+            )
+        except ValidationError as exc:
+            error = exc.messages[0]
+            folder.refresh_from_db()
+        else:
+            messages.success(request, "Folder saved.")
+            return redirect(_archive_url(folder))
+    below = set(folder.descendant_ids())
+    context = {
+        "folder": folder,
+        "parents": [
+            f
+            for f in folders.folder_choices(request.company)  # type: ignore[attr-defined]
+            if f.pk not in below
+        ],
+        "error": error,
+    }
+    return shell(request, "attachments/folder_form.html", context, "documents")
+
+
+@company_view("documents")
+def attachment_edit(request: HttpRequest, pk: int) -> HttpResponse:
+    """File a document in a folder and change its tags and note.
+
+    Args:
+        request: GET for the form; POST with ``folder``, ``tags``, ``note`` and
+            optional ``next``.
+        pk: Attachment id.
+
+    Returns:
+        The form, or a redirect.
+    """
+    att = _attachment(request, pk)
+    if att.company_id != request.company.pk:  # type: ignore[attr-defined]
+        raise Http404("Edit it from the company that owns it")
+    error = ""
+    if request.method == "POST":
+        try:
+            folders.edit_attachment(
+                att,
+                _folder(request, request.POST.get("folder", "")),
+                request.POST.get("tags", ""),
+                request.POST.get("note", ""),
+            )
+        except ValidationError as exc:
+            error = exc.messages[0]
+        else:
+            messages.success(request, f"{att.name} saved.")
+            return _back(request, _archive_url(att.folder))
+    obj = att.target
+    target = target_for(obj) if obj is not None else None
+    context = {
+        "a": att,
+        "record": obj,
+        "kind": target.kind(obj) if target and obj is not None else "Record",
+        "record_url": target.url(obj) if target and obj is not None else "",
+        "folders": folders.folder_choices(request.company),  # type: ignore[attr-defined]
+        "error": error,
+        "next": _safe_next(request, request.GET.get("next", "")),
+        "lock": services.lock_reason(att, obj),
+    }
+    return shell(request, "attachments/attachment_form.html", context, "documents")
+
+
+@company_view("documents")
+@require_POST
+def move(request: HttpRequest) -> HttpResponse:
+    """Move the ticked files into a folder.
+
+    Args:
+        request: POST with ``ids`` (several), ``to`` (folder id or empty) and ``next``.
+
+    Returns:
+        A redirect back.
+    """
+    company = request.company  # type: ignore[attr-defined]
+    target = _folder(request, request.POST.get("to", ""))
+    ids = [int(i) for i in request.POST.getlist("ids") if i.isdigit()]
+    atts = [_attachment(request, i) for i in ids]
+    if not atts:
+        messages.error(request, "Tick the files to move first.")
+    else:
+        try:
+            n = folders.file_attachments(company, atts, target)
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
+        else:
+            where = target.path if target else "no folder"
+            messages.success(request, f"{n} file{'s' if n != 1 else ''} moved to {where}.")
+    return _back(request, _archive_url(target))

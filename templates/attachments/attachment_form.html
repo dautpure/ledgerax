@@ -1,0 +1,24 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ a.name }}{% endblock %}
+{% block crumb %}{{ a.name }}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="page-title">{{ a.name }}</h1>
+  <p class="page-subtitle">{{ kind }}: {% if record_url %}<a href="{{ record_url }}" class="text-brand-600 hover:text-brand-700">{{ record }}</a>{% else %}record deleted{% endif %} · {{ a.size|filesizeformat }} · kept until {{ a.retain_until|date:"d-m-Y" }}</p>
+</div>
+<form method="post" class="card max-w-xl">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="card-body space-y-4">
+    {% if error %}<p class="alert-error">{{ error }}</p>{% endif %}
+    <div><label class="label" for="a-folder">Folder</label>
+      <select id="a-folder" name="folder" class="input"><option value="">No folder</option>{% for f in folders %}<option value="{{ f.pk }}"{% if f.pk == a.folder_id %} selected{% endif %}>{{ f.path }}</option>{% endfor %}</select></div>
+    <div><label class="label" for="a-tags">Tags <span class="font-normal text-neutral-400">(comma-separated)</span></label><input id="a-tags" name="tags" value="{{ a.tags|join:', ' }}" class="input" placeholder="e.g. insurance, 2026"></div>
+    <div><label class="label" for="a-note">Note</label><input id="a-note" name="note" value="{{ a.note }}" maxlength="200" class="input"></div>
+    <p class="text-xs text-neutral-500">{% icon 'lock' 'size-3.5 inline -mt-0.5' %} The file itself and the record it proves can't be changed{% if lock %}: {{ lock }}{% else %}.{% endif %}</p>
+  </div>
+  <div class="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <a href="{{ next|default:'/documents/' }}" class="btn btn-secondary">Cancel</a><button class="btn btn-primary">Save</button>
+  </div>
+</form>
+{% endblock %}
