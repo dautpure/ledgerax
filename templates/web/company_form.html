@@ -32,7 +32,7 @@
     {% endif %}
   </div>
   <div class="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3.5">
-    <a href="{% if company %}{% url 'web:company_view' company.pk %}{% else %}{% url 'web:companies' %}{% endif %}" class="btn btn-secondary">Cancel</a>
+    <a href="{% if back %}{{ back }}{% elif company %}{% url 'web:company_view' company.pk %}{% else %}{% url 'web:companies' %}{% endif %}" class="btn btn-secondary">Cancel</a>
     <button class="btn btn-primary">{% if company %}Save{% else %}Add company{% endif %}</button>
   </div>
 </form>

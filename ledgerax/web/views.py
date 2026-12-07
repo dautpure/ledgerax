@@ -12,6 +12,7 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.cache import patch_vary_headers
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
@@ -24,10 +25,10 @@ from ledgerax.signup.models import JoinRequest
 from ledgerax.tenancy.context import company_session_key, resolve
 from ledgerax.tenancy.impersonation import system_setup
 from ledgerax.tenancy.models import Company, Membership
-from ledgerax.web.access import can_write, company_view, shell
+from ledgerax.web.access import can_write, company_view, may_write_in, shell
 from ledgerax.web.company_forms import CompanyDetailsForm, CompanyLinkForm
 from ledgerax.web.figures import actions_needed, free_cash, key_figures
-from ledgerax.web.group import build_tree, totals
+from ledgerax.web.group import build_tree, find, totals
 from ledgerax.web.navigation import find_item
 from ledgerax.web.onboarding import greeting, setup_steps
 
@@ -281,29 +282,58 @@ def company_details(request: HttpRequest) -> HttpResponse:
 
 @company_view("group")
 def group_structure(request: HttpRequest) -> HttpResponse:
-    """Show every company the user can open as a tree from the topmost parent.
+    """The group overview: every company the user can open, its figures and documents, and the tree.
 
-    Each company carries its key figures and open items, shown in a popup on
-    hover, focus or click.
+    The top panel lists the companies as tiles. Picking one (``?company=<id>``)
+    shows that company's receivable, payable and VAT to pay, its open items,
+    an Edit button for owners and customer admins, and its documents; without
+    a pick the panel shows the whole group's totals. HTMX swaps only the panel
+    (``HX-Target: group-overview``), so the tree below stays put. Each tree
+    node keeps its popup with key figures.
 
     Args:
-        request: The current request.
+        request: The current request; ``company`` picks a company.
 
     Returns:
-        The group structure page.
+        The group page, or just the panel for an HTMX request.
     """
     tenant = request.tenant  # type: ignore[attr-defined]
     today = timezone.localdate()
     roots = build_tree(tenant.companies, today)
+    nodes = [n for root in roots for n in root.walk()]
+    raw = request.GET.get("company", "")
+    selected = find(roots, int(raw)) if raw.isdigit() else None
+    if tenant.is_account_admin:
+        roles = {n.company.pk: "admin" for n in nodes}
+    else:
+        roles = dict(
+            Membership.objects.filter(
+                user=request.user.pk, company__in=[n.company for n in nodes]
+            ).values_list("company_id", "role")
+        )
+    tiles = [(n, roles.get(n.company.pk)) for n in nodes]
+    may_link = tenant.is_account_admin and can_write(request)
     context = {
         "roots": roots,
-        "nodes": [n for root in roots for n in root.walk()],
+        "nodes": nodes,
+        "tiles": tiles,
         "totals": totals(roots),
+        "selected": selected,
+        "selected_role": roles.get(selected.company.pk) if selected else None,
+        "may_edit": bool(
+            selected
+            and may_write_in(request, selected.company.pk)
+            and roles.get(selected.company.pk) in {"admin", "owner"}
+        ),
         "today": today,
         "quarter": f"Q{(today.month - 1) // 3 + 1} {today.year}",
-        "may_link": tenant.is_account_admin and can_write(request),
+        "may_link": may_link,
     }
-    return _shell(request, "web/group.html", context, "group")
+    partial = request.headers.get("HX-Target") == "group-overview"
+    template = "web/_group_overview.html" if partial else "web/group.html"
+    response = _shell(request, template, context, "group")
+    patch_vary_headers(response, ["HX-Target"])
+    return response
 
 
 @company_view("group")

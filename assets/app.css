@@ -261,6 +261,13 @@
   }
   .org-node.is-active { @apply ring-2 ring-brand-600/25 border-brand-400; }
   .org-node.is-root { @apply border-neutral-800 bg-neutral-950 text-white hover:border-brand-400; }
+  /* Group overview: one selectable tile per company (and one for the whole group) */
+  .company-tile {
+    @apply flex min-w-0 flex-col gap-2.5 rounded-xl border border-border-subtle bg-surface p-3.5 text-left
+      shadow-card transition-[border-color,box-shadow] duration-150 hover:border-brand-300 hover:shadow-menu
+      focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand-600/20;
+  }
+  .company-tile[aria-current="true"] { @apply border-brand-500 ring-2 ring-brand-600/20 bg-brand-50/40; }
   .popover {
     @apply fixed z-50 w-[22rem] max-w-[calc(100vw-1.5rem)] rounded-xl bg-white shadow-menu;
   }

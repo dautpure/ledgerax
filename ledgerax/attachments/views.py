@@ -6,7 +6,7 @@ from typing import Any
 
 from django.apps import apps
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, Model, Q, QuerySet
 from django.http import FileResponse, Http404, HttpRequest, HttpResponse
@@ -19,7 +19,7 @@ from ledgerax.attachments import folders, services
 from ledgerax.attachments.models import Attachment, Folder
 from ledgerax.attachments.registry import TARGETS, Target, target_for
 from ledgerax.crm.models import Contact
-from ledgerax.web.access import company_view, shell
+from ledgerax.web.access import company_view, may_write_in, shell
 
 
 def may_open(request: HttpRequest, target: Target, obj: Model) -> bool:
@@ -32,9 +32,15 @@ def may_open(request: HttpRequest, target: Target, obj: Model) -> bool:
 
     Returns:
         True when the record belongs to (or is shared with) the active
-        company, and payroll records only for users who may see salaries.
+        company, and payroll records only for users who may see salaries. A
+        group-wide record (a company itself) may be opened from any company
+        the user can see.
     """
-    if request.company.pk not in target.companies(obj):  # type: ignore[attr-defined]
+    if target.group_wide:
+        visible = {c.pk for c in request.tenant.companies}  # type: ignore[attr-defined]
+        if not visible.intersection(target.companies(obj)):
+            return False
+    elif request.company.pk not in target.companies(obj):  # type: ignore[attr-defined]
         return False
     return not target.payroll or request.tenant.sees_payroll  # type: ignore[attr-defined]
 
@@ -89,24 +95,42 @@ def _attachment(request: HttpRequest, pk: int) -> Attachment:
     return att
 
 
-def _folder(request: HttpRequest, value: str) -> Folder | None:
-    """Look up a folder of the active company from a form or query value.
+def _folder(request: HttpRequest, value: str, company_id: int | None = None) -> Folder | None:
+    """Look up a folder of a company from a form or query value.
 
     Args:
         request: The current request.
         value: Folder id as text; empty for no folder.
+        company_id: The company the folder must belong to; the active
+            company when None.
 
     Returns:
         The folder, or None when ``value`` is empty.
 
     Raises:
-        Http404: For an id that is not a folder of the active company.
+        Http404: For an id that is not a folder of that company.
     """
     if not value:
         return None
     if not value.isdigit():
         raise Http404("No such folder")
-    return get_object_or_404(Folder, pk=int(value), company=request.company)  # type: ignore[attr-defined]
+    company_id = company_id or request.company.pk  # type: ignore[attr-defined]
+    return get_object_or_404(Folder, pk=int(value), company_id=company_id)
+
+
+def _check_group_write(request: HttpRequest, target: Target, obj: Model) -> None:
+    """Refuse a change to a group-wide record in a company where the user may only read.
+
+    Args:
+        request: The current request.
+        target: The record's rules.
+        obj: The record.
+
+    Raises:
+        PermissionDenied: If the user's role in the record's company is read-only.
+    """
+    if target.group_wide and not may_write_in(request, target.owner(obj)):
+        raise PermissionDenied("Your role in that company is read-only.")
 
 
 def _safe_next(request: HttpRequest, nxt: str) -> str:
@@ -153,6 +177,7 @@ def upload(request: HttpRequest, label: str, pk: int) -> HttpResponse:
         A redirect back to the record.
     """
     target, obj = _record(request, label, pk)
+    _check_group_write(request, target, obj)
     files = request.FILES.getlist("files")
     if not files:
         messages.error(request, "Choose a file to attach.")
@@ -163,7 +188,7 @@ def upload(request: HttpRequest, label: str, pk: int) -> HttpResponse:
             files,
             request.user,
             request.POST.get("note", ""),
-            folder=_folder(request, request.POST.get("folder", "")),
+            folder=_folder(request, request.POST.get("folder", ""), target.owner(obj)),
             tags=request.POST.get("tags", ""),
         )
     except ValidationError as exc:
@@ -191,6 +216,8 @@ def remove(request: HttpRequest, pk: int) -> HttpResponse:
     obj = att.target
     target = target_for(obj) if obj is not None else None
     fallback = target.url(obj) if target and obj is not None else "attachments:archive"
+    if target is not None and obj is not None:
+        _check_group_write(request, target, obj)
     try:
         services.remove(att, request.user)
     except ValidationError as exc:

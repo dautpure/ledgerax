@@ -26,6 +26,7 @@
   </div>
   <div class="flex items-center justify-end gap-2 border-t border-neutral-100 bg-neutral-50/60 px-4 py-2.5 rounded-b-xl">
     {% if may_link %}<a href="{% url 'web:company_link' c.pk %}" class="btn btn-ghost btn-sm">Change link</a>{% endif %}
+    <a href="{% url 'web:group' %}?company={{ c.pk }}" class="btn btn-ghost btn-sm">Figures &amp; documents</a>
     {% if c.pk != tenant.company.pk %}
     <form method="post" action="{% url 'web:switch_company' %}">{% csrf_token %}
       <input type="hidden" name="company_id" value="{{ c.pk }}"><input type="hidden" name="next" value="{% url 'web:dashboard' %}">
