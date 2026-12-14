@@ -3,7 +3,7 @@ title: Employees
 summary: Put a person on the payroll with the data that decides their tax, premiums, pension, car and allowances, including a DGA.
 section: Payroll and DGA
 order: 1
-screens: [payroll:employees, payroll:employee_create, payroll:employee, payroll:employment]
+screens: [payroll:employees, payroll:employee_create, payroll:employee, payroll:employment, payroll:employee_payslips, payroll:employee_payslips_zip, payroll:employee_jaaropgaven, payroll:employee_jaaropgave_file, payroll:employee_wkr, payroll:employee_wkr_remove]
 audience: owners, accountants and customer admins
 keywords: [werknemer, personeel, medewerker, dga, directeur-grootaandeelhouder, bsn, loonheffingskorting, 30%-regeling, auto van de zaak, bijtelling, pensioen]
 ---
@@ -51,11 +51,34 @@ the copy of their ID (keep it for 5 years after the employment ends) and the
 loonheffingen form there; payslips and jaaropgaven are filed for you. See
 [Employee documents](employee-documents.md).
 
-### The employee card
+### The employee page
 
-The top of the employee shows what decides their pay at a glance: salary per
-month and per year, pension, company car, 30% ruling and whether they have
-reached **state pension age (AOW)**, which changes the tax and premiums.
+Click an employee to open their page. The top shows whether they are on the
+payroll (**Active payroll** or *Left*), a **Latest payslip** button and a
+**Signed agreement** button (the uploaded signed copy; until you upload one
+it opens the template). Below it a strip shows what decides their pay:
+salary per month and per year, pension, company car, 30% ruling and whether
+they have reached **state pension age (AOW)**, which changes the tax and
+premiums. Then five tabs:
+
+* **Details & contract**: everything above, in cards. Click **Save changes**
+  at the bottom. Check: the summary strip shows the new figures.
+* **Payslips**: the year's gross and net pay, the pay schedule, and one row
+  per month with gross wage, tax and pension, tax-free reimbursements and net
+  payout. **Preview** opens the payslip, **PDF** the copy saved when the month
+  was booked; **Download all (ZIP)** gives every saved payslip of the year.
+* **Jaaropgaven**: a card per year (*Year to date* or *Final*) with the
+  figures for the income tax return, and a list of all years. **Save PDF**
+  stores the statement in the documents; **Download PDF** gets it. See
+  [Salary statements](jaaropgave.md).
+* **WKR budget**: perks given to this person outside the payslip. Click **Add
+  WKR perk**, enter the date, description, amount and whether it uses the
+  **free space** (vrije ruimte) or is a **targeted exemption** (gerichte
+  vrijstelling, e.g. a sports subscription at work). Check: the amount appears
+  in the list and free-space perks are added to the company's budget on
+  *Payroll → WKR budget*. See [WKR](wkr.md).
+* **Documents & contracts**: the signed files. See
+  [Employee documents](employee-documents.md).
 
 ## Documents
 

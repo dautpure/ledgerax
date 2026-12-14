@@ -27,7 +27,7 @@ from ledgerax.compliance.calendar import sync_calendar
 from ledgerax.demo.attachments_demo import simple_pdf
 from ledgerax.demo.factories import fake
 from ledgerax.payroll import dga, doc_types, fees, services
-from ledgerax.payroll.models import Employee, ManagementAgreement
+from ledgerax.payroll.models import Employee, ManagementAgreement, WkrBenefit
 from ledgerax.purchases.services import approve_bill
 from ledgerax.sales.services import finalise
 from ledgerax.tenancy.models import Company
@@ -233,6 +233,21 @@ def _seed_employee_files(
         owner,
         "Signed by all shareholders; copy sent to the accountant.",
     )
+    for month, description, kind, amount in (
+        (3, "Sports subscription at the office gym", WkrBenefit.Kind.TARGETED, D("240.00")),
+        (9, "Share of the autumn team outing", WkrBenefit.Kind.FREE_SPACE, D("170.00")),
+        (12, "Christmas hamper", WkrBenefit.Kind.FREE_SPACE, D("75.00")),
+    ):
+        day = dt.date(year, month, 14)
+        if day <= dt.date.today():
+            WkrBenefit.objects.create(
+                account_id=consultant.account_id,
+                employee=consultant,
+                date=day,
+                description=description,
+                kind=kind,
+                amount=amount,
+            )
     attachments.add_comment(
         files[(office.pk, doc_types.CONTRACT)],
         owner,

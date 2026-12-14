@@ -1,0 +1,58 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ employee.name }} · Jaaropgaven{% endblock %}
+{% block crumb %}{{ employee.name }}{% endblock %}
+{% block content %}
+{% include "payroll/_employee_header.html" %}
+{% if statements %}
+<div class="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+  {% for st in statements|slice:":2" %}{% with s=st.statement %}
+  <section class="card">
+    <div class="card-header items-start">
+      <div>
+        <h2 class="card-title flex items-center gap-2">Jaaropgave {{ st.year }} {% if st.final %}<span class="badge badge-paid">Final</span>{% else %}<span class="badge badge-sent">Year to date</span>{% endif %}</h2>
+        <p class="mt-0.5 text-xs text-neutral-500">{% if s.first.month != 1 or s.last.month != 12 %}Part of the year: {% else %}Period: {% endif %}{{ s.first|date:"d-m-Y" }} to {{ s.last|date:"d-m-Y" }} · {{ s.months }} booked month{{ s.months|pluralize }}</p>
+      </div>
+      <div class="flex gap-2">
+        {% if st.pdf and st.final %}<a href="{% url 'attachments:download' st.pdf.pk %}?download=1" class="btn btn-primary btn-sm">{% icon 'download' 'size-4' %} Download PDF</a>
+        {% else %}<a href="{% url 'payroll:jaaropgave' st.year employee.pk %}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Preview statement</a>{% endif %}
+      </div>
+    </div>
+    <dl class="card-body grid grid-cols-2 gap-3">
+      <div class="rounded-lg bg-neutral-50 px-4 py-3"><dt class="text-xs text-neutral-500">Wage for wage tax (loon voor loonbelasting)</dt><dd class="mt-1 text-lg font-semibold tabular-nums text-neutral-900">{{ s.totals.taxable_wage|eur }}</dd></div>
+      <div class="rounded-lg bg-neutral-50 px-4 py-3"><dt class="text-xs text-neutral-500">Wage tax withheld (ingehouden loonheffing)</dt><dd class="mt-1 text-lg font-semibold tabular-nums text-neutral-900">{{ s.totals.wage_tax|eur }}</dd></div>
+      <div class="rounded-lg bg-neutral-50 px-4 py-3"><dt class="text-xs text-neutral-500">Labour tax credit applied (verrekende arbeidskorting)</dt><dd class="mt-1 text-lg font-semibold tabular-nums text-neutral-900">{{ s.totals.labour_credit|eur }}</dd></div>
+      <div class="rounded-lg bg-neutral-50 px-4 py-3"><dt class="text-xs text-neutral-500">Zvw employer levy (werkgeversheffing Zvw)</dt><dd class="mt-1 text-lg font-semibold tabular-nums text-neutral-900">{{ s.totals.zvw|eur }}</dd></div>
+    </dl>
+  </section>
+  {% endwith %}{% endfor %}
+</div>
+<section class="card overflow-hidden">
+  <div class="card-header"><div><h2 class="card-title">Salary statements</h2><p class="mt-0.5 text-xs text-neutral-500">The employee needs one for their income tax return; give it by 31 January of the next year.</p></div></div>
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Tax year</th><th>Employment period</th><th class="num">Taxable wage</th><th class="num">Wage tax withheld</th><th>Saved in documents</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+    <tbody>
+    {% for st in statements %}{% with s=st.statement %}
+      <tr>
+        <td class="font-medium text-neutral-900">{{ st.year }} <span class="font-normal text-neutral-500">({% if st.final %}final{% else %}provisional{% endif %})</span></td>
+        <td class="tabular-nums text-neutral-600">{{ s.first|date:"d-m-Y" }} – {{ s.last|date:"d-m-Y" }}</td>
+        <td class="num font-medium">{{ s.totals.taxable_wage|eur }}</td>
+        <td class="num">{{ s.totals.wage_tax|eur }}</td>
+        <td class="tabular-nums text-neutral-600">{% if st.pdf %}{{ st.pdf.uploaded_at|date:"d-m-Y" }}{% elif st.final %}Not yet{% else %}Available January {{ st.year|add:"1" }}{% endif %}</td>
+        <td>{% if st.pdf and st.final %}<span class="badge badge-paid">Ready to hand over</span>{% elif st.final %}<span class="badge badge-warning">Save the PDF</span>{% else %}<span class="badge badge-warning">In progress</span>{% endif %}</td>
+        <td class="whitespace-nowrap text-right text-[13px]">
+          <a href="{% url 'payroll:jaaropgave' st.year employee.pk %}" target="_blank" rel="noopener" class="font-medium text-brand-600 hover:text-brand-700">Preview</a>
+          {% if st.pdf %}<a href="{% url 'attachments:download' st.pdf.pk %}?download=1" class="ml-3 text-neutral-600 hover:text-neutral-900">PDF</a>{% endif %}
+          {% if can_write and s.months %}<form method="post" action="{% url 'payroll:employee_jaaropgave_file' employee.pk st.year %}" class="ml-3 inline">{% csrf_token %}<button class="text-neutral-600 hover:text-neutral-900" title="Save the current figures as a PDF in the documents">{% if st.pdf %}Update PDF{% else %}Save PDF{% endif %}</button></form>{% endif %}
+        </td>
+      </tr>
+    {% endwith %}{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% else %}
+<p class="card px-5 py-8 text-center text-sm text-neutral-500">No payslips yet, so no salary statements. They appear here once the first month is prepared.</p>
+{% endif %}
+{% endblock %}

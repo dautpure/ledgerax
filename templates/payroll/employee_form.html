@@ -5,7 +5,6 @@
 {% block content %}
 {% if employee.pk %}
 {% include "payroll/_employee_header.html" %}
-<p class="mb-4 max-w-4xl text-sm text-neutral-500">Changes apply to payslips you prepare or recalculate from now on; booked months stay as they are.</p>
 {% else %}
 <div class="mb-6">
   <a href="{% url 'payroll:employees' %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">Employees</a>
@@ -13,66 +12,84 @@
   <p class="page-subtitle">After saving, add the signed contract, the copy of ID and the loonheffingen form on the Documents tab.</p>
 </div>
 {% endif %}
-<form method="post" class="max-w-4xl space-y-6">{% csrf_token %}
+<p class="mb-6 flex items-center gap-2 rounded-lg border border-brand-200/70 bg-brand-50/60 px-4 py-2.5 text-[13px] text-brand-900">{% icon 'help' 'size-4 shrink-0 text-brand-600' %}<span class="flex-1">Changes apply to payslips you prepare or recalculate from now on; booked months stay as they are.</span><span class="text-xs text-brand-700">Tax year {{ rates.year }}</span></p>
+<form method="post">{% csrf_token %}
   {% include "web/_form_errors.html" %}
-  <section class="card"><div class="card-header"><h2 class="card-title">Person</h2></div>
-    <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-3">
-      {% include "web/_field.html" with field=form.name wrap="sm:col-span-2" %}
-      {% include "web/_field.html" with field=form.number %}
-      {% include "web/_field.html" with field=form.address wrap="sm:col-span-2" %}
-      {% include "web/_field.html" with field=form.postal_code %}
-      {% include "web/_field.html" with field=form.city %}
-      {% include "web/_field.html" with field=form.birth_date %}
-      {% include "web/_field.html" with field=form.bsn %}
-      {% include "web/_field.html" with field=form.iban wrap="sm:col-span-3" %}
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <div class="space-y-6">
+      <section class="card">
+        <div class="card-header"><h2 class="card-title">Personal information</h2><span class="text-xs text-neutral-400">HR and bank details</span></div>
+        <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-6">
+          {% include "payroll/_field.html" with field=form.name wrap="sm:col-span-4" %}
+          {% include "payroll/_field.html" with field=form.number wrap="sm:col-span-2" %}
+          {% include "payroll/_field.html" with field=form.address wrap="sm:col-span-4" %}
+          {% include "payroll/_field.html" with field=form.postal_code wrap="sm:col-span-2" %}
+          {% include "payroll/_field.html" with field=form.city wrap="sm:col-span-2" %}
+          {% include "payroll/_field.html" with field=form.birth_date wrap="sm:col-span-2" %}
+          {% include "payroll/_field.html" with field=form.bsn wrap="sm:col-span-2" hint="Checked with the eleven test." %}
+          {% if iban_ok %}{% include "payroll/_field.html" with field=form.iban wrap="sm:col-span-6" badge="Valid IBAN" %}{% else %}{% include "payroll/_field.html" with field=form.iban wrap="sm:col-span-6" %}{% endif %}
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-header"><h2 class="card-title">Tax-free allowances per month</h2>{% if allowance_month %}<span class="badge badge-sent tabular-nums">{{ allowance_month|eur }} / month</span>{% endif %}</div>
+        <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {% include "payroll/_field.html" with field=form.travel_km post="km" %}
+          {% include "payroll/_field.html" with field=form.home_days post="days" %}
+          {% include "payroll/_field.html" with field=form.notes wrap="sm:col-span-2" %}
+        </div>
+        <p class="border-t border-neutral-100 bg-neutral-50/60 px-5 py-3 text-xs text-neutral-500">{{ rates.year }}: {{ rates.km_allowance|eur }} per km and {{ rates.home_allowance|eur }} per working-from-home day are tax-free. You can change them per payslip.</p>
+      </section>
+      <section class="card">
+        <div class="card-header"><h2 class="card-title">Director and group</h2></div>
+        <div class="card-body space-y-4">
+          {% include "payroll/_field.html" with field=form.is_director %}
+          {% include "payroll/_field.html" with field=form.is_dga %}
+          {% include "payroll/_field.html" with field=form.works_at %}
+        </div>
+      </section>
     </div>
-  </section>
-  <section class="card"><div class="card-header"><h2 class="card-title">Job and pay</h2></div>
-    <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-3">
-      {% include "web/_field.html" with field=form.job_title %}
-      {% include "web/_field.html" with field=form.start_date %}
-      {% include "web/_field.html" with field=form.end_date %}
-      {% include "web/_field.html" with field=form.contract_type wrap="sm:col-span-2" %}
-      {% include "web/_field.html" with field=form.hours_per_week %}
-      {% include "web/_field.html" with field=form.monthly_salary %}
-      {% include "web/_field.html" with field=form.holiday_pct %}
-      <div></div>
-      {% include "web/_field.html" with field=form.holiday_monthly wrap="sm:col-span-3" %}
-      {% include "web/_field.html" with field=form.apply_tax_credit wrap="sm:col-span-3" %}
+    <div class="space-y-6">
+      <section class="card">
+        <div class="card-header"><h2 class="card-title">Job and pay</h2><span class="text-xs text-neutral-400">Contract and salary</span></div>
+        <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-6">
+          {% include "payroll/_field.html" with field=form.job_title wrap="sm:col-span-2" %}
+          {% include "payroll/_field.html" with field=form.start_date wrap="sm:col-span-2" %}
+          {% include "payroll/_field.html" with field=form.end_date wrap="sm:col-span-2" %}
+          {% include "payroll/_field.html" with field=form.contract_type wrap="sm:col-span-4" %}
+          {% include "payroll/_field.html" with field=form.hours_per_week wrap="sm:col-span-2" post="hrs" %}
+          {% include "payroll/_field.html" with field=form.monthly_salary wrap="sm:col-span-3" pre="€" %}
+          {% include "payroll/_field.html" with field=form.holiday_pct wrap="sm:col-span-3" post="%" %}
+          {% include "payroll/_field.html" with field=form.holiday_monthly wrap="sm:col-span-6" hint="When unticked, the allowance is reserved every month and paid out in the holiday allowance month (payroll settings)." %}
+          {% include "payroll/_field.html" with field=form.apply_tax_credit wrap="sm:col-span-6" %}
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-header"><h2 class="card-title">Pension, 30% ruling and company car</h2></div>
+        <div class="card-body space-y-5">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {% include "payroll/_field.html" with field=form.pension_employee_pct post="%" %}
+            {% include "payroll/_field.html" with field=form.pension_employer_pct post="%" %}
+            {% include "payroll/_field.html" with field=form.pension_franchise pre="€" %}
+          </div>
+          <div class="grid grid-cols-1 items-end gap-4 border-t border-neutral-100 pt-5 sm:grid-cols-2">
+            {% include "payroll/_field.html" with field=form.ruling_30 wrap="pb-2.5" %}
+            {% include "payroll/_field.html" with field=form.ruling_end %}
+          </div>
+          <div class="grid grid-cols-1 gap-4 border-t border-neutral-100 pt-5 sm:grid-cols-2">
+            {% include "payroll/_field.html" with field=form.car_list_price pre="€" %}
+            <div class="space-y-3">
+              {% include "payroll/_field.html" with field=form.car_contribution pre="€" %}
+              {% include "payroll/_field.html" with field=form.car_electric %}
+            </div>
+          </div>
+        </div>
+        <p class="border-t border-neutral-100 bg-neutral-50/60 px-5 py-3 text-xs text-neutral-500">{{ rates.year }}: pension franchise {{ rates.pension_franchise|eur }}; the 30% ruling needs a taxable salary of at least {{ rates.ruling_salary_norm|eur }} a year; car addition {{ rates.car_rate }}%, zero-emission {{ rates.car_rate_electric }}% up to {{ rates.car_electric_cap|eur }}.</p>
+      </section>
     </div>
-  </section>
-  <section class="card"><div class="card-header"><h2 class="card-title">Director and group</h2></div>
-    <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
-      {% include "web/_field.html" with field=form.is_director wrap="sm:col-span-2" %}
-      {% include "web/_field.html" with field=form.is_dga wrap="sm:col-span-2" %}
-      {% include "web/_field.html" with field=form.works_at %}
-    </div>
-  </section>
-  <section class="card"><div class="card-header"><h2 class="card-title">Pension, 30% ruling and company car</h2></div>
-    <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-3">
-      {% include "web/_field.html" with field=form.pension_employee_pct %}
-      {% include "web/_field.html" with field=form.pension_employer_pct %}
-      {% include "web/_field.html" with field=form.pension_franchise %}
-      {% include "web/_field.html" with field=form.ruling_30 %}
-      {% include "web/_field.html" with field=form.ruling_end %}
-      <div></div>
-      {% include "web/_field.html" with field=form.car_list_price %}
-      {% include "web/_field.html" with field=form.car_contribution %}
-      {% include "web/_field.html" with field=form.car_electric %}
-    </div>
-    <p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">{{ rates.year }}: pension franchise {{ rates.pension_franchise|eur }}; 30% ruling needs a taxable salary of at least {{ rates.ruling_salary_norm|eur }} a year; car addition {{ rates.car_rate }}%, zero-emission {{ rates.car_rate_electric }}% up to {{ rates.car_electric_cap|eur }}.</p>
-  </section>
-  <section class="card"><div class="card-header"><h2 class="card-title">Tax-free allowances per month</h2></div>
-    <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-3">
-      {% include "web/_field.html" with field=form.travel_km %}
-      {% include "web/_field.html" with field=form.home_days %}
-      {% include "web/_field.html" with field=form.notes wrap="sm:col-span-3" %}
-    </div>
-    <p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">{{ rates.year }}: {{ rates.km_allowance|eur }} per km and {{ rates.home_allowance|eur }} per working-from-home day are tax-free. You can change them per payslip.</p>
-  </section>
-  <div class="flex items-center justify-between">
-    <div>{% if employee.pk %}<button name="delete" value="1" formnovalidate class="btn btn-ghost btn-sm text-danger-text" onclick="return confirm('Remove {{ employee.name }}?')">Remove</button>{% endif %}</div>
-    <div class="flex gap-2"><a href="{% url 'payroll:employees' %}" class="btn btn-secondary">Cancel</a><button class="btn btn-primary">Save</button></div>
+  </div>
+  <div class="sticky bottom-4 z-10 mt-6 flex items-center justify-between rounded-xl border border-border-subtle bg-white/95 px-5 py-3.5 shadow-menu backdrop-blur">
+    <div>{% if employee.pk and can_write %}<button name="delete" value="1" formnovalidate class="btn btn-ghost btn-sm text-danger-text" onclick="return confirm('Remove {{ employee.name|escapejs }}?')">Remove employee</button>{% endif %}</div>
+    <div class="flex gap-2"><a href="{% url 'payroll:employees' %}" class="btn btn-secondary">Cancel</a>{% if can_write %}<button class="btn btn-primary">{% if employee.pk %}Save changes{% else %}Save employee{% endif %}</button>{% endif %}</div>
   </div>
 </form>
 {% endblock %}

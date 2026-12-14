@@ -38,13 +38,14 @@ How long you must keep them:
 
 1. Go to *Payroll → Employees* and click the employee (or the number in the
    **Documents** column).
-2. Click the **Documents** tab.
-3. Under **Upload a document**, pick **What is it?**, for example *Copy of
-   ID*, choose the file (PDF, scan or photo, several at once are fine) and add
-   a note such as *Signed by both parties* if you like.
+2. Click the **Documents & contracts** tab.
+3. Drag the file onto the upload area (or click **browse files**); several at
+   once are fine. Pick **What is it?**, for example *Copy of ID*, and add a
+   note such as *Signed by both parties* if you like.
 4. Click **Upload**.
-   Check: the file is listed under its type with *kept until* and the date.
-   The orange **Missing** label on that type is gone.
+   Check: the file is in the list with its category, status (*Signed*, *ID
+   checked* or *On file*) and *kept until* date, and it is gone from the
+   orange **Missing** line.
 
 The employee list shows how many documents each person has and how many
 required ones are **missing** (contract, ID copy, loonheffingen form, and for
@@ -52,20 +53,20 @@ a director the salary resolution).
 
 ### Payslips and jaaropgaven are filed for you
 
-* When you **book** a pay run, Ledgerax saves each employee's payslip as a PDF
-  under **Payslips**. Check: *Payslip March 2026* appears with *filed by
-  Ledgerax*.
+* When you **book** a pay run, Ledgerax saves each employee's payslip as a PDF.
+  Check: on the **Payslips** tab, the month has a **PDF** link.
 * When you book **December**, or the month someone leaves, it also saves the
-  **salary statement** (jaaropgave) under **Salary statements**. Need it
-  earlier, or after a correction? On *Payroll → Jaaropgaven* click **Save PDFs
-  to employee documents**.
+  **salary statement** (jaaropgave). Check: the **Jaaropgaven** tab shows
+  **Download PDF**. Need it earlier, or after a correction? Click **Save PDF**
+  on that tab, or **Save PDFs to employee documents** on *Payroll →
+  Jaaropgaven*.
 * **Undo booking** withdraws the PDFs of that month (they are kept, but
   hidden); booking again files new ones. You can't remove a filed payslip by
   hand.
 
 ### Comment on a file
 
-1. Click the speech-bubble icon next to a file. The number shows how many
+1. Click the speech-bubble icon in the file's row. The number shows how many
    comments it has.
 2. Type your comment, for example *Original seen on 2 January* or *Renewed
    passport expected in June*, and click **Comment**.

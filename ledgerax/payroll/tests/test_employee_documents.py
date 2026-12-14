@@ -250,6 +250,112 @@ def test_payroll_screens_render(client, books, staff):
     ):
         r = client.get(url)
         assert r.status_code == 200, url
-    page = client.get(reverse("payroll:employee_documents", args=[staff.pk])).content.decode()
-    assert "Payslip January 2026" in page and "filed by Ledgerax" in page
-    assert "State pension age (AOW)" in page
+    page = client.get(reverse("payroll:employee_payslips", args=[staff.pk]) + "?year=2026")
+    html = page.content.decode()
+    assert "January 2026" in html and ">PDF</a>" in html
+    assert "State pension age (AOW)" in html
+    docs = client.get(reverse("payroll:employee_documents", args=[staff.pk])).content.decode()
+    assert "payslip-2026-01" not in docs  # filed payslips live on their own tab
+
+
+def test_employee_tabs_render_with_real_figures(client, books, staff):
+    ops = books["acme_ops"]
+    for month in (1, 2):
+        services.book(services.prepare(ops, 2026, month), books["alice"])
+    services.prepare(ops, 2026, 3)
+    login(client, books["alice"], ops)
+    page = client.get(reverse("payroll:employee_payslips", args=[staff.pk]) + "?year=2026")
+    html = page.content.decode()
+    assert page.status_code == 200
+    assert "January 2026" in html and "March 2026" in html and "Draft" in html
+    assert "2 booked" in html and "Download all (ZIP)" in html
+    for name in ("payroll:employee", "payroll:employee_jaaropgaven", "payroll:employee_wkr"):
+        assert client.get(reverse(name, args=[staff.pk])).status_code == 200, name
+    assert (
+        "Latest payslip (Feb 2026)"
+        in client.get(reverse("payroll:employee", args=[staff.pk])).content.decode()
+    )
+
+
+def test_payslips_zip(client, books, staff):
+    import io
+    import zipfile
+
+    ops = books["acme_ops"]
+    services.book(services.prepare(ops, 2026, 1), books["alice"])
+    login(client, books["alice"], ops)
+    r = client.get(reverse("payroll:employee_payslips_zip", args=[staff.pk, 2026]))
+    assert r.status_code == 200 and r["Content-Type"] == "application/zip"
+    names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
+    assert names == ["payslip-2026-01-007.pdf"]
+    login(client, books["bob"], ops)
+    assert (
+        client.get(reverse("payroll:employee_payslips_zip", args=[staff.pk, 2026])).status_code
+        == 403
+    )
+
+
+def test_jaaropgave_tab_saves_pdf(client, books, staff):
+    ops = books["acme_ops"]
+    services.book(services.prepare(ops, 2026, 1), books["alice"])
+    login(client, books["alice"], ops)
+    client.post(reverse("payroll:employee_jaaropgave_file", args=[staff.pk, 2026]))
+    assert _generated(staff, doc_types.JAAROPGAVE).count() == 1
+    html = client.get(reverse("payroll:employee_jaaropgaven", args=[staff.pk])).content.decode()
+    assert "Jaaropgave 2026" in html and "Update PDF" in html
+
+
+def test_wkr_perks_per_employee_count_in_the_company_budget(client, books, staff):
+    from ledgerax.payroll.models import WkrBenefit
+
+    ops = books["acme_ops"]
+    login(client, books["alice"], ops)
+    url = reverse("payroll:employee_wkr", args=[staff.pk])
+    client.post(
+        url,
+        {
+            "date": "2026-12-04",
+            "description": "Christmas hamper",
+            "kind": "free_space",
+            "amount": "75.00",
+        },
+    )
+    client.post(
+        url, {"date": "2026-03-14", "description": "Gym", "kind": "targeted", "amount": "240.00"}
+    )
+    client.post(
+        url, {"date": "2026-03-14", "description": "Bad", "kind": "targeted", "amount": "-1"}
+    )
+    assert WkrBenefit.objects.count() == 2
+    o = services.wkr_overview(ops, 2026)
+    assert o.employee_perks == D("75.00") and o.used == D("75.00")
+    html = client.get(url + "?year=2026").content.decode()
+    assert "Christmas hamper" in html and "€ 315,00" in html
+    gym = WkrBenefit.objects.get(description="Gym")
+    client.post(reverse("payroll:employee_wkr_remove", args=[staff.pk, gym.pk]))
+    assert WkrBenefit.objects.count() == 1
+
+
+def test_wkr_benefits_are_isolated_between_tenants(books, staff):
+    from ledgerax.payroll.models import WkrBenefit
+
+    WkrBenefit.objects.create(
+        account=staff.account,
+        employee=staff,
+        date=dt.date(2026, 1, 5),
+        description="x",
+        amount=D("10"),
+    )
+    with tenant_context(books["beta"].pk):
+        assert not WkrBenefit.objects.exists()
+    with tenant_context(books["acme"].pk):
+        assert WkrBenefit.objects.count() == 1
+
+
+def test_iban_check_and_save_stays_on_the_employee(client, books, staff):
+    from ledgerax.payroll.forms import iban_is_valid
+
+    assert iban_is_valid("NL91 ABNA 0417 1643 00") and not iban_is_valid("NL92ABNA0417164300")
+    login(client, books["alice"], books["acme_ops"])
+    html = client.get(reverse("payroll:employee", args=[staff.pk])).content.decode()
+    assert "Valid IBAN" in html and "Save changes" in html

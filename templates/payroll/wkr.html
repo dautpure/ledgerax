@@ -14,6 +14,7 @@
       <dt class="text-neutral-500">Wage bill (booked months)</dt><dd class="text-right tabular-nums">{{ o.wage_bill|eur }}</dd>
       <dt class="text-neutral-500">Budget (free space)</dt><dd class="text-right tabular-nums">{{ o.free_space|eur }}</dd>
       <dt class="text-neutral-500">Perks paid through payslips</dt><dd class="text-right tabular-nums">{{ o.payslip_perks|eur }}</dd>
+      <dt class="text-neutral-500">Perks logged per employee</dt><dd class="text-right tabular-nums">{{ o.employee_perks|eur }}</dd>
       <dt class="text-neutral-500">Other perks</dt><dd class="text-right tabular-nums">{{ o.other_costs|eur }}</dd>
       <dt class="border-t border-neutral-100 pt-2 font-medium">Used</dt><dd class="border-t border-neutral-100 pt-2 text-right font-medium tabular-nums">{{ o.used|eur }}</dd>
       <dt class="font-medium {% if o.excess %}text-danger-text{% endif %}">Above the budget</dt><dd class="text-right font-medium tabular-nums {% if o.excess %}text-danger-text{% endif %}">{{ o.excess|eur }}</dd>

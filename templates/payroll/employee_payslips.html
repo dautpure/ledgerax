@@ -1,0 +1,47 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ employee.name }} · Payslips {{ year }}{% endblock %}
+{% block crumb %}{{ employee.name }}{% endblock %}
+{% block content %}
+{% include "payroll/_employee_header.html" %}
+<div class="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+  <div class="kpi"><p class="kpi-label">Gross pay {{ year }} (booked)</p><p class="kpi-value">{{ p.gross|eur }}</p>
+    <p class="mt-1 text-xs {% if p.holiday_paid %}text-success-text{% else %}text-neutral-500{% endif %}">{% if p.holiday_paid %}Includes {{ p.holiday_paid|eur }} holiday allowance{% elif employee.holiday_monthly %}Holiday allowance paid monthly{% else %}Holiday allowance paid in month {{ profile.holiday_pay_month }}{% endif %}</p></div>
+  <div class="kpi"><p class="kpi-label">Net paid out {{ year }}</p><p class="kpi-value">{{ p.net|eur }}</p>
+    <p class="mt-1 text-xs text-neutral-500">{% if p.tax_free %}Incl. {{ p.tax_free|eur }} tax-free reimbursements{% else %}No tax-free reimbursements{% endif %}</p></div>
+  <div class="kpi"><p class="kpi-label">Payroll schedule</p><p class="kpi-value">Monthly (day {{ profile.pay_day }})</p>
+    <p class="mt-1 text-xs text-brand-700">{{ p.booked }} booked{% if p.drafts %} · {{ p.drafts }} draft{% endif %}</p></div>
+</div>
+<section class="card overflow-hidden">
+  <div class="card-header flex-wrap gap-3">
+    <div><h2 class="card-title">Payslips {{ year }} (loonstroken)</h2><p class="mt-0.5 text-xs text-neutral-500">Click Preview to see the full payslip; booked months are also saved as PDF in the documents.</p></div>
+    <div class="flex items-center gap-2">
+      <form method="get"><select name="year" class="input h-9 py-0" onchange="this.form.submit()" aria-label="Year">{% for y in years %}<option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}{% if y == this_year %} (current year){% endif %}</option>{% endfor %}</select><noscript><button class="btn btn-secondary btn-sm">Show</button></noscript></form>
+      {% if p.pdfs %}<a href="{% url 'payroll:employee_payslips_zip' employee.pk year %}" class="btn btn-secondary btn-sm">{% icon 'download' 'size-4' %} Download all (ZIP)</a>{% endif %}
+    </div>
+  </div>
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Period</th><th>Pay date</th><th class="num">Gross wage</th><th class="num">Tax &amp; pension</th><th class="num">Tax-free reimb.</th><th class="num">Net payout</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+    <tbody>
+    {% for r in p.rows %}
+      <tr>
+        <td class="font-medium text-neutral-900">{{ r.name }}{% if r.slip.holiday_paid %} <span class="text-xs font-normal text-neutral-500">(incl. vakantiegeld)</span>{% endif %}</td>
+        <td class="tabular-nums text-neutral-500">{{ r.slip.run.pay_date|date:"d-m-Y" }}</td>
+        <td class="num">{{ r.gross|eur }}</td>
+        <td class="num text-neutral-500">{% if r.deductions %}−{{ r.deductions|eur }}{% else %}{{ r.deductions|eur }}{% endif %}</td>
+        <td class="num {% if r.tax_free %}text-success-text{% else %}text-neutral-400{% endif %}">{% if r.tax_free %}+{% endif %}{{ r.tax_free|eur }}</td>
+        <td class="num font-semibold text-neutral-900">{{ r.slip.net_pay|eur }}</td>
+        <td>{% if r.slip.run.is_booked %}<span class="badge badge-paid">Booked</span>{% else %}<span class="badge badge-draft">Draft</span>{% endif %}</td>
+        <td class="whitespace-nowrap text-right text-[13px]">
+          <a href="{% url 'payroll:payslips' year r.slip.run.month %}?slip={{ r.slip.pk }}" target="_blank" rel="noopener" class="font-medium text-brand-600 hover:text-brand-700">Preview</a>
+          {% if r.pdf %}<a href="{% url 'attachments:download' r.pdf.pk %}?download=1" class="ml-3 text-neutral-600 hover:text-neutral-900">PDF</a>{% endif %}
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="8" class="py-8 text-center text-sm text-neutral-500">No payslips in {{ year }} yet. Prepare a month on <a class="text-brand-600 hover:text-brand-700" href="{% url 'payroll:index' %}?year={{ year }}">Pay runs</a>.</td></tr>{% endfor %}
+    </tbody>
+    {% if p.booked %}<tfoot><tr class="font-semibold"><td colspan="2">Total booked</td><td class="num">{{ p.gross|eur }}</td><td></td><td class="num">{{ p.tax_free|eur }}</td><td class="num">{{ p.net|eur }}</td><td colspan="2"></td></tr></tfoot>{% endif %}
+  </table>
+  </div>
+</section>
+{% endblock %}

@@ -23,6 +23,12 @@ legal maximum) and don't count.
 
 ## How to do it in Ledgerax
 
+Perks for one person (a Christmas hamper, their share of a team outing) can
+be logged on the employee's **WKR budget** tab. Free-space perks logged there
+are added to the company's budget automatically, so don't enter them again
+under *Other perks*.
+
+
 1. On a payslip, enter perks under the WKR in the **perks** field; they
    count against the budget automatically.
 2. Go to *Payroll → WKR budget* and pick the year.
