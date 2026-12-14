@@ -78,6 +78,7 @@ nav:
           - Property and vehicles (OZB and road tax): help/property-and-vehicles.md
       - Payroll and DGA:
           - Employees: help/employees.md
+          - Employee documents: help/employee-documents.md
           - Payroll: help/payroll.md
           - Salary statements (jaaropgave): help/jaaropgave.md
           - Staff perks budget (WKR): help/wkr.md
@@ -154,6 +155,7 @@ nav:
           - 3. The monthly pay run: academy/payroll/03-the-monthly-pay-run.md
           - 4. The wage tax return and payments: academy/payroll/04-wage-tax-return.md
           - 5. Payroll year-end: academy/payroll/05-year-end-payroll.md
+          - 6. The employee file: academy/payroll/06-employee-file.md
       - DGA in a holding structure:
           - Overview: academy/dga-holding/index.md
           - 1. Why a holding, and how the money flows: academy/dga-holding/01-why-a-holding.md

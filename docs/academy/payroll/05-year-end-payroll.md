@@ -9,12 +9,12 @@ minutes: 5
 ## Do it in Ledgerax
 
 1. Make sure **all twelve months are booked**.
-2. *Payroll → Salary statements*: pick the year, check the totals, click
+2. *Payroll → Jaaropgaven*: pick the year, check the totals, click
    **Statement** for each employee, and give it to them **by 31 January**.
-3. *Payroll → Staff perks budget*: add perks paid outside payroll (Christmas
+3. *Payroll → WKR budget*: add perks paid outside payroll (Christmas
    gift) and click **Save**. Over the budget? Report the 80% final levy with
    the **February** wage tax return.
-4. *Payroll → Documents*: save the year's payslips, wage tax returns,
+4. *Payroll → Payroll documents*: save the year's payslips, wage tax returns,
    statements and agreements as PDF in your archive.
 
 ## Check yourself

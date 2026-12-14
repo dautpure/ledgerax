@@ -18,7 +18,7 @@ highest employee). Write down the reasoning: the Belastingdienst can ask.
 
 1. In the **holding**, make sure you are an employee with *Director-shareholder
    (DGA)* ticked and *Works for* set to the werk-BV.
-2. Go to *Payroll → DGA customary salary check*. Check the minimum, your
+2. Go to *Payroll → Customary salary*. Check the minimum, your
    contract salary for the year (with holiday allowance) and *Meets the rule*.
 3. Click your name. Enter the **most comparable salary** and its source. Tick
    **lower** only if it is below the norm and you can show it. Write the

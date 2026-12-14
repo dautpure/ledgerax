@@ -1,16 +1,18 @@
 {% extends "layouts/app.html" %}
-{% load attachments %}
 {% load ui %}
 {% block title %}{% if employee.pk %}{{ employee.name }}{% else %}New employee{% endif %}{% endblock %}
 {% block crumb %}{% if employee.pk %}{{ employee.name }}{% else %}New employee{% endif %}{% endblock %}
 {% block content %}
-<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-  <div>
-    <h1 class="page-title">{% if employee.pk %}{{ employee.name }}{% else %}New employee{% endif %}</h1>
-    <p class="page-subtitle">Changes apply to payslips you prepare or recalculate from now on; booked months stay as they are.</p>
-  </div>
-  {% if employee.pk %}<a href="{% url 'payroll:employment' employee.pk %}" class="btn btn-secondary">{% icon 'document' 'size-4' %} {% if employee.is_director %}Director agreement{% else %}Employment agreement{% endif %}</a>{% endif %}
+{% if employee.pk %}
+{% include "payroll/_employee_header.html" %}
+<p class="mb-4 max-w-4xl text-sm text-neutral-500">Changes apply to payslips you prepare or recalculate from now on; booked months stay as they are.</p>
+{% else %}
+<div class="mb-6">
+  <a href="{% url 'payroll:employees' %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">Employees</a>
+  <h1 class="page-title mt-1">New employee</h1>
+  <p class="page-subtitle">After saving, add the signed contract, the copy of ID and the loonheffingen form on the Documents tab.</p>
 </div>
+{% endif %}
 <form method="post" class="max-w-4xl space-y-6">{% csrf_token %}
   {% include "web/_form_errors.html" %}
   <section class="card"><div class="card-header"><h2 class="card-title">Person</h2></div>
@@ -73,5 +75,4 @@
     <div class="flex gap-2"><a href="{% url 'payroll:employees' %}" class="btn btn-secondary">Cancel</a><button class="btn btn-primary">Save</button></div>
   </div>
 </form>
-<div class="mt-6 max-w-2xl">{% attachments_card employee %}</div>
 {% endblock %}

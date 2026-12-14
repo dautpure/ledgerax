@@ -1,0 +1,25 @@
+{% load ui %}{# Comments on one file. Needs: a (attachment), comments, next, can_write, user, csrf_token. #}
+<div class="space-y-2" id="comments-{{ a.pk }}">
+  {% for c in comments %}
+  <div class="rounded-md bg-neutral-50 px-3 py-2 text-sm">
+    <div class="flex items-center gap-2 text-xs text-neutral-500">
+      <span class="font-medium text-neutral-700">{% if c.author %}{{ c.author.get_full_name|default:c.author.email }}{% else %}Former user{% endif %}</span>
+      <span>{{ c.created_at|date:"d-m-Y H:i" }}</span>
+      {% if can_write and c.author_id == user.pk %}
+      <form method="post" action="{% url 'attachments:comment_delete' c.pk %}" class="ml-auto" onsubmit="return confirm('Delete this comment?')">
+        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ next }}">
+        <button class="text-xs text-neutral-400 hover:text-danger-text">Delete</button>
+      </form>
+      {% endif %}
+    </div>
+    <p class="mt-0.5 whitespace-pre-line text-neutral-800">{{ c.body }}</p>
+  </div>
+  {% empty %}<p class="text-xs text-neutral-500">No comments yet.</p>{% endfor %}
+  {% if can_write %}
+  <form method="post" action="{% url 'attachments:comment' a.pk %}" class="flex items-start gap-2">
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"><input type="hidden" name="next" value="{{ next }}">
+    <textarea name="body" rows="1" maxlength="2000" required class="input min-h-9 flex-1" placeholder="Add a comment, e.g. signed by both parties on 3 March" aria-label="Comment on {{ a.name }}"></textarea>
+    <button class="btn btn-secondary btn-sm mt-0.5">{% icon 'chat' 'size-4' %} Comment</button>
+  </form>
+  {% endif %}
+</div>

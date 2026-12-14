@@ -3,7 +3,7 @@ title: Attachments and documents
 summary: Attach PDFs, scans and photos as proof to any record, file them in folders with tags, and find every file of a company in one place.
 section: Bookkeeping
 order: 3
-screens: [attachments:archive]
+screens: [attachments:archive, attachments:edit]
 keywords: [map, mappen, folder, tag, label, bijlage, bijlagen, bewijs, bonnetje, scan, pdf, documenten, archief, bewaarplicht, proof, attachment, upload, receipt]
 ---
 
@@ -26,7 +26,7 @@ customer, the KvK extract on the company. Every record that needs proof has an
 | --- | --- |
 | Company details | Deeds, articles of association, KvK extract, UBO proof, insurance policies |
 | Customers and suppliers (shown as *Customer* or *Supplier*) | Contracts, framework agreements, KvK extract |
-| Employees | Copy of ID (required), signed contract, loonheffingen form |
+| Employees (on their **Documents** tab, see [Employee documents](employee-documents.md)) | Copy of ID, signed contract, loonheffingen form, salary resolution, HR files; payslips and jaaropgaven are filed for you |
 | Shareholders | Share register extract, transfer deed |
 | Bills | The supplier's invoice (PDF, e-invoice XML or scan) |
 | Expenses | The receipt (photo or scan) |
@@ -98,6 +98,19 @@ the receipt straight away in the form, before you save.
 Moving a file or changing its tags never changes the file, the record it
 proves or how long it is kept, so this works on booked records too.
 
+### Comments on a file
+
+Every file can carry a short conversation, for example *Signed by both
+parties on 3 March* or *Accountant: please send the original*.
+
+1. Click the speech-bubble icon next to the file (on the record's
+   Attachments card or the employee's Documents tab). The number shows how
+   many comments it has.
+2. Type the comment and click **Comment**.
+   Check: it appears under the file with your name and the time.
+3. You can **Delete** your own comments. Comments never change the file
+   itself, and adding or deleting one is recorded in the activity log.
+
 ## Good to know
 
 * Files are stored in the Ledgerax documents vault on AWS in Frankfurt
@@ -108,4 +121,4 @@ proves or how long it is kept, so this works on booked records too.
   payroll, management fee) are visible only to owners, accountants and customer
   admins, the same people who see [payroll](payroll.md).
 * Read-only users can open files but not add or remove them.
-* Adding, removing, moving and re-tagging files, and folder changes, are recorded in the [activity log](activity-log.md).
+* Adding, removing, moving and re-tagging files, comments, and folder changes are recorded in the [activity log](activity-log.md).

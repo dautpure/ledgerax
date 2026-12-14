@@ -8,7 +8,7 @@ minutes: 5
 
 ## Do it in Ledgerax
 
-1. In the **holding**, open the agreement on *Team → Management fee*.
+1. In the **holding**, open the agreement on *Payroll → Management fee*.
 2. Click **Prepare** next to the month. Ledgerax creates a **draft invoice in
    the holding** and a **draft bill in the werk-BV**, with the same amount.
 3. Open the invoice and click **Save and finalise**. Check the VAT: none inside

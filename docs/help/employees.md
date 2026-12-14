@@ -22,7 +22,7 @@ and pension. The employee record holds exactly those facts.
 
 ## How to do it in Ledgerax
 
-1. Go to *Team → Employees* and click **New employee**.
+1. Go to *Payroll → Employees* and click **New employee**.
 2. **Person**: name, address, date of birth, **BSN** (checked with the eleven
    test) and IBAN.
 3. **Job and pay**: start date, contract type (a written permanent contract
@@ -44,12 +44,18 @@ and pension. The employee record holds exactly those facts.
    month.
 8. Click **Save**. Check: the employee is in the list with their salary.
 
-### Copy of ID and contract
+### Copy of ID, contract and other files
 
-Open the employee and use the **Attachments** card at the bottom for the copy
-of their ID (you must keep it for 5 years after employment ends), the signed
-contract and the loonheffingen form. Only owners, accountants and customer
-admins can open these files. See [Attachments and documents](documents.md).
+Open the employee and click the **Documents** tab. Upload the signed contract,
+the copy of their ID (keep it for 5 years after the employment ends) and the
+loonheffingen form there; payslips and jaaropgaven are filed for you. See
+[Employee documents](employee-documents.md).
+
+### The employee card
+
+The top of the employee shows what decides their pay at a glance: salary per
+month and per year, pension, company car, 30% ruling and whether they have
+reached **state pension age (AOW)**, which changes the tax and premiums.
 
 ## Documents
 

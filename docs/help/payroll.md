@@ -3,7 +3,7 @@ title: Payroll
 summary: Prepare, check and book each month's payslips, then copy the wage tax return figures into your payroll portal.
 section: Payroll and DGA
 order: 2
-screens: [payroll:index, payroll:settings, payroll:run, payroll:payslips, payroll:wage_return, payroll:payslip]
+screens: [payroll:index, payroll:settings, payroll:run, payroll:payslips, payroll:wage_return, payroll:payslip, payroll:payslip_list]
 audience: owners, accountants and customer admins
 keywords: [salaris, loon, loonstrook, salarisstrook, payslip, loonheffingen, aangifte loonheffingen, wage tax, premies, vakantiegeld, holiday allowance, bonus]
 ---
@@ -31,7 +31,7 @@ software or the Belastingdienst's portal.
 
 ### Once: settings
 
-1. Go to *Team → Payroll* and click **Settings**.
+1. Go to *Payroll → Payroll settings* (or **Settings** on *Payroll → Pay runs*).
 2. Enter the **payroll tax number** (loonheffingennummer), whether you are a
    large employer, your **Whk premium** from the Belastingdienst's yearly
    notice, the pay day and the holiday allowance month (May by default).
@@ -39,7 +39,7 @@ software or the Belastingdienst's portal.
 
 ### Every month
 
-1. On *Team → Payroll*, click **Prepare** on the month. A payslip is made for
+1. On *Payroll → Pay runs*, click **Prepare** on the month. A payslip is made for
    everyone employed that month; part months are paid pro rata.
 2. Click a payslip to add a **bonus**, **reimbursements**, **kilometres**,
    **working-from-home days** or **perks under the [WKR](wkr.md)**. To use a
@@ -51,13 +51,23 @@ software or the Belastingdienst's portal.
    (4000), holiday allowance (4020, reserved on 1840), employer premiums
    (4010), pension (4030) and allowances (4040) against wage tax payable
    (1820), pension payable (1850) and net wages payable (1830).
-   Check: the month shows *Booked*.
+   Check: the month shows *Booked*. Each employee's payslip is now also
+   saved as a PDF on their **Documents** tab (see
+   [Employee documents](employee-documents.md)).
 5. Open **Wage tax return figures** and copy them into your payroll portal
    before the end of the next month.
 6. Pay the net salaries and the wage tax from the bank, and link the
    payments on the bank screen.
 
 **Undo booking** reverses the latest booked month and makes it a draft again.
+The payslip PDFs it saved are withdrawn (kept, but hidden); booking again saves
+new ones.
+
+### The whole year at a glance
+
+*Payroll → Payslips & wage tax* shows every payslip of the year: one row per
+month, one column per employee, with the wage tax return total on the right.
+Click an amount to open that payslip or that month's return figures.
 
 ### Keep the wage tax proof
 

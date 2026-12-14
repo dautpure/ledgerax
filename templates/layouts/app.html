@@ -51,7 +51,7 @@
     {% endif %}
 
     <nav class="flex-1 overflow-y-auto px-3 pb-6" aria-label="Main">
-      {% for section in navigation %}
+      {% for section in navigation %}{% if not section.payroll_only or tenant.sees_payroll %}
       <p class="nav-section">{{ section.title }}</p>
       <ul class="space-y-px">
         {% for item in section.items %}{% if not item.payroll_only or tenant.sees_payroll %}{% if not item.admin_only or tenant.is_account_admin %}
@@ -65,7 +65,7 @@
         </li>
         {% endif %}{% endif %}{% endfor %}
       </ul>
-      {% endfor %}
+      {% endif %}{% endfor %}
     </nav>
 
     <div class="flex items-center gap-2 border-t border-white/[0.06] px-5 py-3 text-[11px] text-neutral-500">

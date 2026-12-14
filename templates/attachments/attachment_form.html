@@ -21,4 +21,8 @@
     <a href="{{ next|default:'/documents/' }}" class="btn btn-secondary">Cancel</a><button class="btn btn-primary">Save</button>
   </div>
 </form>
+<section class="card mt-6 max-w-xl">
+  <div class="card-header"><h2 class="card-title flex items-center gap-2">{% icon 'chat' 'size-4 text-neutral-500' %} Comments</h2></div>
+  <div class="card-body">{% include "attachments/_comments.html" with next=request.path %}</div>
+</section>
 {% endblock %}

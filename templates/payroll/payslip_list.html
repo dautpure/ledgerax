@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Payslips & wage tax {{ year }}{% endblock %}
+{% block crumb %}Payslips & wage tax{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Payslips & wage tax {{ year }}</h1>
+    <p class="page-subtitle">Every payslip of the year, one row per month and one column per employee, with the wage tax return figures for that month. Booked payslips are also saved as PDFs in each employee's documents.</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="?year={{ year|add:'-1' }}" class="btn btn-secondary">{{ year|add:"-1" }}</a>
+    <a href="?year={{ year|add:'1' }}" class="btn btn-secondary">{{ year|add:"1" }}</a>
+  </div>
+</div>
+<section class="card overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Month</th>{% for e in staff %}<th class="num"><a href="{% url 'payroll:employee_documents' e.pk %}" class="hover:text-brand-700">{{ e.name }}</a></th>{% endfor %}<th class="num">Wage tax return</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><span class="font-medium text-neutral-900">{{ r.name }}</span>{% if r.run %} <span class="badge {% if r.run.is_booked %}badge-paid{% else %}badge-draft{% endif %}">{{ r.run.get_status_display }}</span>{% endif %}<span class="block text-xs text-neutral-500">Return due {{ r.due|date:"j M Y" }}</span></td>
+        {% for s in r.cells %}
+        <td class="num">{% if s %}<a href="{% url 'payroll:payslips' year r.month %}?slip={{ s.pk }}" target="_blank" rel="noopener" class="text-brand-600 hover:text-brand-700" title="Open the payslip">{{ s.net_pay|eur }}</a><span class="block text-xs text-neutral-500">gross {{ s.salary|eur }}</span>{% else %}<span class="text-neutral-300">—</span>{% endif %}</td>
+        {% endfor %}
+        <td class="num">{% if r.totals %}<a href="{% url 'payroll:wage_return' year r.month %}" target="_blank" rel="noopener" class="font-medium text-brand-600 hover:text-brand-700">{{ r.totals.to_pay|eur }}</a>{% endif %}</td>
+        <td class="text-right">{% if r.run %}<a href="{% url 'payroll:run' year r.month %}" class="btn btn-ghost btn-sm">Pay run</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+<p class="mt-3 text-xs text-neutral-500">Click an amount to open the payslip or the wage tax return figures (ready to print or save as PDF). Ledgerax never files the return itself.</p>
+{% endblock %}
