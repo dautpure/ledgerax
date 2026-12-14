@@ -1,8 +1,8 @@
 ---
 title: Year-end close
 summary: Close a financial year step by step, lock it, and record when the annual accounts were adopted and filed.
-section: Year-end and tax
-order: 2
+section: Accounting
+order: 4
 screens: [books:years, books:year]
 keywords: [jaarafsluiting, boekjaar, afsluiten, year end, closing, slotboeking, vaststelling, deponering]
 ---
@@ -26,7 +26,7 @@ Dutch B.V. is:
 
 ## How to do it in Ledgerax
 
-1. Go to *Year-end → Year-end & accounts* and open the year that has ended.
+1. Go to *Accounting → Year-end & accounts* and open the year that has ended.
 2. Follow the checklist:
     1. **VAT returns finalised**: every quarter of the year with VAT postings
        must be final (see [VAT returns](vat-returns.md)).

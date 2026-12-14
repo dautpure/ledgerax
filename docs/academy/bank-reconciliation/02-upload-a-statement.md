@@ -10,7 +10,7 @@ minutes: 4
 
 1. In your online banking, download the transactions as **CSV** for the
    period. ING, Rabobank, ABN AMRO, bunq and Knab files are recognised.
-2. Go to *Accounting → Bank & reconciliation* and click **Upload statement**.
+2. Go to *Bookkeeping → Bank & reconciliation* and click **Upload statement**.
 3. Pick the **bank account** and the file. Click **Upload**.
 4. Check: the new lines appear under **To match**.
 

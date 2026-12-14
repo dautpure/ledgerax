@@ -2,7 +2,7 @@
 title: Attachments and documents
 summary: Attach PDFs, scans and photos as proof to any record, file them in folders with tags, and find every file of a company in one place.
 section: Bookkeeping
-order: 3
+order: 4
 screens: [attachments:archive, attachments:edit]
 keywords: [map, mappen, folder, tag, label, bijlage, bijlagen, bewijs, bonnetje, scan, pdf, documenten, archief, bewaarplicht, proof, attachment, upload, receipt]
 ---
@@ -66,7 +66,7 @@ the receipt straight away in the form, before you save.
 
 * Click the file name to open it. PDFs and photos open in the browser; other
   files are downloaded.
-* *Accounting → Documents* opens at the top level: your folders and the files
+* *Bookkeeping → Documents* opens at the top level: your folders and the files
   not yet in a folder. Click a folder to open it; the path above the list
   takes you back up. Tick **All files** to see every file of the folder and
   the folders below it.

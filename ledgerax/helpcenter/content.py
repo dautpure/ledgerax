@@ -40,9 +40,8 @@ SECTIONS: tuple[str, ...] = (
     "Getting started",
     "Sales",
     "Purchases",
-    "Bank and VAT",
     "Bookkeeping",
-    "Year-end and tax",
+    "Accounting",
     "Payroll and DGA",
     "Settings and access",
 )

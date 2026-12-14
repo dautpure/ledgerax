@@ -8,7 +8,7 @@ minutes: 5
 
 ## Do it in Ledgerax
 
-1. Go to *Year-end → Corporate tax (Vpb)* and pick the year.
+1. Go to *Accounting → Corporate tax (Vpb)* and pick the year.
 2. Check the **commercial result before tax** (from the ledger) and the
    **income from participations** taken off.
 3. Enter **non-deductible costs**, **other adjustments**, **losses of earlier

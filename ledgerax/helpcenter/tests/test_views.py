@@ -31,7 +31,7 @@ def test_help_home_lists_sections_and_links_the_academy(owner):
     response = owner.get(reverse("help:index"))
     body = response.content.decode()
     assert response.status_code == 200
-    assert "Bank and VAT" in body and "Payroll and DGA" in body
+    assert "Bookkeeping" in body and "Accounting" in body and "Payroll and DGA" in body
     assert reverse("help:academy") in body
     assert reverse("help:page", args=["invoices"]) in body
 

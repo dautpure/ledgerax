@@ -1,8 +1,8 @@
 ---
 title: Dividends
 summary: Keep the shareholder register, test and decide a dividend, print the resolution, book it and get the dividend tax return on the calendar.
-section: Year-end and tax
-order: 5
+section: Accounting
+order: 7
 screens: [corporate:dividends, corporate:dividend_create, corporate:dividend, corporate:dividend_edit, corporate:shareholder_create, corporate:shareholder_edit, corporate:resolution]
 keywords: [dividend, winstuitkering, dividendbelasting, aandeelhoudersregister, shareholder, uitkeringstoets, distribution test, besluit, resolution]
 ---
@@ -30,7 +30,7 @@ often flow werk-BV → holding.
 
 ### Keep the shareholder register
 
-1. Go to *Year-end → Dividends*. A holding from the group structure is listed
+1. Go to *Accounting → Dividends*. A holding from the group structure is listed
    automatically.
 2. Click **Add** to add private shareholders, such as the
    director-shareholder, with their percentage. Check: the percentages add up

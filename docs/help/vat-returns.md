@@ -1,7 +1,7 @@
 ---
 title: VAT returns
 summary: See each quarter's VAT return box by box, finalise it, copy it into Mijn Belastingdienst Zakelijk, and pay.
-section: Bank and VAT
+section: Accounting
 order: 2
 screens: [books:vat_returns, books:vat_period]
 keywords: [btw, btw-aangifte, omzetbelasting, vat return, aangifte, kwartaal, quarter, icp, suppletie, rubriek, box 1a, box 5b]

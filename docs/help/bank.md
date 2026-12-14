@@ -1,7 +1,7 @@
 ---
 title: Bank and reconciliation
 summary: Upload your bank statement and link every line to the invoice, bill, expense, VAT return or account it belongs to.
-section: Bank and VAT
+section: Bookkeeping
 order: 1
 screens: [bank:transactions, bank:upload, bank:transaction, bank:accounts, bank:account_create, bank:account_edit, bank:rules, bank:rule_create, bank:rule_edit]
 keywords: [bank, afschrift, statement, csv, reconciliation, afletteren, matchen, ing, rabobank, abn amro, bunq, knab, payment, betaling]
@@ -29,7 +29,7 @@ that links only certain matches.
 
 1. In your online banking, download the transactions as a **CSV** file.
    ING, Rabobank, ABN AMRO, bunq and Knab are recognised.
-2. In Ledgerax go to *Accounting → Bank & reconciliation* and click
+2. In Ledgerax go to *Bookkeeping → Bank & reconciliation* and click
    **Upload statement**.
 3. Pick the **bank account** and the file, then click **Upload**.
    Check: the new lines appear under **To match**.

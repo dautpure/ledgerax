@@ -18,7 +18,7 @@ for what has no document:
 
 ## Do it in Ledgerax
 
-1. Go to *Accounting → General ledger* and click **Manual entry**.
+1. Go to *Bookkeeping → General ledger* and click **Manual entry**.
 2. Enter the date and a clear description (your future self will read it).
 3. Add lines: account and debit or credit.
 4. Check the totals at the bottom: they must be equal.

@@ -1,8 +1,8 @@
 ---
 title: Property and vehicles (OZB and road tax)
 summary: Keep a register of the buildings and vehicles of the company, enter the yearly OZB assessment, book OZB and road tax as bills and never miss an objection or payment date.
-section: Year-end and tax
-order: 6
+section: Accounting
+order: 8
 screens: [assettax:index, assettax:property, assettax:property_create, assettax:property_edit, assettax:assessment_create, assettax:assessment, assettax:vehicle, assettax:vehicle_create, assettax:vehicle_edit]
 keywords: [ozb, onroerendezaakbelasting, woz, woz-waarde, bezwaar, gemeentelijke belastingen, aanslag, mrb, motorrijtuigenbelasting, wegenbelasting, road tax, property tax, kenteken, lease, auto, bestelauto]
 ---

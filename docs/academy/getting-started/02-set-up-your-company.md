@@ -23,9 +23,9 @@ accounts and the Dutch VAT rates.
    Check: the count went up by one and *Next* points at the following step.
 4. Go to *Settings → Tax rates* and glance at the list: 21%, 9%, 0%, reverse
    charge, EU and export are all there. Nothing to change.
-5. Go to *Accounting → Chart of accounts*: the standard Dutch accounts are
+5. Go to *Bookkeeping → Chart of accounts*: the standard Dutch accounts are
    there too.
-6. Optional: go to *Overview → Compliance calendar → Settings* and tick what
+6. Optional: go to *Accounting → Compliance calendar → Settings* and tick what
    applies (salary, EU sales, management fee), so the calendar shows your
    real deadlines.
 

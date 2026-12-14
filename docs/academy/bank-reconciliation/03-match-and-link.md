@@ -8,7 +8,7 @@ minutes: 6
 
 ## Do it in Ledgerax
 
-1. On *Accounting → Bank & reconciliation* click **Match all**. Every line
+1. On *Bookkeeping → Bank & reconciliation* click **Match all**. Every line
    with exactly one certain match (same amount plus invoice number or
    customer name) is linked. Check: those lines show a small sparkle.
 2. Open the first line still under **To match**.

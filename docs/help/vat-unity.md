@@ -1,7 +1,7 @@
 ---
 title: VAT unity (btw-eenheid)
 summary: File one combined VAT return for a holding and its subsidiaries when the Belastingdienst has granted a VAT unity.
-section: Bank and VAT
+section: Accounting
 order: 3
 screens: [books:vat_unities, books:vat_unity_create, books:vat_unity_edit, books:vat_unity_return]
 audience: customer admins

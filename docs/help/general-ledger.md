@@ -2,7 +2,7 @@
 title: General ledger
 summary: The journal of every posting in the books, manual journal entries for corrections, and the trial balance.
 section: Bookkeeping
-order: 1
+order: 2
 screens: [books:journal, books:entry_create, books:entry, books:trial_balance]
 keywords: [grootboek, journaal, memoriaal, memoriaalboeking, journal entry, debit, credit, debet, proefbalans, trial balance]
 ---
@@ -23,7 +23,7 @@ keep it for 7 years.
 
 ### Read the journal
 
-1. Go to *Accounting → General ledger*. Every posting is listed, newest
+1. Go to *Bookkeeping → General ledger*. Every posting is listed, newest
    first: from invoices, credit notes, bills, expenses, bank links, VAT,
    payroll, year-end and your own entries.
 2. Click an entry to see its lines, the document it came from and its VAT

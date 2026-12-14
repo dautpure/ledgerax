@@ -8,12 +8,12 @@ minutes: 6
 
 ## Do it in Ledgerax
 
-1. Go to *Year-end → Year-end & accounts* and open the year.
+1. Go to *Accounting → Year-end & accounts* and open the year.
 2. **VAT returns finalised**: if this step is open, finalise the remaining
    quarters on *Accounting → VAT returns*.
 3. Check the books: bank fully linked, no draft invoices or bills left, the
    trial balance looks right. Book accruals with manual entries.
-4. **Corporate income tax booked**: go to *Year-end → Corporate tax (Vpb)*,
+4. **Corporate income tax booked**: go to *Accounting → Corporate tax (Vpb)*,
    check the year and click **Book**.
 5. Back on the year, click **Close 2026** (the button shows your year). One
    closing entry moves the year's result to *Other reserves* (0600).

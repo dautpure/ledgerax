@@ -22,7 +22,7 @@ more) is usually free of dividend tax and Vpb.
 
 ## Do it in Ledgerax
 
-1. Go to *Year-end → Dividends*. Check the **shareholder register** adds up to
+1. Go to *Accounting → Dividends*. Check the **shareholder register** adds up to
    100%; add a private shareholder with **Add** if needed.
 2. Click **New dividend**: gross amount, profit year, resolution date, date
    made available. Tick the directors' confirmation (uitkeringstoets). Save.

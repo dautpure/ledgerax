@@ -17,7 +17,7 @@ when a customer pays late.
 
 ## Do it in Ledgerax
 
-1. Upload your bank statement: *Accounting → Bank & reconciliation* →
+1. Upload your bank statement: *Bookkeeping → Bank & reconciliation* →
    **Upload statement**.
 2. Click **Match all**: payments with the invoice number or customer name and
    the exact amount are linked for you.

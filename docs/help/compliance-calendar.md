@@ -1,7 +1,7 @@
 ---
 title: Compliance calendar
 summary: Every filing and payment deadline of your company for the coming year, with reminders and tick-off.
-section: Year-end and tax
+section: Accounting
 order: 1
 screens: [compliance:calendar, compliance:settings, compliance:task]
 keywords: [deadline, termijn, kalender, aangifte, reminder, herinnering, ubo, kvk, deponeren, jaarrekening, vpb, loonheffingen]
@@ -39,7 +39,7 @@ their deadline, based on what Ledgerax knows about your company.
 
 ### Set it up once
 
-1. Go to *Overview → Compliance calendar* and click **Settings**.
+1. Go to *Accounting → Compliance calendar* and click **Settings**.
 2. Tick what applies to the company: salary, EU sales, a management fee in the
    group, client contracts (Wet DBA), provisional Vpb terms, the DGA's
    personal return, and the professional liability insurance end date.
