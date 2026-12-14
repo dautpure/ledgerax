@@ -1,0 +1,66 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ employee.name }} · WKR {{ year }}{% endblock %}
+{% block crumb %}{{ employee.name }}{% endblock %}
+{% block content %}
+{% include "payroll/_employee_header.html" %}
+<div class="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+  <div class="kpi">
+    <div class="flex items-start justify-between gap-2"><p class="kpi-label">{{ employee.name }}'s WKR perks {{ year }}</p></div>
+    <p class="kpi-value">{{ w.total|eur }}</p>
+    <p class="mt-1 text-xs text-neutral-500">{{ w.free_space|eur }} free space · {{ w.targeted|eur }} targeted exemption{% if w.payslip_perks %} · {{ w.payslip_perks|eur }} via payslips{% endif %}</p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">Counts towards the company budget</p>
+    <p class="kpi-value text-success-text">{{ w.counted|eur }}</p>
+    <p class="mt-1 text-xs text-neutral-500">Free-space perks and WKR perks paid through payslips. Targeted exemptions are tax-free and don't count.</p>
+  </div>
+  <div class="kpi">
+    <div class="flex items-start justify-between gap-2"><p class="kpi-label">{{ employee.company.name }}: free space {{ year }}</p><span class="badge {% if w.real_pct > 100 %}badge-overdue{% elif w.used_pct >= 60 %}badge-warning{% else %}badge-paid{% endif %}">{{ w.real_pct }}% used</span></div>
+    <p class="kpi-value">{{ w.company.used|eur }} <span class="text-sm font-normal text-neutral-500">of {{ w.company.free_space|eur }}</span></p>
+    <div class="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100" role="progressbar" aria-valuenow="{{ w.used_pct }}" aria-valuemin="0" aria-valuemax="100"><div class="h-full rounded-full {% if w.real_pct > 100 %}bg-red-500{% elif w.used_pct >= 60 %}bg-amber-500{% else %}bg-brand-600{% endif %}" style="width: {{ w.used_pct }}%"></div></div>
+    <p class="mt-1.5 text-[11px] text-neutral-500">{{ year }}: {{ rates.wkr_low }}% of the wage bill up to {{ rates.wkr_threshold|eur }}, {{ rates.wkr_high }}% above. <a href="{% url 'payroll:wkr' year %}" class="text-brand-600 hover:text-brand-700">Company WKR</a></p>
+  </div>
+</div>
+<section class="card overflow-hidden">
+  <div class="card-header flex-wrap gap-3">
+    <div><h2 class="card-title">Perks given to {{ employee.name }}</h2><p class="mt-0.5 text-xs text-neutral-500">Gifts and benefits outside the payslip: free space (vrije ruimte) or a targeted exemption (gerichte vrijstelling).</p></div>
+    <div class="flex items-center gap-2">
+      <form method="get"><select name="year" class="input h-9 py-0" onchange="this.form.submit()" aria-label="Year">{% for y in years %}<option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></form>
+      {% if can_write %}<button type="button" class="btn btn-primary btn-sm" data-show="#wkr-add">{% icon 'plus' 'size-4' %} Add WKR perk</button>{% endif %}
+    </div>
+  </div>
+  {% if can_write %}
+  <form method="post" id="wkr-add" class="{% if not show_form %}hidden {% endif %}grid grid-cols-1 items-end gap-3 border-b border-neutral-100 bg-neutral-50/60 px-5 py-4 sm:grid-cols-12">{% csrf_token %}
+    {% include "payroll/_field.html" with field=form.date wrap="sm:col-span-2" %}
+    {% include "payroll/_field.html" with field=form.description wrap="sm:col-span-4" %}
+    {% include "payroll/_field.html" with field=form.kind wrap="sm:col-span-3" %}
+    {% include "payroll/_field.html" with field=form.amount wrap="sm:col-span-2" %}
+    <div class="sm:col-span-1"><button class="btn btn-primary w-full justify-center">Add</button></div>
+  </form>
+  {% endif %}
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Date</th><th>Description</th><th>WKR classification</th><th>Tax impact</th><th class="num">Amount incl. VAT</th><th class="text-right">Action</th></tr></thead>
+    <tbody>
+    {% for b in w.benefits %}
+      <tr>
+        <td class="tabular-nums text-neutral-600">{{ b.date|date:"d-m-Y" }}</td>
+        <td class="font-medium text-neutral-900">{{ b.description }}</td>
+        <td>{% if b.counts %}<span class="badge badge-warning">Free space (vrije ruimte)</span>{% else %}<span class="badge badge-paid">Targeted exemption</span>{% endif %}</td>
+        <td class="text-[13px] text-neutral-600">{% if b.counts %}Counts towards the {{ rates.wkr_low }}% budget{% else %}Tax-free, does not use the budget{% endif %}</td>
+        <td class="num font-medium">{{ b.amount|eur }}</td>
+        <td class="text-right">{% if can_write %}<form method="post" action="{% url 'payroll:employee_wkr_remove' employee.pk b.pk %}" onsubmit="return confirm('Remove {{ b.description|escapejs }}?')">{% csrf_token %}<button class="text-[13px] text-neutral-400 hover:text-danger-text">Remove</button></form>{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="py-8 text-center text-sm text-neutral-500">No perks logged for {{ year }}. Add a Christmas hamper, a team outing share or a sports subscription here.</td></tr>{% endfor %}
+    {% if w.payslip_perks %}<tr class="bg-neutral-50/60"><td class="text-neutral-500">{{ year }}</td><td class="text-neutral-700">WKR perks paid through payslips</td><td><span class="badge badge-warning">Free space (vrije ruimte)</span></td><td class="text-[13px] text-neutral-600">Entered on the payslips</td><td class="num font-medium">{{ w.payslip_perks|eur }}</td><td></td></tr>{% endif %}
+    </tbody>
+  </table>
+  </div>
+</section>
+<script>
+  document.querySelectorAll("[data-show]").forEach(function (b) {
+    b.addEventListener("click", function () { var f = document.querySelector(b.dataset.show); f.classList.toggle("hidden"); var i = f.querySelector("input[type=text]"); if (i && !f.classList.contains("hidden")) i.focus(); });
+  });
+</script>
+{% endblock %}

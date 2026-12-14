@@ -166,9 +166,22 @@
   .table tbody td { @apply border-b border-neutral-100 px-4 py-3 align-middle; }
   .table tbody tr:last-child td { @apply border-b-0; }
   .table tbody tr:hover { @apply bg-neutral-50/70; }
+  .table tfoot td { @apply border-t border-border-subtle bg-neutral-50/60 px-4 py-3 font-semibold; }
   .num { @apply text-right whitespace-nowrap tabular-nums; }
 
   /* Badges */
+  /* Employee page: tabs, units inside inputs, upload drop zone */
+  .emp-tab { @apply -mb-px inline-flex shrink-0 items-center gap-2 border-b-2 border-transparent px-3 py-2.5 text-[13px] font-medium text-neutral-500 hover:text-neutral-800; }
+  .emp-tab[aria-current="page"] { @apply border-brand-600 text-brand-700; }
+  .emp-tab-count { @apply rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-neutral-600; }
+  .emp-tab-count-brand { @apply bg-brand-50 text-brand-700; }
+  .input-affix { @apply pointer-events-none absolute inset-y-0 flex items-center text-sm text-neutral-400; }
+  .drop-zone { @apply flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-300 bg-white px-6 py-8 text-center transition-colors; }
+  .drop-zone[data-over] { @apply border-brand-500 bg-brand-50/60; }
+  .kpi { @apply rounded-xl border border-border-subtle bg-white px-5 py-4 shadow-card; }
+  .kpi-label { @apply text-xs text-neutral-500; }
+  .kpi-value { @apply mt-1 text-2xl font-semibold tabular-nums tracking-tight text-neutral-900; }
+
   .badge {
     @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset;
   }

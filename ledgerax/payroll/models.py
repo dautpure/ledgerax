@@ -527,6 +527,51 @@ class WkrYear(TenantModel):
         return f"WKR {self.year}"
 
 
+class WkrBenefit(TenantModel):
+    """A perk given to one employee outside the payslip, logged against the WKR.
+
+    Perks in the free space (vrije ruimte) count towards the company's WKR
+    budget; targeted exemptions (gerichte vrijstellingen, e.g. a work laptop,
+    training, a sports subscription at work) are tax-free and do not.
+
+    Attributes:
+        employee: Who received it.
+        date: When it was given.
+        description: What it was, e.g. "Christmas hamper".
+        kind: Free space or targeted exemption.
+        amount: Cost including VAT.
+        created_at: When it was logged.
+    """
+
+    class Kind(models.TextChoices):
+        """How the WKR treats the perk."""
+
+        FREE_SPACE = "free_space", "Free space (vrije ruimte)"
+        TARGETED = "targeted", "Targeted exemption (gerichte vrijstelling)"
+
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="wkr_benefits")
+    date = models.DateField()
+    description = models.CharField(max_length=200)
+    kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.FREE_SPACE)
+    amount = _money("Amount incl. VAT")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["date", "pk"]
+        constraints: ClassVar = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="wkrbenefit_positive"),
+        ]
+
+    def __str__(self) -> str:
+        """Return the description."""
+        return self.description
+
+    @property
+    def counts(self) -> bool:
+        """True when it uses the WKR budget (free space)."""
+        return self.kind == self.Kind.FREE_SPACE
+
+
 class ManagementAgreement(TenantModel):
     """A management agreement: one group company makes its director available to another.
 

@@ -16,6 +16,7 @@ from ledgerax.payroll.models import (
     PayRun,
     Payslip,
     SalaryCheck,
+    WkrBenefit,
     WkrYear,
 )
 from ledgerax.tenancy.models import Company
@@ -79,6 +80,38 @@ class PayrollProfileForm(StyledFormMixin, forms.ModelForm):
         return int(value)
 
 
+def iban_is_valid(value: str) -> bool:
+    """Check an IBAN with the ISO 13616 mod-97 test.
+
+    Args:
+        value: An IBAN, with or without spaces.
+
+    Returns:
+        True when the check digits are right.
+    """
+    iban = "".join(value.split()).upper()
+    if len(iban) < 15 or len(iban) > 34 or not iban.isalnum() or not iban[:2].isalpha():
+        return False
+    moved = iban[4:] + iban[:4]
+    digits = "".join(str(int(ch, 36)) for ch in moved)
+    return int(digits) % 97 == 1
+
+
+#: Fields shown with a unit inside the input: ``(prefix, suffix)``.
+ADORNMENTS: dict[str, tuple[str, str]] = {
+    "monthly_salary": ("€", ""),
+    "pension_franchise": ("€", ""),
+    "car_list_price": ("€", ""),
+    "car_contribution": ("€", ""),
+    "holiday_pct": ("", "%"),
+    "pension_employee_pct": ("", "%"),
+    "pension_employer_pct": ("", "%"),
+    "hours_per_week": ("", "hrs"),
+    "travel_km": ("", "km"),
+    "home_days": ("", "days"),
+}
+
+
 class EmployeeForm(StyledFormMixin, forms.ModelForm):
     """Add or change an employee."""
 
@@ -130,6 +163,28 @@ class EmployeeForm(StyledFormMixin, forms.ModelForm):
             pk__in=[c.pk for c in group]
         )
         self.fields["works_at"].required = False
+        self.fields["notes"].widget.attrs.update(
+            rows=3, placeholder="Internal payroll notes, commute details, special agreements."
+        )
+        self.fields["iban"].widget.attrs["class"] += " font-mono"
+        for name, (prefix, suffix) in ADORNMENTS.items():
+            attrs = self.fields[name].widget.attrs
+            attrs["class"] += (" pl-8" if prefix else "") + (" pr-12" if suffix else "")
+            attrs["inputmode"] = "decimal"
+
+    def clean_iban(self) -> str:
+        """Store the IBAN compact and upper-case, and check its digits.
+
+        Returns:
+            The IBAN, or empty.
+
+        Raises:
+            ValidationError: When the check digits are wrong.
+        """
+        iban = "".join((self.cleaned_data.get("iban") or "").split()).upper()
+        if iban and not iban_is_valid(iban):
+            raise forms.ValidationError("This IBAN is not valid (check digits).")
+        return iban
 
     def clean_bsn(self) -> str:
         """Check the BSN with the eleven test (elfproef).
@@ -150,6 +205,15 @@ class EmployeeForm(StyledFormMixin, forms.ModelForm):
         if (total - int(bsn[8])) % 11:
             raise forms.ValidationError("This is not a valid BSN (eleven test).")
         return bsn
+
+
+class WkrBenefitForm(StyledFormMixin, forms.ModelForm):
+    """Log a perk given to one employee outside the payslip."""
+
+    class Meta:
+        model = WkrBenefit
+        fields = ("date", "description", "kind", "amount")
+        widgets = {"date": DateInput()}
 
 
 class PayRunForm(StyledFormMixin, forms.ModelForm):

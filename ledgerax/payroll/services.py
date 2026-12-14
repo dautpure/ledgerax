@@ -35,7 +35,14 @@ from ledgerax.books.year_end import add_months
 from ledgerax.core import audit
 from ledgerax.core.money import ZERO, money
 from ledgerax.payroll.calc import calculate
-from ledgerax.payroll.models import Employee, PayrollProfile, PayRun, Payslip, WkrYear
+from ledgerax.payroll.models import (
+    Employee,
+    PayrollProfile,
+    PayRun,
+    Payslip,
+    WkrBenefit,
+    WkrYear,
+)
 from ledgerax.payroll.rates import rates_for
 from ledgerax.tenancy.impersonation import system_setup
 from ledgerax.tenancy.models import Company
@@ -545,6 +552,7 @@ class WkrOverview:
         wage_bill: Taxable wages of all booked payslips (the fiscal wage bill).
         free_space: Tax-free budget.
         payslip_perks: WKR perks paid through payslips.
+        employee_perks: Free-space perks logged per employee (outside payslips).
         other_costs: WKR costs entered by hand.
         used: Total WKR costs.
         excess: Costs above the free space.
@@ -557,6 +565,7 @@ class WkrOverview:
     wage_bill: Decimal
     free_space: Decimal
     payslip_perks: Decimal
+    employee_perks: Decimal
     other_costs: Decimal
     used: Decimal
     excess: Decimal
@@ -601,13 +610,17 @@ def wkr_overview(company: Company, year: int) -> WkrOverview:
         + max(ZERO, bill - rates.wkr_threshold) * rates.wkr_high / 100
     )
     other = wkr_year(company, year).other_costs
-    used = agg["p"] + other
+    logged = WkrBenefit.objects.filter(
+        employee__company=company, date__year=year, kind=WkrBenefit.Kind.FREE_SPACE
+    ).aggregate(t=Coalesce(Sum("amount"), ZERO))["t"]
+    used = agg["p"] + logged + other
     excess = max(ZERO, used - free)
     return WkrOverview(
         year=year,
         wage_bill=bill,
         free_space=free,
         payslip_perks=agg["p"],
+        employee_perks=logged,
         other_costs=other,
         used=used,
         excess=excess,

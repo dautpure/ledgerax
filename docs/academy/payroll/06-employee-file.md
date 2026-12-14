@@ -21,14 +21,15 @@ employment ends**. Keep the rest of the payroll records for **7 years**.
 ## Do it in Ledgerax
 
 1. *Payroll → Employees*: the **Documents** column shows what is missing.
-2. Open the employee, click the **Documents** tab and upload each signed
-   document under its type (*Copy of ID*, *Loonheffingen form*, *Signed
+2. Open the employee, click the **Documents & contracts** tab, drop each
+   signed document on the upload area and pick its type (*Copy of ID*, *Loonheffingen form*, *Signed
    employment or director agreement*, *Salary resolution*, *Other HR files*).
-3. Book the month on *Payroll → Pay runs*. Check: the payslip appears under
-   **Payslips** on the Documents tab, *filed by Ledgerax*.
+3. Book the month on *Payroll → Pay runs*. Check: on the employee's
+   **Payslips** tab the month shows *Booked* with a **PDF** link.
 4. Use the speech-bubble icon to leave a comment on a file, for example
    *original seen in person on 2 January*.
-5. When someone leaves, set the **end date** on the Details tab and save. The
+5. When someone leaves, set the **end date** on the **Details & contract**
+   tab and click **Save changes**. The
    *kept until* dates are then fixed at 5 or 7 years after that year.
 
 ## Check yourself

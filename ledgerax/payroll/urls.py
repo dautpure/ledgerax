@@ -19,6 +19,28 @@ urlpatterns = [
         views.employee_documents,
         name="employee_documents",
     ),
+    path("payroll/employees/<int:pk>/payslips/", views.employee_payslips, name="employee_payslips"),
+    path(
+        "payroll/employees/<int:pk>/payslips/<int:year>/zip/",
+        views.employee_payslips_zip,
+        name="employee_payslips_zip",
+    ),
+    path(
+        "payroll/employees/<int:pk>/jaaropgaven/",
+        views.employee_jaaropgaven,
+        name="employee_jaaropgaven",
+    ),
+    path(
+        "payroll/employees/<int:pk>/jaaropgaven/<int:year>/file/",
+        views.employee_jaaropgave_file,
+        name="employee_jaaropgave_file",
+    ),
+    path("payroll/employees/<int:pk>/wkr/", views.employee_wkr, name="employee_wkr"),
+    path(
+        "payroll/employees/<int:pk>/wkr/<int:benefit>/remove/",
+        views.employee_wkr_remove,
+        name="employee_wkr_remove",
+    ),
     path("payroll/payslips/", views.payslip_list, name="payslip_list"),
     path("payroll/jaaropgave/", views.jaaropgaven, name="jaaropgaven_current"),
     path("payroll/wkr/", views.wkr, name="wkr_current"),

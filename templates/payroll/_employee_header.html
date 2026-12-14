@@ -1,24 +1,34 @@
-{% load ui %}{# Header and tabs of an employee: Details and Documents. Needs employee, facts, n_docs, tab. #}
-<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+{% load ui %}{# Header, summary strip and tabs of an employee. Needs employee, facts, tab, counts, latest, agreement_file. #}
+<div class="mb-5 flex flex-wrap items-start justify-between gap-4">
   <div>
-    <a href="{% url 'payroll:employees' %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">Employees</a>
-    <h1 class="page-title mt-1 flex flex-wrap items-center gap-2">{{ employee.name }}
+    <p class="flex items-center gap-2 text-[13px] text-neutral-500">
+      <a href="{% url 'payroll:employees' %}" class="hover:text-neutral-800">Employees</a>
+      <span class="text-neutral-300">•</span>
+      {% if facts.employed %}<span class="badge badge-paid"><span class="size-1.5 rounded-full bg-emerald-500"></span> Active payroll</span>{% else %}<span class="badge badge-draft">Left {{ employee.end_date|date:"d-m-Y" }}</span>{% endif %}
       {% if employee.is_dga %}<span class="badge badge-sent">DGA</span>{% elif employee.is_director %}<span class="badge badge-sent">Director</span>{% endif %}
-      {% if not facts.employed %}<span class="badge badge-draft">Left {{ employee.end_date|date:"d-m-Y" }}</span>{% endif %}
-    </h1>
-    <p class="page-subtitle">#{{ employee.number }}{% if employee.job_title %} · {{ employee.job_title }}{% endif %} · employed since {{ employee.start_date|date:"d-m-Y" }}{% if employee.works_at %} · works for {{ employee.works_at.name }}{% endif %}</p>
+    </p>
+    <h1 class="page-title mt-1.5">{{ employee.name }}</h1>
+    <p class="mt-1 text-sm text-neutral-500">#{{ employee.number }}{% if employee.job_title %} · {{ employee.job_title }}{% endif %} · employed since {{ employee.start_date|date:"d-m-Y" }}{% if employee.works_at %} · works for {{ employee.works_at.name }}{% endif %}</p>
   </div>
-  <a href="{% url 'payroll:employment' employee.pk %}" class="btn btn-secondary">{% icon 'document' 'size-4' %} {% if employee.is_director %}Director agreement{% else %}Employment agreement{% endif %}</a>
+  <div class="flex flex-wrap gap-2">
+    {% if latest %}<a href="{% url 'payroll:payslips' latest.run.year latest.run.month %}?slip={{ latest.pk }}" target="_blank" rel="noopener" class="btn btn-secondary">{% icon 'document' 'size-4 text-brand-600' %} Latest payslip ({{ latest.run.first_day|date:"M Y" }})</a>{% endif %}
+    {% if agreement_file %}<a href="{% url 'attachments:download' agreement_file.pk %}" target="_blank" rel="noopener" class="btn btn-secondary">{% icon 'check' 'size-4 text-success-text' %} Signed agreement</a>
+    {% else %}<a href="{% url 'payroll:employment' employee.pk %}" target="_blank" rel="noopener" class="btn btn-secondary" title="No signed copy uploaded yet: this opens the template">{% icon 'document' 'size-4' %} {% if employee.is_director %}Director{% else %}Employment{% endif %} agreement</a>{% endif %}
+  </div>
 </div>
-<dl class="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border-subtle bg-border-subtle text-sm sm:grid-cols-3 lg:grid-cols-6" aria-label="Employee status">
-  <div class="bg-white px-4 py-3"><dt class="text-xs text-neutral-500">Salary per month</dt><dd class="mt-0.5 font-medium tabular-nums text-neutral-900">{{ employee.monthly_salary|eur }}</dd></div>
-  <div class="bg-white px-4 py-3"><dt class="text-xs text-neutral-500">Per year incl. holiday allowance</dt><dd class="mt-0.5 font-medium tabular-nums text-neutral-900">{{ facts.yearly|eur }}</dd></div>
-  <div class="bg-white px-4 py-3"><dt class="text-xs text-neutral-500">Pension</dt><dd class="mt-0.5 font-medium text-neutral-900">{% if employee.pension_employee_pct or employee.pension_employer_pct %}{{ employee.pension_employee_pct|floatformat:"-2" }}% + {{ employee.pension_employer_pct|floatformat:"-2" }}% employer{% else %}None{% endif %}</dd></div>
-  <div class="bg-white px-4 py-3"><dt class="text-xs text-neutral-500">Company car</dt><dd class="mt-0.5 font-medium text-neutral-900">{% if employee.car_list_price %}<span class="tabular-nums">{{ employee.car_list_price|eur }}</span>{% if employee.car_electric %} · electric{% endif %}{% else %}None{% endif %}</dd></div>
-  <div class="bg-white px-4 py-3"><dt class="text-xs text-neutral-500">30% ruling</dt><dd class="mt-0.5 font-medium text-neutral-900">{% if employee.ruling_30 %}Yes{% if employee.ruling_end %}, until {{ employee.ruling_end|date:"d-m-Y" }}{% endif %}{% else %}No{% endif %}</dd></div>
-  <div class="bg-white px-4 py-3"><dt class="text-xs text-neutral-500">State pension age (AOW)</dt><dd class="mt-0.5 font-medium text-neutral-900">{% if not employee.birth_date %}<span class="text-neutral-400">Date of birth missing</span>{% elif facts.aow %}Reached: AOW rates{% else %}Not reached{% endif %}</dd></div>
+<dl class="mb-6 grid grid-cols-2 overflow-hidden rounded-xl border border-border-subtle bg-white text-sm shadow-card sm:grid-cols-3 lg:grid-cols-6" aria-label="Employee status">
+  <div class="border-b border-r border-border-subtle px-5 py-4 lg:border-b-0"><dt class="text-xs text-neutral-500">Salary per month</dt><dd class="mt-1 text-base font-semibold tabular-nums text-neutral-900">{{ employee.monthly_salary|eur }}</dd></div>
+  <div class="border-b border-r border-border-subtle px-5 py-4 lg:border-b-0"><dt class="text-xs text-neutral-500">Per year incl. holiday allowance</dt><dd class="mt-1 text-base font-semibold tabular-nums text-neutral-900">{{ facts.yearly|eur }}</dd></div>
+  <div class="border-b border-r border-border-subtle px-5 py-4 lg:border-b-0"><dt class="text-xs text-neutral-500">Pension</dt><dd class="mt-1 text-base font-semibold text-neutral-900">{% if employee.pension_employee_pct or employee.pension_employer_pct %}{{ employee.pension_employee_pct|floatformat:"-2" }}% + {{ employee.pension_employer_pct|floatformat:"-2" }}% employer{% else %}None{% endif %}</dd></div>
+  <div class="border-b border-r border-border-subtle px-5 py-4 lg:border-b-0"><dt class="text-xs text-neutral-500">Company car</dt><dd class="mt-1 text-base font-semibold text-neutral-900">{% if employee.car_list_price %}<span class="tabular-nums">{{ employee.car_list_price|eur }}</span>{% if employee.car_electric %} · EV{% endif %}{% else %}None{% endif %}</dd></div>
+  <div class="border-b border-r border-border-subtle px-5 py-4 lg:border-b-0"><dt class="text-xs text-neutral-500">30% ruling</dt><dd class="mt-1 text-base font-semibold text-neutral-900">{% if employee.ruling_30 %}Yes{% if employee.ruling_end %}, until {{ employee.ruling_end|date:"d-m-Y" }}{% endif %}{% else %}No{% endif %}</dd></div>
+  <div class="border-b border-border-subtle px-5 py-4 lg:border-b-0"><dt class="text-xs text-neutral-500">State pension age (AOW)</dt><dd class="mt-1 text-base font-semibold text-neutral-900">{% if not employee.birth_date %}<span class="text-neutral-400">Date of birth missing</span>{% elif facts.aow %}Reached{% else %}Not reached{% endif %}</dd></div>
 </dl>
-<nav class="mb-6 flex gap-1 border-b border-border-subtle" aria-label="Employee">
-  <a href="{% url 'payroll:employee' employee.pk %}" class="-mb-px border-b-2 px-3 py-2 text-[13px] font-medium {% if tab == 'details' %}border-brand-600 text-neutral-900{% else %}border-transparent text-neutral-500 hover:text-neutral-800{% endif %}" {% if tab == 'details' %}aria-current="page"{% endif %}>Details</a>
-  <a href="{% url 'payroll:employee_documents' employee.pk %}" class="-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] font-medium {% if tab == 'documents' %}border-brand-600 text-neutral-900{% else %}border-transparent text-neutral-500 hover:text-neutral-800{% endif %}" {% if tab == 'documents' %}aria-current="page"{% endif %}>Documents <span class="badge badge-draft">{{ n_docs }}</span></a>
+<nav class="mb-6 flex gap-1 overflow-x-auto border-b border-border-subtle" aria-label="Employee">
+  {% url 'payroll:employee' employee.pk as u_details %}{% url 'payroll:employee_payslips' employee.pk as u_payslips %}{% url 'payroll:employee_jaaropgaven' employee.pk as u_jaar %}{% url 'payroll:employee_wkr' employee.pk as u_wkr %}{% url 'payroll:employee_documents' employee.pk as u_docs %}
+  <a href="{{ u_details }}" class="emp-tab" {% if tab == 'details' %}aria-current="page"{% endif %}>{% icon 'users' 'size-4' %} Details &amp; contract</a>
+  <a href="{{ u_payslips }}" class="emp-tab" {% if tab == 'payslips' %}aria-current="page"{% endif %}>{% icon 'receipt' 'size-4' %} Payslips <span class="emp-tab-count">{{ counts.payslips }}</span></a>
+  <a href="{{ u_jaar }}" class="emp-tab" {% if tab == 'jaaropgaven' %}aria-current="page"{% endif %}>{% icon 'calendar' 'size-4' %} Jaaropgaven <span class="emp-tab-count">{{ counts.statements }}</span></a>
+  <a href="{{ u_wkr }}" class="emp-tab" {% if tab == 'wkr' %}aria-current="page"{% endif %}>{% icon 'wallet' 'size-4' %} WKR budget <span class="emp-tab-count emp-tab-count-brand">{{ counts.wkr|eur }}</span></a>
+  <a href="{{ u_docs }}" class="emp-tab" {% if tab == 'documents' %}aria-current="page"{% endif %}>{% icon 'paperclip' 'size-4' %} Documents &amp; contracts <span class="emp-tab-count">{{ counts.documents }}</span></a>
 </nav>

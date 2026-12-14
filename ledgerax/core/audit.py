@@ -43,6 +43,7 @@ AUDITED_MODELS = (
     "payroll.PayrollProfile",
     "payroll.Employee",
     "payroll.SalaryCheck",
+    "payroll.WkrBenefit",
     "payroll.ManagementAgreement",
     "payroll.FeeReview",
     "attachments.Folder",

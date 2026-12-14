@@ -1,0 +1,16 @@
+{# A form field with an optional unit inside the input. Params: field, wrap, pre, post, badge (text shown inside on the right), hint. #}
+{% if field.widget_type == "checkbox" %}
+<label class="flex items-start gap-2.5 text-sm font-medium text-neutral-800 {{ wrap }}">{{ field }}<span>{{ field.label }}{% if field.help_text or hint %}<span class="block text-xs font-normal text-neutral-500">{{ hint|default:field.help_text }}</span>{% endif %}</span></label>
+{% else %}
+<div class="{{ wrap }}">
+  <label class="label" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="font-normal text-neutral-400">(optional)</span>{% endif %}</label>
+  <div class="relative">
+    {% if pre %}<span class="input-affix left-3">{{ pre }}</span>{% endif %}
+    {{ field }}
+    {% if post %}<span class="input-affix right-3">{{ post }}</span>{% endif %}
+    {% if badge %}<span class="absolute inset-y-0 right-2 flex items-center"><span class="badge badge-paid">{{ badge }}</span></span>{% endif %}
+  </div>
+  {% if hint or field.help_text %}<p class="mt-1 text-xs text-neutral-500">{{ hint|default:field.help_text }}</p>{% endif %}
+  {% for e in field.errors %}<p class="mt-1 text-xs font-medium text-danger-text">{{ e }}</p>{% endfor %}
+</div>
+{% endif %}

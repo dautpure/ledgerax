@@ -7,6 +7,8 @@ accountants and customer admins (see :func:`payroll_view`).
 from __future__ import annotations
 
 import datetime as dt
+import io
+import zipfile
 from collections.abc import Callable
 from functools import wraps
 from typing import Any
@@ -22,8 +24,9 @@ from django.views.decorators.http import require_POST
 
 from ledgerax.attachments import services as attachment_services
 from ledgerax.books.posting import PostingError
+from ledgerax.core import audit
 from ledgerax.corporate.models import Shareholder
-from ledgerax.payroll import dga, doc_types, services
+from ledgerax.payroll import dga, doc_types, employee_card, services
 from ledgerax.payroll import documents as employee_files
 from ledgerax.payroll.forms import (
     EmployeeForm,
@@ -31,9 +34,11 @@ from ledgerax.payroll.forms import (
     PayRunForm,
     PayslipForm,
     SalaryCheckForm,
+    WkrBenefitForm,
     WkrYearForm,
+    iban_is_valid,
 )
-from ledgerax.payroll.models import Employee, ManagementAgreement, PayRun, Payslip
+from ledgerax.payroll.models import Employee, ManagementAgreement, PayRun, Payslip, WkrBenefit
 from ledgerax.payroll.rates import rates_for
 from ledgerax.tenancy.models import Company
 from ledgerax.web.access import can_write, company_view, shell
@@ -271,32 +276,221 @@ def employee_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
             form.save()
             attachment_services.extend_retention(employee)
             messages.success(request, f"{employee.name} saved.")
-            return redirect("payroll:employees")
+            return redirect("payroll:employee", employee.pk)
     rates, _ = rates_for(dt.date.today().year)
-    context = {"form": form, "employee": employee, "rates": rates, "tab": "details"}
+    iban = employee.iban if employee.pk else ""
+    context = {
+        "form": form,
+        "employee": employee,
+        "rates": rates,
+        "tab": "details",
+        "iban_ok": bool(iban) and iban_is_valid(iban),
+        "allowance_month": (
+            employee.travel_km * rates.km_allowance + employee.home_days * rates.home_allowance
+        ),
+    }
     if employee.pk:
-        context.update(_employee_header(employee))
+        context.update(_employee_header(request, employee, "details"))
     return shell(request, "payroll/employee_form.html", context, "employees")
 
 
-def _employee_header(employee: Employee) -> dict[str, Any]:
-    """Context for the header and tabs shared by the employee's Details and Documents tabs.
+def _employee_header(request: HttpRequest, employee: Employee, tab: str) -> dict[str, Any]:
+    """Context for the header, summary strip and tabs shared by every employee tab.
 
     Args:
+        request: The current request.
         employee: A saved employee.
+        tab: The open tab.
 
     Returns:
         Template context.
     """
+    year = dt.date.today().year
+    files = attachment_services.for_record(employee)
+    wkr = employee_card.wkr_employee(employee, year)
     return {
+        "employee": employee,
+        "tab": tab,
         "facts": employee_files.status_facts(employee),
-        "n_docs": attachment_services.for_record(employee).count(),
+        "latest": employee_card.latest_payslip(employee),
+        "agreement_file": employee_card.signed_agreement(employee),
+        "this_year": year,
+        "counts": {
+            "payslips": Payslip.objects.filter(employee=employee, run__year=year).count(),
+            "statements": len(employee_card.statement_years(employee)),
+            "wkr": wkr.total,
+            "documents": files.filter(generated=False).count(),
+        },
     }
+
+
+def _tab_year(request: HttpRequest, employee: Employee) -> int:
+    """The year picked on a tab, limited to the years the person was employed.
+
+    Args:
+        request: GET with an optional ``?year=``.
+        employee: The employee.
+
+    Returns:
+        The year.
+    """
+    years = employee_card.years_employed(employee)
+    year = _year(request)
+    return year if year in years else years[0]
+
+
+@payroll_view("employees")
+def employee_payslips(request: HttpRequest, pk: int) -> HttpResponse:
+    """The employee's Payslips tab: year-to-date totals and one row per month.
+
+    Args:
+        request: GET with an optional ``?year=``.
+        pk: Employee id.
+
+    Returns:
+        The page.
+    """
+    employee = _employee(request, pk)
+    year = _tab_year(request, employee)
+    context = {
+        **_employee_header(request, employee, "payslips"),
+        "year": year,
+        "years": employee_card.years_employed(employee),
+        "p": employee_card.payslip_year(employee, year),
+        "profile": services.profile_for(employee.company),
+    }
+    return shell(request, "payroll/employee_payslips.html", context, "employees")
+
+
+@payroll_view("employees")
+def employee_payslips_zip(request: HttpRequest, pk: int, year: int) -> HttpResponse:
+    """Download every filed payslip PDF of a year as one ZIP file.
+
+    Args:
+        request: GET.
+        pk: Employee id.
+        year: Calendar year.
+
+    Returns:
+        The ZIP file.
+    """
+    employee = _employee(request, pk)
+    p = employee_card.payslip_year(employee, year)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for row in p.rows:
+            if row.pdf is not None:
+                with row.pdf.file.open("rb") as fh:
+                    zf.writestr(row.pdf.name, fh.read())
+    response = HttpResponse(buf.getvalue(), content_type="application/zip")
+    name = f"payslips-{year}-{employee.number}.zip"
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
+    response["Cache-Control"] = "private, no-store"
+    audit.record("payroll.payslips_zip", obj=employee, summary=f"Downloaded payslips {year}")
+    return response
+
+
+@payroll_view("employees")
+def employee_jaaropgaven(request: HttpRequest, pk: int) -> HttpResponse:
+    """The employee's Jaaropgaven tab: one card per year and the list of statements.
+
+    Args:
+        request: GET.
+        pk: Employee id.
+
+    Returns:
+        The page.
+    """
+    employee = _employee(request, pk)
+    context = {
+        **_employee_header(request, employee, "jaaropgaven"),
+        "statements": employee_card.statement_years(employee),
+    }
+    return shell(request, "payroll/employee_jaaropgaven.html", context, "employees")
+
+
+@payroll_view("employees")
+@require_POST
+def employee_jaaropgave_file(request: HttpRequest, pk: int, year: int) -> HttpResponse:
+    """Save one employee's salary statement of a year as a PDF in their documents.
+
+    Args:
+        request: POST.
+        pk: Employee id.
+        year: Calendar year.
+
+    Returns:
+        A redirect to the Jaaropgaven tab.
+    """
+    employee = _employee(request, pk)
+    if employee_files.file_jaaropgave(employee, year, request.user) is None:  # type: ignore[arg-type]
+        messages.info(request, f"The {year} statement in the documents is already up to date.")
+    else:
+        messages.success(request, f"Salary statement {year} saved in the documents.")
+    return redirect("payroll:employee_jaaropgaven", pk)
+
+
+@payroll_view("employees")
+def employee_wkr(request: HttpRequest, pk: int) -> HttpResponse:
+    """The employee's WKR tab: perks given outside the payslip and the company budget.
+
+    Args:
+        request: GET with an optional ``?year=``, or POST with a new perk.
+        pk: Employee id.
+
+    Returns:
+        The page, or a redirect after saving.
+    """
+    employee = _employee(request, pk)
+    year = _tab_year(request, employee)
+    benefit = WkrBenefit(
+        account_id=employee.account_id,
+        employee=employee,
+        date=dt.date.today() if year == dt.date.today().year else dt.date(year, 12, 31),
+    )
+    form = WkrBenefitForm(request.POST or None, instance=benefit)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"{benefit.description} logged for {employee.name}.")
+        url = reverse("payroll:employee_wkr", args=[pk])
+        return redirect(f"{url}?year={benefit.date.year}")
+    rates, _ = rates_for(year)
+    context = {
+        **_employee_header(request, employee, "wkr"),
+        "year": year,
+        "years": employee_card.years_employed(employee),
+        "w": employee_card.wkr_employee(employee, year),
+        "form": form,
+        "rates": rates,
+        "show_form": request.method == "POST",
+    }
+    return shell(request, "payroll/employee_wkr.html", context, "employees")
+
+
+@payroll_view("employees")
+@require_POST
+def employee_wkr_remove(request: HttpRequest, pk: int, benefit: int) -> HttpResponse:
+    """Delete a logged WKR perk.
+
+    Args:
+        request: POST.
+        pk: Employee id.
+        benefit: The perk's id.
+
+    Returns:
+        A redirect to the WKR tab.
+    """
+    employee = _employee(request, pk)
+    row = get_object_or_404(WkrBenefit, pk=benefit, employee=employee)
+    year = row.date.year
+    row.delete()
+    messages.success(request, f"{row.description} removed.")
+    return redirect(f"{reverse('payroll:employee_wkr', args=[pk])}?year={year}")
 
 
 @payroll_view("employees")
 def employee_documents(request: HttpRequest, pk: int) -> HttpResponse:
-    """The employee's Documents tab: files per document type, with comments.
+    """The employee's Documents tab: signed documents and HR files, with comments.
 
     Args:
         request: GET, or POST with ``files``, ``category`` and an optional ``note``.
@@ -332,17 +526,15 @@ def employee_documents(request: HttpRequest, pk: int) -> HttpResponse:
             else:
                 names = ", ".join(a.name for a in added)
                 messages.success(request, f"Saved in {employee.name}'s documents: {names}.")
-        url = reverse("payroll:employee_documents", args=[pk])
-        return redirect(f"{url}#type-{category}" if category else url)
+        return redirect("payroll:employee_documents", pk)
     context = {
-        "employee": employee,
-        "groups": employee_files.groups(employee, can_write=writable),
+        **_employee_header(request, employee, "documents"),
+        "docs": employee_card.document_rows(employee, can_write=writable),
+        "missing": employee_card.missing_types(employee),
         "upload_choices": doc_types.UPLOAD_CHOICES,
         "preselect": request.GET.get("type", ""),
         "accept": attachment_services.ACCEPT,
         "max_mb": attachment_services.MAX_BYTES // (1024 * 1024),
-        "tab": "documents",
-        **_employee_header(employee),
     }
     return shell(request, "payroll/employee_documents.html", context, "employees")
 
