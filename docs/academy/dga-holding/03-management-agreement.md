@@ -18,7 +18,7 @@ The fee must be **at arm's length** and on paper. Three common ways to set it:
 
 ## Do it in Ledgerax
 
-1. Switch to the **holding**, go to *Team → Management fee* and click **New
+1. Switch to the **holding**, go to *Payroll → Management fee* and click **New
    agreement**.
 2. Client: the werk-BV. Director: you. Start date, services, hours per week.
 3. Pick the fee method and fill in its figures. Click **Save**.

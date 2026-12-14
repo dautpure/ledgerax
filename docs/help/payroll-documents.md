@@ -21,7 +21,7 @@ inspector a five-minute job.
 
 ## How to do it in Ledgerax
 
-1. Go to *Payroll → Documents* and pick the year.
+1. Go to *Payroll → Payroll documents* and pick the year.
 2. Find the document:
     * **Per employee**: employment or director agreement, salary statement
       (jaaropgave), and for a DGA the customary salary substantiation and the

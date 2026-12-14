@@ -63,7 +63,9 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
 - `ledgerax/payroll`: employees, pay runs and payslips (`calc.py`, rates per year in `rates.py`), wage tax return
   figures (prepared, never filed), jaaropgave, WKR, DGA customary salary (`dga.py`) and the group management fee
   (`fees.py`: draft invoice in the provider, draft bill in the client; no VAT inside a VAT unity, code `SFE`).
-  Payroll screens are open only to owners, accountants and customer admins (`TenantContext.sees_payroll`)
+  Payroll screens (own sidebar section) are open only to owners, accountants and customer admins (`TenantContext.sees_payroll`).
+  Employee file: typed attachments (`doc_types.py`, retention after employment ends), payslip/jaaropgave PDFs filed on booking
+  (`documents.py`, `pdf.py`, ReportLab)
 - `ledgerax/attachments`: one generic `Attachment` (proof files) for every record listed in `registry.py`;
   `{% attachments_card obj %}` on the screen. Never deleted within 7 years (DB trigger + S3 Object Lock); "remove" hides
 - `ledgerax/helpcenter`: `/help/` and `/academy/`, rendered from `docs/help` and `docs/academy` (`export_help` for AI)

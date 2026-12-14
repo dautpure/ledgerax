@@ -3,7 +3,7 @@ title: DGA customary salary (gebruikelijk loon)
 summary: Check that each director-shareholder takes at least the salary the law requires, and print the substantiation and the salary resolution.
 section: Payroll and DGA
 order: 5
-screens: [payroll:salary_checks, payroll:salary_check, payroll:salary_check_print, payroll:salary_resolution]
+screens: [payroll:salary_checks, payroll:salary_checks_current, payroll:salary_check, payroll:salary_check_print, payroll:salary_resolution]
 audience: owners, accountants and customer admins
 keywords: [gebruikelijk loon, gebruikelijkloonregeling, dga salaris, customary salary, reasonable salary, 58000, directeur-grootaandeelhouder]
 ---
@@ -31,7 +31,7 @@ resolution**.
 
 1. Make sure the DGA is an [employee](employees.md) with *Director-shareholder
    (DGA)* ticked.
-2. Go to *Payroll → DGA customary salary check*. Each DGA shows the minimum
+2. Go to *Payroll → Customary salary*. Each DGA shows the minimum
    that follows from the rule, the contract salary for the year (including
    holiday allowance), what has been paid so far and whether it meets the
    rule. Check: it says *Meets the rule*, or warns that the salary is too low.

@@ -12,7 +12,7 @@ from functools import wraps
 from typing import Any
 
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.http import HttpRequest, HttpResponse
@@ -20,9 +20,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from ledgerax.attachments import services as attachment_services
 from ledgerax.books.posting import PostingError
 from ledgerax.corporate.models import Shareholder
-from ledgerax.payroll import dga, services
+from ledgerax.payroll import dga, doc_types, services
+from ledgerax.payroll import documents as employee_files
 from ledgerax.payroll.forms import (
     EmployeeForm,
     PayrollProfileForm,
@@ -186,7 +188,7 @@ def index(request: HttpRequest) -> HttpResponse:
     return shell(request, "payroll/index.html", context, "payroll")
 
 
-@payroll_view("payroll")
+@payroll_view("payroll-settings")
 def settings_view(request: HttpRequest) -> HttpResponse:
     """The employer's payroll settings.
 
@@ -203,7 +205,9 @@ def settings_view(request: HttpRequest) -> HttpResponse:
         messages.success(request, "Payroll settings saved.")
         return redirect("payroll:index")
     rates, _ = rates_for(dt.date.today().year)
-    return shell(request, "payroll/settings.html", {"form": form, "rates": rates}, "payroll")
+    return shell(
+        request, "payroll/settings.html", {"form": form, "rates": rates}, "payroll-settings"
+    )
 
 
 # --- Employees ----------------------------------------------------------------
@@ -221,8 +225,12 @@ def employees(request: HttpRequest) -> HttpResponse:
     """
     company = request.company  # type: ignore[attr-defined]
     staff = list(Employee.objects.filter(company=company).select_related("works_at"))
+    missing = employee_files.missing_counts(staff)
+    counts = attachment_services.attachment_counts(staff)
     for e in staff:
         e.yearly = dga.yearly_salary(e)  # type: ignore[attr-defined]
+        e.missing_docs = missing.get(e.pk, [])  # type: ignore[attr-defined]
+        e.n_docs = counts.get(e.pk, 0)  # type: ignore[attr-defined]
     seconded = Employee.objects.filter(works_at=company).select_related("company")
     context = {"staff": staff, "seconded": seconded, "today": dt.date.today()}
     return shell(request, "payroll/employees.html", context, "employees")
@@ -261,11 +269,82 @@ def employee_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
             return redirect("payroll:employees")
         if form.is_valid():
             form.save()
+            attachment_services.extend_retention(employee)
             messages.success(request, f"{employee.name} saved.")
             return redirect("payroll:employees")
     rates, _ = rates_for(dt.date.today().year)
-    context = {"form": form, "employee": employee, "rates": rates}
+    context = {"form": form, "employee": employee, "rates": rates, "tab": "details"}
+    if employee.pk:
+        context.update(_employee_header(employee))
     return shell(request, "payroll/employee_form.html", context, "employees")
+
+
+def _employee_header(employee: Employee) -> dict[str, Any]:
+    """Context for the header and tabs shared by the employee's Details and Documents tabs.
+
+    Args:
+        employee: A saved employee.
+
+    Returns:
+        Template context.
+    """
+    return {
+        "facts": employee_files.status_facts(employee),
+        "n_docs": attachment_services.for_record(employee).count(),
+    }
+
+
+@payroll_view("employees")
+def employee_documents(request: HttpRequest, pk: int) -> HttpResponse:
+    """The employee's Documents tab: files per document type, with comments.
+
+    Args:
+        request: GET, or POST with ``files``, ``category`` and an optional ``note``.
+        pk: Employee id.
+
+    Returns:
+        The page, or a redirect after uploading.
+    """
+    employee = _employee(request, pk)
+    writable = can_write(request)
+    if request.method == "POST":
+        if not writable:
+            raise PermissionDenied("Read-only")
+        category = request.POST.get("category", "")
+        files = request.FILES.getlist("files")
+        if category not in dict(doc_types.UPLOAD_CHOICES):
+            messages.error(request, "Pick what kind of document it is.")
+        elif not files:
+            messages.error(request, "Choose a file to upload.")
+        else:
+            try:
+                added = attachment_services.add(
+                    employee,
+                    files,
+                    request.user,
+                    request.POST.get("note", ""),
+                    tags=request.POST.get("tags", ""),
+                    category=category,
+                )
+            except ValidationError as exc:
+                for msg in exc.messages:
+                    messages.error(request, msg)
+            else:
+                names = ", ".join(a.name for a in added)
+                messages.success(request, f"Saved in {employee.name}'s documents: {names}.")
+        url = reverse("payroll:employee_documents", args=[pk])
+        return redirect(f"{url}#type-{category}" if category else url)
+    context = {
+        "employee": employee,
+        "groups": employee_files.groups(employee, can_write=writable),
+        "upload_choices": doc_types.UPLOAD_CHOICES,
+        "preselect": request.GET.get("type", ""),
+        "accept": attachment_services.ACCEPT,
+        "max_mb": attachment_services.MAX_BYTES // (1024 * 1024),
+        "tab": "documents",
+        **_employee_header(employee),
+    }
+    return shell(request, "payroll/employee_documents.html", context, "employees")
 
 
 # --- Pay runs -----------------------------------------------------------------
@@ -447,7 +526,7 @@ def _employer_context(company: Company) -> dict[str, Any]:
     return {"company": company, "profile": services.profile_for(company)}
 
 
-@payroll_view("payroll")
+@payroll_view("payslips")
 def payslips_print(request: HttpRequest, year: int, month: int) -> HttpResponse:
     """Printable payslips of a run, one per page, or one payslip with ``?slip=``.
 
@@ -472,7 +551,7 @@ def payslips_print(request: HttpRequest, year: int, month: int) -> HttpResponse:
     return render(request, "payroll/payslips_print.html", context)
 
 
-@payroll_view("payroll")
+@payroll_view("payslips")
 def wage_return(request: HttpRequest, year: int, month: int) -> HttpResponse:
     """The month's wage tax return figures, ready to copy (Ledgerax never files it).
 
@@ -497,17 +576,18 @@ def wage_return(request: HttpRequest, year: int, month: int) -> HttpResponse:
     return render(request, "payroll/wage_return_print.html", context)
 
 
-@payroll_view("payroll")
-def jaaropgaven(request: HttpRequest, year: int) -> HttpResponse:
+@payroll_view("jaaropgave")
+def jaaropgaven(request: HttpRequest, year: int | None = None) -> HttpResponse:
     """The year's salary statements (jaaropgaven), one row per employee.
 
     Args:
         request: GET.
-        year: Calendar year.
+        year: Calendar year; without it the current year (last year in January).
 
     Returns:
         The page.
     """
+    year = year or _default_year(statements=True)
     company = request.company  # type: ignore[attr-defined]
     first, last = dt.date(year, 1, 1), dt.date(year, 12, 31)
     statements = [
@@ -516,11 +596,101 @@ def jaaropgaven(request: HttpRequest, year: int) -> HttpResponse:
         if e.employed_in(first, last)
     ]
     open_runs = PayRun.objects.filter(company=company, year=year, status=PayRun.Status.DRAFT)
-    context = {"year": year, "statements": statements, "open_runs": open_runs}
-    return shell(request, "payroll/jaaropgaven.html", context, "payroll")
+    context = {
+        "year": year,
+        "statements": statements,
+        "open_runs": open_runs,
+        "can_write": can_write(request),
+    }
+    return shell(request, "payroll/jaaropgaven.html", context, "jaaropgave")
 
 
-@payroll_view("payroll")
+@payroll_view("jaaropgave")
+@require_POST
+def jaaropgaven_file(request: HttpRequest, year: int) -> HttpResponse:
+    """Save every salary statement of a year as a PDF in the employees' documents.
+
+    Ledgerax does this by itself when December is booked; this button is for
+    a statement needed earlier, or after a correction.
+
+    Args:
+        request: POST.
+        year: Calendar year.
+
+    Returns:
+        A redirect to the statements.
+    """
+    if not can_write(request):
+        raise PermissionDenied("Read-only")
+    company = request.company  # type: ignore[attr-defined]
+    first, last = dt.date(year, 1, 1), dt.date(year, 12, 31)
+    filed = 0
+    for e in Employee.objects.filter(company=company):
+        if e.employed_in(first, last):
+            filed += employee_files.file_jaaropgave(e, year, request.user) is not None  # type: ignore[arg-type]
+    if filed:
+        messages.success(request, f"{filed} salary statement(s) saved in the employees' documents.")
+    else:
+        messages.info(request, "Nothing new to save: the documents already hold these statements.")
+    return redirect("payroll:jaaropgaven", year)
+
+
+def _default_year(*, statements: bool = False) -> int:
+    """The year a year-less payroll link opens.
+
+    Args:
+        statements: For salary statements, which are made in January for
+            the year before.
+
+    Returns:
+        The year.
+    """
+    today = dt.date.today()
+    return today.year - 1 if statements and today.month == 1 else today.year
+
+
+@payroll_view("payslips")
+def payslip_list(request: HttpRequest) -> HttpResponse:
+    """Every payslip and wage tax return of a year: one row per month, one column per employee.
+
+    Args:
+        request: GET with an optional ``?year=``.
+
+    Returns:
+        The page.
+    """
+    company = request.company  # type: ignore[attr-defined]
+    year = _year(request)
+    runs = {
+        r.month: r
+        for r in PayRun.objects.filter(company=company, year=year).prefetch_related(
+            "payslips__employee"
+        )
+    }
+    staff = [
+        e
+        for e in Employee.objects.filter(company=company)
+        if e.employed_in(dt.date(year, 1, 1), dt.date(year, 12, 31))
+    ]
+    rows = []
+    for month in range(1, 13):
+        run = runs.get(month)
+        slips = {s.employee_id: s for s in run.payslips.all()} if run else {}
+        rows.append(
+            {
+                "month": month,
+                "name": MONTHS[month - 1],
+                "run": run,
+                "cells": [slips.get(e.pk) for e in staff],
+                "totals": services.totals(list(slips.values())) if slips else None,
+                "due": services.return_due_date(year, month),
+            }
+        )
+    context = {"year": year, "rows": rows, "staff": staff}
+    return shell(request, "payroll/payslip_list.html", context, "payslips")
+
+
+@payroll_view("jaaropgave")
 def jaaropgave_print(request: HttpRequest, pk: int, year: int) -> HttpResponse:
     """One employee's printable salary statement.
 
@@ -541,17 +711,18 @@ def jaaropgave_print(request: HttpRequest, pk: int, year: int) -> HttpResponse:
     return render(request, "payroll/jaaropgave_print.html", context)
 
 
-@payroll_view("payroll")
-def wkr(request: HttpRequest, year: int) -> HttpResponse:
+@payroll_view("wkr")
+def wkr(request: HttpRequest, year: int | None = None) -> HttpResponse:
     """The work-related costs scheme (WKR) of a year.
 
     Args:
         request: GET, or POST with the other costs.
-        year: Calendar year.
+        year: Calendar year; the current year without it.
 
     Returns:
         The page, or a redirect after saving.
     """
+    year = year or _default_year()
     company = request.company  # type: ignore[attr-defined]
     row = services.wkr_year(company, year)
     form = WkrYearForm(request.POST or None, instance=row)
@@ -566,7 +737,7 @@ def wkr(request: HttpRequest, year: int) -> HttpResponse:
         "o": services.wkr_overview(company, year),
         "rates": rates,
     }
-    return shell(request, "payroll/wkr.html", context, "payroll")
+    return shell(request, "payroll/wkr.html", context, "wkr")
 
 
 @payroll_view("employees")
@@ -600,27 +771,28 @@ def employment_agreement(request: HttpRequest, pk: int) -> HttpResponse:
 # --- DGA customary salary -----------------------------------------------------
 
 
-@payroll_view("payroll")
-def salary_checks(request: HttpRequest, year: int) -> HttpResponse:
+@payroll_view("salary-check")
+def salary_checks(request: HttpRequest, year: int | None = None) -> HttpResponse:
     """The customary salary check of every DGA on the payroll.
 
     Args:
         request: GET.
-        year: Calendar year.
+        year: Calendar year; the current year without it.
 
     Returns:
         The page.
     """
+    year = year or _default_year()
     company = request.company  # type: ignore[attr-defined]
     outcomes = [
         dga.evaluate(dga.check_for(e, year))
         for e in Employee.objects.filter(company=company, is_dga=True)
     ]
     context = {"year": year, "outcomes": outcomes, "norm": rates_for(year)[0].customary_salary}
-    return shell(request, "payroll/salary_checks.html", context, "payroll")
+    return shell(request, "payroll/salary_checks.html", context, "salary-check")
 
 
-@payroll_view("payroll")
+@payroll_view("salary-check")
 def salary_check(request: HttpRequest, pk: int, year: int) -> HttpResponse:
     """One DGA's customary salary check: inputs, outcome and the documents.
 
@@ -640,10 +812,10 @@ def salary_check(request: HttpRequest, pk: int, year: int) -> HttpResponse:
         messages.success(request, "Saved.")
         return redirect("payroll:salary_check", year=year, pk=pk)
     context = {"form": form, "o": dga.evaluate(check), "e": employee, "year": year}
-    return shell(request, "payroll/salary_check.html", context, "payroll")
+    return shell(request, "payroll/salary_check.html", context, "salary-check")
 
 
-@payroll_view("payroll")
+@payroll_view("salary-check")
 def salary_check_print(request: HttpRequest, pk: int, year: int) -> HttpResponse:
     """Printable substantiation of the DGA's salary (onderbouwing gebruikelijk loon).
 
@@ -670,7 +842,7 @@ def salary_check_print(request: HttpRequest, pk: int, year: int) -> HttpResponse
     return render(request, "payroll/salary_check_print.html", context)
 
 
-@payroll_view("payroll")
+@payroll_view("salary-check")
 def salary_resolution(request: HttpRequest, pk: int, year: int) -> HttpResponse:
     """Printable shareholders' resolution setting the director's salary for a year.
 
@@ -695,7 +867,7 @@ def salary_resolution(request: HttpRequest, pk: int, year: int) -> HttpResponse:
     return render(request, "payroll/salary_resolution_print.html", context)
 
 
-@payroll_view("payroll")
+@payroll_view("payroll-documents")
 def documents(request: HttpRequest) -> HttpResponse:
     """Every payroll and management fee document of a year in one list.
 
@@ -716,4 +888,4 @@ def documents(request: HttpRequest) -> HttpResponse:
         ).select_related("company", "client"),
         "can_write": can_write(request),
     }
-    return shell(request, "payroll/documents.html", context, "payroll")
+    return shell(request, "payroll/documents.html", context, "payroll-documents")

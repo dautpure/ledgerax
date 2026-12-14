@@ -245,9 +245,8 @@ def _seed_account() -> DemoSummary:
     seed_company_compliance(holding, companies, operating, owner)  # type: ignore[arg-type]
     employees = seed_company_payroll(holding, werk_bvs[0], owner)  # type: ignore[arg-type]
     seed_handled_history(companies, owner)  # type: ignore[arg-type]
-    attachments = 0
     for company in operating:
-        attachments += seed_company_attachments(company, owner)  # type: ignore[arg-type]
+        seed_company_attachments(company, owner)  # type: ignore[arg-type]
     account_id: int = holding.account_id  # type: ignore[attr-defined]
     return DemoSummary(
         accounts=1,
@@ -262,7 +261,8 @@ def _seed_account() -> DemoSummary:
         items=books.items,
         bank_lines=bank_lines,
         employees=employees,
-        attachments=attachments,
+        # Counted in the database: booking the payroll also files payslips.
+        attachments=Attachment.objects.filter(account_id=account_id).count(),
     )
 
 

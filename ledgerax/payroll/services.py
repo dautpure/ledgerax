@@ -400,7 +400,11 @@ def check(run: PayRun) -> list[str]:
 
 
 def book(run: PayRun, user: User | None = None) -> PayRun:
-    """Book a draft pay run.
+    """Book a draft pay run and file its payslips with the employees.
+
+    The payslips (and, for December or a last month of employment, the
+    salary statement) are filed as PDFs in each employee's documents; see
+    :func:`ledgerax.payroll.documents.after_booking`.
 
     Args:
         run: The run.
@@ -435,11 +439,17 @@ def book(run: PayRun, user: User | None = None) -> PayRun:
         run.booked_at, run.booked_by = timezone.now(), user
         run.save(update_fields=["entry", "status", "booked_at", "booked_by"])
         audit.record("payroll.book", obj=run, summary=f"Booked {run}: net {t.net_pay}")
+        from ledgerax.payroll.documents import after_booking
+
+        after_booking(run, user)
     return run
 
 
 def undo(run: PayRun, user: User | None = None) -> PayRun:
     """Reverse a booked pay run and make it a draft again.
+
+    The payslip PDFs it filed are withdrawn (kept, but hidden), because the
+    figures may change before it is booked again.
 
     Args:
         run: The booked run.
@@ -466,6 +476,9 @@ def undo(run: PayRun, user: User | None = None) -> PayRun:
         run.save(update_fields=["entry", "status", "booked_at", "booked_by"])
         reverse_entry(entry, user=user, description=f"Undo {run}")
         audit.record("payroll.undo", obj=run, summary=f"Undid {run}")
+        from ledgerax.payroll.documents import after_undo
+
+        after_undo(run)
     return run
 
 

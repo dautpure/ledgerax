@@ -16,7 +16,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from ledgerax.attachments import folders, services
-from ledgerax.attachments.models import Attachment, Folder
+from ledgerax.attachments.models import Attachment, AttachmentComment, Folder
 from ledgerax.attachments.registry import TARGETS, Target, target_for
 from ledgerax.crm.models import Contact
 from ledgerax.web.access import company_view, may_write_in, shell
@@ -520,6 +520,7 @@ def attachment_edit(request: HttpRequest, pk: int) -> HttpResponse:
     target = target_for(obj) if obj is not None else None
     context = {
         "a": att,
+        "comments": att.comments.select_related("author"),
         "record": obj,
         "kind": target.kind(obj) if target and obj is not None else "Record",
         "record_url": target.url(obj) if target and obj is not None else "",
@@ -557,3 +558,52 @@ def move(request: HttpRequest) -> HttpResponse:
             where = target.path if target else "no folder"
             messages.success(request, f"{n} file{'s' if n != 1 else ''} moved to {where}.")
     return _back(request, _archive_url(target))
+
+
+@company_view("documents")
+@require_POST
+def comment(request: HttpRequest, pk: int) -> HttpResponse:
+    """Write a comment on a file.
+
+    Args:
+        request: POST with ``body`` and optional ``next``.
+        pk: Attachment id.
+
+    Returns:
+        A redirect back.
+    """
+    att = _attachment(request, pk)
+    obj = att.target
+    target = target_for(obj) if obj is not None else None
+    if target is not None and obj is not None:
+        _check_group_write(request, target, obj)
+    try:
+        services.add_comment(att, request.user, request.POST.get("body", ""))
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+    else:
+        messages.success(request, f"Comment added to {att.name}.")
+    return _back(request, reverse("attachments:edit", args=[att.pk]))
+
+
+@company_view("documents")
+@require_POST
+def comment_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    """Delete one's own comment.
+
+    Args:
+        request: POST with optional ``next``.
+        pk: Comment id.
+
+    Returns:
+        A redirect back.
+    """
+    note = get_object_or_404(AttachmentComment.objects.select_related("attachment"), pk=pk)
+    att = _attachment(request, note.attachment_id)
+    try:
+        services.delete_comment(note, request.user)
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+    else:
+        messages.success(request, "Comment deleted.")
+    return _back(request, reverse("attachments:edit", args=[att.pk]))

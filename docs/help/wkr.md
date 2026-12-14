@@ -3,7 +3,7 @@ title: Staff perks budget (WKR)
 summary: Track the tax-free budget for staff perks under the work-related costs scheme, and see if a final levy is due.
 section: Payroll and DGA
 order: 4
-screens: [payroll:wkr]
+screens: [payroll:wkr, payroll:wkr_current]
 audience: owners, accountants and customer admins
 keywords: [werkkostenregeling, wkr, vrije ruimte, eindheffing, kerstpakket, christmas gift, perks, fringe benefits]
 ---
@@ -25,7 +25,7 @@ legal maximum) and don't count.
 
 1. On a payslip, enter perks under the WKR in the **perks** field; they
    count against the budget automatically.
-2. Go to *Payroll → Staff perks budget* and pick the year.
+2. Go to *Payroll → WKR budget* and pick the year.
 3. Under **Perks not paid through payroll**, enter what you paid outside payroll (for example a Christmas gift
    paid with the company card) and click **Save**.
 4. Check the card: the wage bill (booked months), the budget, perks used and

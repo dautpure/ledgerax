@@ -3,7 +3,7 @@ title: Salary statements (jaaropgave)
 summary: The yearly salary statement every employee needs for their income tax return, from the booked payslips.
 section: Payroll and DGA
 order: 3
-screens: [payroll:jaaropgaven, payroll:jaaropgave]
+screens: [payroll:jaaropgaven, payroll:jaaropgaven_current, payroll:jaaropgave, payroll:jaaropgaven_file]
 audience: owners, accountants and customer admins
 keywords: [jaaropgave, jaaropgaaf, annual salary statement, inkomstenbelasting, ib, aangifte]
 ---
@@ -21,9 +21,9 @@ Belastingdienst prefills the same figures from your wage tax returns.
 
 ## How to do it in Ledgerax
 
-1. Make sure every month of the year is **booked** on *Team → Payroll*.
+1. Make sure every month of the year is **booked** on *Payroll → Pay runs*.
    Months still in draft are left out, and the page warns you.
-2. Go to *Payroll → Salary statements* and pick the year. Check each
+2. Go to *Payroll → Jaaropgaven* and pick the year. Check each
    employee's totals: wage for wage tax, wage tax withheld and the labour tax
    credit applied.
 3. Click **Statement** next to an employee, then print or save it as PDF.

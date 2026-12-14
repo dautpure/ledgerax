@@ -1,0 +1,86 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ employee.name }} · Documents{% endblock %}
+{% block crumb %}{{ employee.name }}{% endblock %}
+{% block content %}
+{% include "payroll/_employee_header.html" %}
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+  <div class="space-y-6 xl:col-span-2">
+    {% for g in groups %}
+    <section class="card" id="type-{{ g.type.code }}">
+      <div class="card-header">
+        <h2 class="card-title flex items-center gap-2">{{ g.type.label }}{% if g.rows %} <span class="badge badge-draft">{{ g.rows|length }}</span>{% endif %}</h2>
+        {% if g.missing %}<span class="badge badge-warning">Missing</span>{% elif g.type.generated %}<span class="text-xs text-neutral-500">Filed by Ledgerax</span>{% elif can_write %}<a href="?type={{ g.type.code }}#upload" class="text-xs font-medium text-brand-600 hover:text-brand-700">Upload</a>{% endif %}
+      </div>
+      {% if g.rows %}
+      <ul class="divide-y divide-neutral-100">
+        {% for r in g.rows %}{% with a=r.attachment %}
+        <li class="px-5 py-3 text-sm">
+          <div class="flex items-center gap-3">
+            <span class="inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-[10px] font-semibold tracking-wide text-neutral-600">{{ a.extension|truncatechars:5 }}</span>
+            <div class="min-w-0 flex-1">
+              <a href="{% url 'attachments:download' a.pk %}" target="_blank" rel="noopener" class="block truncate font-medium text-brand-600 hover:text-brand-700" title="{{ a.name }}">{{ a.note|default:a.name }}</a>
+              <p class="truncate text-xs text-neutral-500">{% if a.note %}{{ a.name }} · {% endif %}{{ a.size|filesizeformat }} · {% if a.generated %}filed by Ledgerax{% else %}uploaded{% endif %} {{ a.uploaded_at|date:"d-m-Y" }}{% if a.uploaded_by and not a.generated %} by {{ a.uploaded_by.get_full_name|default:a.uploaded_by.email }}{% endif %} · kept until {{ a.retain_until|date:"d-m-Y" }}</p>
+            </div>
+            <button type="button" data-toggle-comments class="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs {% if a.n_comments %}font-medium text-brand-600{% else %}text-neutral-500{% endif %} hover:bg-neutral-50" title="Comments" aria-expanded="{% if a.n_comments %}true{% else %}false{% endif %}">{% icon 'chat' 'size-4' %} {{ a.n_comments }}<span class="sr-only"> comments</span></button>
+            {% if r.can_remove %}
+            <form method="post" action="{% url 'attachments:remove' a.pk %}" onsubmit="return confirm('Remove {{ a.name|escapejs }}? The file stays in the documents archive.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-sm">Remove</button></form>
+            {% elif r.lock_reason and can_write %}
+            <span class="text-neutral-400" title="{{ r.lock_reason }}">{% icon 'lock' 'size-4' %}<span class="sr-only">{{ r.lock_reason }}</span></span>
+            {% endif %}
+          </div>
+          <div class="comments-panel mt-3 pl-[52px] {% if not a.n_comments %}hidden{% endif %}" data-comments="{{ a.pk }}">
+            {% include "attachments/_comments.html" with comments=a.comments.all next=request.get_full_path %}
+          </div>
+        </li>
+        {% endwith %}{% endfor %}
+      </ul>
+      {% else %}
+      <p class="px-5 py-3 text-sm text-neutral-500">{{ g.type.hint }}</p>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+
+  <div class="space-y-6">
+    {% if can_write %}
+    <section class="card" id="upload">
+      <div class="card-header"><h2 class="card-title flex items-center gap-2">{% icon 'upload' 'size-4 text-neutral-500' %} Upload a document</h2></div>
+      <form method="post" enctype="multipart/form-data" class="card-body space-y-3">{% csrf_token %}
+        <div><label class="label" for="doc-type">What is it?</label>
+          <select id="doc-type" name="category" class="input" required>
+            <option value="">Choose…</option>
+            {% for code, label in upload_choices %}<option value="{{ code }}"{% if code == preselect %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select></div>
+        <div><label class="label" for="doc-files">Files</label>
+          <input id="doc-files" type="file" name="files" multiple required accept="{{ accept }}" class="block w-full text-sm text-neutral-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100"></div>
+        <div><label class="label" for="doc-note">Note <span class="font-normal text-neutral-400">(optional)</span></label><input id="doc-note" name="note" maxlength="200" class="input" placeholder="e.g. signed by both parties"></div>
+        <div><label class="label" for="doc-tags">Tags <span class="font-normal text-neutral-400">(optional)</span></label><input id="doc-tags" name="tags" class="input" placeholder="e.g. 2026"></div>
+        <p class="text-xs text-neutral-500">PDF, scan or photo, max {{ max_mb }} MB per file. Only owners, accountants and customer admins can open these files.</p>
+        <button class="btn btn-primary w-full justify-center">{% icon 'upload' 'size-4' %} Upload</button>
+      </form>
+    </section>
+    {% endif %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">How long files are kept</h2></div>
+      <ul class="card-body space-y-2 text-sm text-neutral-600">
+        <li><span class="font-medium text-neutral-800">Copy of ID and loonheffingen form:</span> 5 years after the employment ends.</li>
+        <li><span class="font-medium text-neutral-800">Contracts, salary resolutions, other HR files:</span> 7 years after the employment ends.</li>
+        <li><span class="font-medium text-neutral-800">Payslips and jaaropgaven:</span> 7 years.</li>
+        <li class="text-xs text-neutral-500">While {{ employee.name }} is employed, the date moves forward each year. Files can't be deleted before that date; "Remove" only hides a wrong upload.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+<script>
+  document.querySelectorAll("[data-toggle-comments]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var panel = b.closest("li").querySelector(".comments-panel");
+      var open = panel.classList.toggle("hidden") === false;
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+      var t = panel.querySelector("textarea");
+      if (open && t) t.focus();
+    });
+  });
+</script>
+{% endblock %}

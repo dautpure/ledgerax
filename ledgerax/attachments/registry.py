@@ -9,12 +9,15 @@ after upload (see :mod:`ledgerax.attachments.services`).
 
 from __future__ import annotations
 
+import datetime as dt
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from django.db.models import Model
 from django.urls import reverse
+
+from ledgerax.payroll import doc_types
 
 
 def _never(obj: Any) -> bool:
@@ -85,6 +88,11 @@ class Target:
         group_wide: The record is a company itself: its files may be opened
             and added from any company the user can see (the group overview),
             not only while it is the active company.
+        categories: Document types a file of this record can have, as
+            ``(code, label)`` pairs; empty when the record has no types.
+        keep_until: Extra retention on top of the general 7 years, given the
+            record and the document type (an employee's ID copy is kept until
+            5 years after the employment ends). None for the general rule.
     """
 
     label: str
@@ -97,6 +105,8 @@ class Target:
     hint: str = "PDF, scan or photo."
     describe: Callable[[Any], str] | None = None
     group_wide: bool = False
+    categories: tuple[tuple[str, str], ...] = ()
+    keep_until: Callable[[Any, str], dt.date | None] | None = None
 
     def kind(self, obj: Any) -> str:
         """Name of the kind of record, as shown next to its files.
@@ -141,6 +151,8 @@ TARGETS: dict[str, Target] = {
             lambda e: reverse("payroll:employee", args=[e.pk]),
             payroll=True,
             hint="Copy of ID (required), signed contract, loonheffingen form.",
+            categories=doc_types.ALL_CHOICES,
+            keep_until=doc_types.keep_until,
         ),
         Target(
             "purchases.bill",

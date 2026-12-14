@@ -13,7 +13,7 @@
 </div>
 <section class="card overflow-hidden">
   <table class="table">
-    <thead><tr><th>Name</th><th>Role</th><th>Employed</th><th class="num">Monthly salary</th><th class="num">Per year incl. holiday allowance</th><th></th></tr></thead>
+    <thead><tr><th>Name</th><th>Role</th><th>Employed</th><th class="num">Monthly salary</th><th class="num">Per year incl. holiday allowance</th><th>Documents</th><th></th></tr></thead>
     <tbody>
     {% for e in staff %}
       <tr>
@@ -22,9 +22,10 @@
         <td class="text-sm tabular-nums text-neutral-600">{{ e.start_date|date:"d-m-Y" }}{% if e.end_date %} to {{ e.end_date|date:"d-m-Y" }}{% endif %}</td>
         <td class="num">{{ e.monthly_salary|eur }}</td>
         <td class="num font-medium">{{ e.yearly|eur }}</td>
+        <td class="text-sm"><a href="{% url 'payroll:employee_documents' e.pk %}" class="inline-flex items-center gap-1.5 text-neutral-700 hover:text-brand-700">{% icon 'paperclip' 'size-4 text-neutral-400' %}{{ e.n_docs }}</a>{% if e.missing_docs %} <span class="badge badge-warning" title="Missing: {{ e.missing_docs|join:', ' }}">{{ e.missing_docs|length }} missing</span>{% endif %}</td>
         <td class="text-right"><a href="{% url 'payroll:employment' e.pk %}" class="btn btn-ghost btn-sm">{% icon 'document' 'size-4' %} Agreement</a></td>
       </tr>
-    {% empty %}<tr><td colspan="6" class="py-8 text-center text-sm text-neutral-500">No employees yet.</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="7" class="py-8 text-center text-sm text-neutral-500">No employees yet.</td></tr>{% endfor %}
     </tbody>
   </table>
 </section>

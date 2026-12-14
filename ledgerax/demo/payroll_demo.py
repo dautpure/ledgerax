@@ -7,6 +7,11 @@ running year up to last month is booked; this month is a draft. The last
 three months of the fee are invoiced: the older two finalised and approved,
 the latest still a draft. The DGA's customary salary check and the year's
 arm's-length review are filled in.
+
+Booking the months files each payslip as a PDF in the employee's documents.
+The demo also uploads signed documents for everyone (with a few comments),
+but leaves the second employee's loonheffingen form missing, so the
+"missing" warning can be seen.
 """
 
 from __future__ import annotations
@@ -14,10 +19,14 @@ from __future__ import annotations
 import datetime as dt
 from decimal import Decimal
 
+from django.core.files.uploadedfile import SimpleUploadedFile
+
+from ledgerax.attachments import services as attachments
 from ledgerax.compliance.calendar import profile_for as compliance_profile
 from ledgerax.compliance.calendar import sync_calendar
+from ledgerax.demo.attachments_demo import simple_pdf
 from ledgerax.demo.factories import fake
-from ledgerax.payroll import dga, fees, services
+from ledgerax.payroll import dga, doc_types, fees, services
 from ledgerax.payroll.models import Employee, ManagementAgreement
 from ledgerax.purchases.services import approve_bill
 from ledgerax.sales.services import finalise
@@ -97,7 +106,7 @@ def seed_company_payroll(
         car_electric=True,
         home_days=8,
     )
-    _staff(
+    consultant = _staff(
         werk_bv,
         1,
         dt.date(year - 1, 9, 1),
@@ -107,7 +116,7 @@ def seed_company_payroll(
         pension_employee_pct=D("5.000"),
         pension_employer_pct=D("10.000"),
     )
-    _staff(
+    office = _staff(
         werk_bv,
         2,
         dt.date(year, 3, 1),
@@ -158,6 +167,74 @@ def seed_company_payroll(
         "risk and owns the client contracts; the holding only provides the director."
     )
     review.save()
+    _seed_employee_files(director, consultant, office, owner)
     for company in (holding, werk_bv):
         sync_calendar(company, today)
     return 3
+
+
+def _doc(name: str, *lines: str) -> SimpleUploadedFile:
+    """A small demo PDF.
+
+    Args:
+        name: File name.
+        *lines: Text on the page.
+
+    Returns:
+        The upload.
+    """
+    return SimpleUploadedFile(name, simple_pdf(["DEMO DOCUMENT", "", *lines]), "application/pdf")
+
+
+def _seed_employee_files(
+    director: Employee, consultant: Employee, office: Employee, owner: User
+) -> None:
+    """Upload signed demo documents to each employee's file, with comments.
+
+    Args:
+        director: The DGA.
+        consultant: The first werk-BV employee (complete file).
+        office: The second werk-BV employee (loonheffingen form missing).
+        owner: The demo owner, who uploads them.
+    """
+    year = director.start_date.year
+    plan: list[tuple[Employee, str, str, str]] = [
+        (director, doc_types.CONTRACT, "director-agreement-signed.pdf", "Director agreement"),
+        (director, doc_types.ID_COPY, "passport.pdf", "Passport, front and back"),
+        (director, doc_types.WAGE_TAX_FORM, "loonheffingen-form.pdf", "Opgaaf loonheffingen"),
+        (
+            director,
+            doc_types.SALARY_RESOLUTION,
+            f"salary-resolution-{year}.pdf",
+            f"Shareholders' resolution on the salary {year}",
+        ),
+        (consultant, doc_types.CONTRACT, "employment-contract-signed.pdf", "Employment contract"),
+        (consultant, doc_types.ID_COPY, "id-card.pdf", "ID card, front and back"),
+        (consultant, doc_types.WAGE_TAX_FORM, "loonheffingen-form.pdf", "Opgaaf loonheffingen"),
+        (consultant, doc_types.HR, f"appraisal-{year}.pdf", f"Annual appraisal {year}"),
+        (office, doc_types.CONTRACT, "employment-contract-signed.pdf", "Employment contract"),
+        (office, doc_types.ID_COPY, "passport.pdf", "Passport, front and back"),
+    ]
+    files = {}
+    for employee, category, name, title in plan:
+        (att,) = attachments.add(
+            employee,
+            [_doc(name, f"{title}: {employee.name}", employee.company.name)],
+            owner,
+            note=title if category != doc_types.ID_COPY else "",
+            category=category,
+        )
+        files[(employee.pk, category)] = att
+    attachments.add_comment(
+        files[(director.pk, doc_types.ID_COPY)], owner, "Original seen in person on 2 January."
+    )
+    attachments.add_comment(
+        files[(director.pk, doc_types.SALARY_RESOLUTION)],
+        owner,
+        "Signed by all shareholders; copy sent to the accountant.",
+    )
+    attachments.add_comment(
+        files[(office.pk, doc_types.CONTRACT)],
+        owner,
+        "Temporary contract: decide on renewal two months before it ends.",
+    )

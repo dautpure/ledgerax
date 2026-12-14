@@ -26,7 +26,13 @@ from django.db import transaction
 from django.db.models import Count, Model, QuerySet
 from django.utils import timezone
 
-from ledgerax.attachments.models import Attachment, Folder, clean_tags
+from ledgerax.attachments.models import (
+    Attachment,
+    AttachmentComment,
+    Folder,
+    clean_tags,
+    retention_end,
+)
 from ledgerax.attachments.registry import Target, target_for
 from ledgerax.core import audit
 
@@ -196,9 +202,14 @@ def for_record(obj: Model, *, include_removed: bool = False) -> QuerySet[Attachm
     Returns:
         A queryset.
     """
-    qs = Attachment.objects.filter(
-        content_type=ContentType.objects.get_for_model(obj), object_id=obj.pk
-    ).select_related("uploaded_by", "removed_by", "folder")
+    qs = (
+        Attachment.objects.filter(
+            content_type=ContentType.objects.get_for_model(obj), object_id=obj.pk
+        )
+        .select_related("uploaded_by", "removed_by", "folder")
+        .prefetch_related("comments__author")
+        .annotate(n_comments=Count("comments"))
+    )
     return qs if include_removed else qs.filter(removed_at__isnull=True)
 
 
@@ -210,6 +221,9 @@ def add(
     *,
     folder: Folder | None = None,
     tags: str | Iterable[str] = "",
+    category: str = "",
+    reference: str = "",
+    generated: bool = False,
 ) -> list[Attachment]:
     """Attach files to a record.
 
@@ -221,19 +235,26 @@ def add(
         note: Optional description for every file.
         folder: Folder to file them in (must belong to the record's company).
         tags: Tags for every file, comma-separated or a list.
+        category: Document type, one of the record type's
+            :attr:`~ledgerax.attachments.registry.Target.categories`.
+        reference: What a generated file was made from, e.g. ``payslip:42``.
+        generated: The file was made by Ledgerax, not uploaded by a person.
 
     Returns:
         The new attachments.
 
     Raises:
         ValidationError: If a file is refused or already attached to the record,
-            or the folder belongs to another company.
+            the folder belongs to another company, or the type is unknown.
     """
     target = _target(obj)
     files = check_files(uploads)
     company_id = target.owner(obj)
     if folder is not None and folder.company_id != company_id:
         raise ValidationError("That folder belongs to another company.")
+    if category and category not in dict(target.categories):
+        raise ValidationError("Pick a document type from the list.")
+    keep = retention_for(target, obj, category)
     tag_list = clean_tags(tags if isinstance(tags, str) else list(tags))
     existing = set(for_record(obj).values_list("sha256", flat=True))
     digests = []
@@ -259,6 +280,10 @@ def add(
                 note=note[:200],
                 folder=folder,
                 tags=tag_list,
+                category=category,
+                reference=reference[:60],
+                generated=generated,
+                retain_until=keep,
                 uploaded_by=user if getattr(user, "pk", None) else None,  # type: ignore[misc]
             )
             att.file.save(att.name, f, save=False)
@@ -271,6 +296,119 @@ def add(
             )
             created.append(att)
     return created
+
+
+def retention_for(
+    target: Target, obj: Model, category: str = "", today: dt.date | None = None
+) -> dt.date:
+    """Last day a file added today to a record must be kept.
+
+    Args:
+        target: The record's rules.
+        obj: The record.
+        category: The file's document type.
+        today: Reference date (for tests).
+
+    Returns:
+        The general 7-year date, or the record type's own rule when that is later.
+    """
+    today = today or timezone.localdate()
+    keep = retention_end(today)
+    extra = target.keep_until(obj, category) if target.keep_until else None
+    return max(keep, extra) if extra else keep
+
+
+def extend_retention(obj: Model, today: dt.date | None = None) -> int:
+    """Move the retention date of a record's files later where its rules now ask for that.
+
+    Used for employees: while they are employed the date rolls forward,
+    and once the employment ends it becomes a fixed number of years after
+    that. Dates are never moved earlier (the database refuses that too).
+
+    Args:
+        obj: The record.
+        today: Reference date (for tests).
+
+    Returns:
+        Number of files whose date moved.
+    """
+    target = _target(obj)
+    if target.keep_until is None:
+        return 0
+    moved = 0
+    for att in for_record(obj, include_removed=True):
+        keep = target.keep_until(obj, att.category)
+        if keep and keep > att.retain_until:
+            Attachment.objects.filter(pk=att.pk).update(retain_until=keep)
+            moved += 1
+    return moved
+
+
+def withdraw(att: Attachment, why: str) -> None:
+    """Hide a file Ledgerax generated because what it was made from changed.
+
+    The file is kept, like every removed file; a person cannot remove a
+    generated file themselves (see :func:`lock_reason`).
+
+    Args:
+        att: A generated attachment.
+        why: Reason for the activity log, e.g. "pay run 03-2026 undone".
+    """
+    if att.is_removed:
+        return
+    att.removed_at = timezone.now()
+    att.save(update_fields=["removed_at"])
+    audit.record("attachment.withdraw", obj=att, summary=f"{att.name} withdrawn: {why}")
+
+
+def add_comment(att: Attachment, user: object, body: str) -> AttachmentComment:
+    """Write a comment on a file.
+
+    Args:
+        att: The file.
+        user: The author.
+        body: The text (at most 2,000 characters).
+
+    Returns:
+        The comment.
+
+    Raises:
+        ValidationError: When the text is empty or too long.
+    """
+    body = body.strip()
+    if not body:
+        raise ValidationError("Write a comment first.")
+    if len(body) > 2000:
+        raise ValidationError("A comment can be at most 2,000 characters.")
+    comment = AttachmentComment.objects.create(
+        account_id=att.account_id,
+        attachment=att,
+        author=user if getattr(user, "pk", None) else None,  # type: ignore[misc]
+        body=body,
+    )
+    audit.record("attachment.comment", obj=att, summary=f"Comment on {att.name}")
+    return comment
+
+
+def delete_comment(comment: AttachmentComment, user: object) -> None:
+    """Delete one's own comment.
+
+    Args:
+        comment: The comment.
+        user: Who deletes it; must be its author.
+
+    Raises:
+        ValidationError: When someone else wrote it.
+    """
+    if comment.author_id is None or comment.author_id != getattr(user, "pk", None):
+        raise ValidationError("You can only delete your own comments.")
+    audit.record(
+        "attachment.comment_delete",
+        obj=comment.attachment,
+        summary=f"Comment deleted on {comment.attachment.name}",
+        changes={"body": comment.body},
+    )
+    comment.delete()
 
 
 def lock_reason(att: Attachment, obj: Model | None, now: dt.datetime | None = None) -> str:
@@ -286,6 +424,8 @@ def lock_reason(att: Attachment, obj: Model | None, now: dt.datetime | None = No
     """
     if att.is_removed:
         return "Already removed."
+    if att.generated:
+        return "Filed by Ledgerax from the booked payroll; undo the pay run to withdraw it."
     target = target_for(obj) if obj is not None else None
     if target is None or not target.is_final(obj):
         return ""

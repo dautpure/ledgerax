@@ -8,7 +8,7 @@ minutes: 6
 
 ## Do it in Ledgerax
 
-1. Go to *Team → Payroll* and click **Prepare** on the month. Ledgerax makes a
+1. Go to *Payroll → Pay runs* and click **Prepare** on the month. Ledgerax makes a
    payslip for everyone employed that month.
 2. Open a payslip if something is different this month: a **bonus**,
    **reimbursements**, **kilometres**, **working-from-home days**, **WKR

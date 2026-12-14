@@ -174,7 +174,10 @@ def test_payroll_files_only_for_payroll_roles(client, books):
     assert "id-copy.pdf" not in client.get(reverse("attachments:archive")).content.decode()
     login(client, books["alice"], ops)
     assert client.get(reverse("attachments:download", args=[att.pk])).status_code == 200
-    assert "id-copy.pdf" in client.get(reverse("payroll:employee", args=[emp.pk])).content.decode()
+    assert (
+        "id-copy.pdf"
+        in client.get(reverse("payroll:employee_documents", args=[emp.pk])).content.decode()
+    )
 
 
 def test_read_only_users_cannot_upload_or_remove(client, books, bill):

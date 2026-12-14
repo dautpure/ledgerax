@@ -42,10 +42,13 @@ class NavSection:
     Attributes:
         title: Section heading.
         items: Links in display order.
+        payroll_only: The whole section is shown only to users who may see
+            salaries (owners, accountants and customer admins).
     """
 
     title: str
     items: tuple[NavItem, ...]
+    payroll_only: bool = False
 
 
 NAVIGATION: tuple[NavSection, ...] = (
@@ -102,12 +105,39 @@ NAVIGATION: tuple[NavSection, ...] = (
     ),
     NavSection(
         "Team",
+        (NavItem("Timesheets", "timesheets", "clock", url_name="timesheets:list"),),
+    ),
+    NavSection(
+        "Payroll",
         (
-            NavItem("Timesheets", "timesheets", "clock", url_name="timesheets:list"),
             NavItem(
                 "Employees", "employees", "users", url_name="payroll:employees", payroll_only=True
             ),
-            NavItem("Payroll", "payroll", "wallet", url_name="payroll:index", payroll_only=True),
+            NavItem("Pay runs", "payroll", "wallet", url_name="payroll:index", payroll_only=True),
+            NavItem(
+                "Payslips & wage tax",
+                "payslips",
+                "receipt",
+                url_name="payroll:payslip_list",
+                payroll_only=True,
+            ),
+            NavItem(
+                "Jaaropgaven",
+                "jaaropgave",
+                "document",
+                url_name="payroll:jaaropgaven_current",
+                payroll_only=True,
+            ),
+            NavItem(
+                "Customary salary",
+                "salary-check",
+                "trending",
+                url_name="payroll:salary_checks_current",
+                payroll_only=True,
+            ),
+            NavItem(
+                "WKR budget", "wkr", "percent", url_name="payroll:wkr_current", payroll_only=True
+            ),
             NavItem(
                 "Management fee",
                 "management-fee",
@@ -115,7 +145,22 @@ NAVIGATION: tuple[NavSection, ...] = (
                 url_name="payroll:agreements",
                 payroll_only=True,
             ),
+            NavItem(
+                "Payroll documents",
+                "payroll-documents",
+                "paperclip",
+                url_name="payroll:documents",
+                payroll_only=True,
+            ),
+            NavItem(
+                "Payroll settings",
+                "payroll-settings",
+                "settings",
+                url_name="payroll:settings",
+                payroll_only=True,
+            ),
         ),
+        payroll_only=True,
     ),
     NavSection(
         "Settings",

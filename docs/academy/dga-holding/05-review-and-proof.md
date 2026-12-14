@@ -22,7 +22,7 @@ that is the file the Belastingdienst would ask for.
 3. Write functions, assets, risks, your conclusion and the review date. Click
    **Save review**.
 4. Click **Review memo** and save it as PDF.
-5. Go to *Payroll → Documents* and save the year's agreement, calculation,
+5. Go to *Payroll → Payroll documents* and save the year's agreement, calculation,
    review, salary substantiation and resolution as PDF.
 6. Tick the January tasks on the compliance calendar.
 

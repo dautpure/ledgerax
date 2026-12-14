@@ -28,7 +28,7 @@ holding charges 21%.
 
 ### Set up the agreement (in the holding)
 
-1. Switch to the **holding** and go to *Team → Management fee*.
+1. Switch to the **holding** and go to *Payroll → Management fee*.
 2. Click **New agreement**. Pick the **client** (a company in the same group),
    the **director** (an employee of the holding), the start date, the
    services and the hours per week.
