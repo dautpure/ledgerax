@@ -16,7 +16,7 @@ this standard chart, so the books look familiar to your accountant.
 
 ## Do it in Ledgerax
 
-1. Go to *Accounting → Chart of accounts*.
+1. Go to *Bookkeeping → Chart of accounts*.
 2. Click *1100 Bank*. Check: every posting with a running balance.
 3. Want a separate cost account, for example for marketing? Click **New
    account**, enter a code in the 4000 range, a name and the type, and click

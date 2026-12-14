@@ -19,10 +19,10 @@ Three views answer most questions:
 ## Do it in Ledgerax
 
 1. Open the *Dashboard* and click **Receivable**: the open invoices behind it.
-2. Go to *Accounting → General ledger* → **Trial balance**. Pick this year.
+2. Go to *Bookkeeping → General ledger* → **Trial balance**. Pick this year.
    Check: total debit equals total credit; the result at the bottom is your
    profit or loss so far.
-3. Go to *Year-end → Year-end & accounts*, open the year and click **Annual
+3. Go to *Accounting → Year-end & accounts*, open the year and click **Annual
    accounts**.
 
 ## Check yourself

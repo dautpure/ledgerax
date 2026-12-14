@@ -24,7 +24,7 @@ equity and revenue grow on the credit side**.
 ## Do it in Ledgerax
 
 1. Open any final invoice and look at its posting.
-2. Go to *Accounting → General ledger* and open the same entry. Check: total
+2. Go to *Bookkeeping → General ledger* and open the same entry. Check: total
    debit equals total credit.
 
 ## Check yourself

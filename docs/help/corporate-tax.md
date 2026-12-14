@@ -1,8 +1,8 @@
 ---
 title: Corporate tax (Vpb)
 summary: Estimate the corporate income tax of a year from the ledger, book it, and get the figures for the Vpb return.
-section: Year-end and tax
-order: 4
+section: Accounting
+order: 6
 screens: [corporate:vpb, corporate:vpb_unity, corporate:vpb_year]
 keywords: [vennootschapsbelasting, vpb, corporate income tax, deelnemingsvrijstelling, participation exemption, fiscale eenheid, voorlopige aanslag, provisional assessment]
 ---
@@ -28,7 +28,7 @@ after the year end** (1 June), extendable when an adviser files for you.
 
 ## How to do it in Ledgerax
 
-1. Go to *Year-end → Corporate tax (Vpb)*. It opens on the last year that has
+1. Go to *Accounting → Corporate tax (Vpb)*. It opens on the last year that has
    ended; pick another year at the top.
 2. Check the calculation:
     1. **Commercial result before tax**, from the ledger;

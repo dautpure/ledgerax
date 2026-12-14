@@ -1,8 +1,8 @@
 ---
 title: Tax rates
 summary: The VAT rates you can use on invoices, bills and expenses, and which box of the VAT return each one feeds.
-section: Bank and VAT
-order: 4
+section: Settings and access
+order: 6
 screens: [books:tax_rates, books:tax_rate_create, books:tax_rate_edit]
 keywords: [btw-tarief, vat rate, 21%, 9%, 0%, verlegd, reverse charge, vrijgesteld, exempt, icp, export]
 ---

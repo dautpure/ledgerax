@@ -1,6 +1,9 @@
 """Sidebar navigation for the app shell.
 
-Sections follow the Gemini design brief. Built modules link to their URL name;
+Sections follow the Gemini design brief. *Bookkeeping* holds the day-to-day
+recording (bank, ledger, accounts, proof files); *Accounting* holds the
+periodic and compliance work (calendar, VAT returns, year-end, Vpb, dividends,
+property and road tax). Built modules link to their URL name;
 modules that are not built yet point to a "coming soon" page that names the
 roadmap phase delivering them.
 """
@@ -57,9 +60,6 @@ NAVIGATION: tuple[NavSection, ...] = (
         (
             NavItem("Dashboard", "dashboard", "home", url_name="web:dashboard"),
             NavItem("Group structure", "group", "network", url_name="web:group"),
-            NavItem(
-                "Compliance calendar", "compliance", "calendar", url_name="compliance:calendar"
-            ),
         ),
     ),
     NavSection(
@@ -80,27 +80,30 @@ NAVIGATION: tuple[NavSection, ...] = (
         ),
     ),
     NavSection(
-        "Accounting",
+        "Bookkeeping",
         (
             NavItem("Bank & reconciliation", "bank", "bank", url_name="bank:transactions"),
-            NavItem("VAT returns", "vat", "percent", url_name="books:vat_returns"),
-            NavItem(
-                "Property & vehicles",
-                "property-vehicles",
-                "car",
-                url_name="assettax:index",
-            ),
             NavItem("General ledger", "ledger", "book", url_name="books:journal"),
             NavItem("Chart of accounts", "accounts", "database", url_name="books:accounts"),
             NavItem("Documents", "documents", "paperclip", url_name="attachments:archive"),
         ),
     ),
     NavSection(
-        "Year-end",
+        "Accounting",
         (
+            NavItem(
+                "Compliance calendar", "compliance", "calendar", url_name="compliance:calendar"
+            ),
+            NavItem("VAT returns", "vat", "percent", url_name="books:vat_returns"),
             NavItem("Year-end & accounts", "year-end", "lock", url_name="books:years"),
             NavItem("Corporate tax (Vpb)", "vpb", "trending", url_name="corporate:vpb"),
             NavItem("Dividends", "dividends", "wallet", url_name="corporate:dividends"),
+            NavItem(
+                "Property & vehicles",
+                "property-vehicles",
+                "car",
+                url_name="assettax:index",
+            ),
         ),
     ),
     NavSection(

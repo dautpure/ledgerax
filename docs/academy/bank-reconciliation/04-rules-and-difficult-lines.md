@@ -28,7 +28,7 @@ booked by a **rule**.
 ## Savings account
 
 To keep a savings account in the books: first add an asset account in
-*Accounting → Chart of accounts* (**New account**), then under *Bank accounts*
+*Bookkeeping → Chart of accounts* (**New account**), then under *Bank accounts*
 click **New bank account** and pick that ledger account. Then upload its
 statements too.
 

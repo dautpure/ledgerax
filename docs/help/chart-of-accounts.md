@@ -2,7 +2,7 @@
 title: Chart of accounts
 summary: The ledger accounts (grootboekrekeningen) of the company, their balances and every posting on them.
 section: Bookkeeping
-order: 2
+order: 3
 screens: [books:accounts, books:account_create, books:account_detail, books:account_edit]
 keywords: [rekeningschema, grootboekrekening, ledger account, balance, saldo, rgs]
 ---
@@ -31,7 +31,7 @@ accountant will recognise it.
 
 ### Look at an account
 
-1. Go to *Accounting → Chart of accounts*. Accounts are grouped by type with
+1. Go to *Bookkeeping → Chart of accounts*. Accounts are grouped by type with
    their balance.
 2. Click an account to see every posting on it with a running balance. Pick a
    period at the top.

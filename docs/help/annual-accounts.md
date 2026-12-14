@@ -1,8 +1,8 @@
 ---
 title: Annual accounts
 summary: A draft balance sheet and profit and loss account straight from the ledger, with last year beside it and a printable version to sign.
-section: Year-end and tax
-order: 3
+section: Accounting
+order: 5
 screens: [books:annual_accounts]
 keywords: [jaarrekening, balans, winst-en-verliesrekening, balance sheet, profit and loss, deponeren, kvk]
 ---
@@ -21,7 +21,7 @@ a few notes.
 
 ## How to do it in Ledgerax
 
-1. Go to *Year-end → Year-end & accounts*, open the year and click **Annual
+1. Go to *Accounting → Year-end & accounts*, open the year and click **Annual
    accounts**.
 2. Check the **balance sheet**: total assets must equal equity plus
    liabilities. The year's result is its own line under equity (before

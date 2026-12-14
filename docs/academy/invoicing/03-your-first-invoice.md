@@ -38,7 +38,7 @@ correctly.
 | Revenue | | amount excl. VAT |
 | VAT payable | | VAT |
 
-Open *Accounting → General ledger* to see the entry.
+Open *Bookkeeping → General ledger* to see the entry.
 
 ## Check yourself
 

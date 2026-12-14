@@ -20,7 +20,7 @@ neither.
 
 ## Do it in Ledgerax (customer admins)
 
-1. Switch to the **holding** and go to *Year-end → Corporate tax (Vpb)*.
+1. Switch to the **holding** and go to *Accounting → Corporate tax (Vpb)*.
 2. Click **Set up a fiscal unity**, enter the first year and tick the
    subsidiaries. Click **Save**.
 3. Check: the holding's estimate now adds up every member's result. Members

@@ -26,6 +26,20 @@ manage users and payments twice. Ledgerax solves this with three layers.
 You always work in one **active company**. Its name is at the top left of the
 sidebar and in the breadcrumb.
 
+## The sidebar
+
+The sidebar follows the way a bookkeeper's year runs:
+
+* **Sales** and **Purchases**: invoices you send, bills and receipts you get.
+* **Bookkeeping**: the day-to-day recording. Bank statements and matching,
+  the general ledger, the chart of accounts and your proof files.
+* **Accounting**: the periodic and compliance work. The compliance calendar,
+  VAT returns, year-end and annual accounts, corporate tax (Vpb), dividends,
+  and property and road tax.
+* **Payroll**: employees, pay runs and the DGA salary, shown only to owners,
+  accountants and customer admins.
+* **Settings** and **Help**.
+
 ## Do it in Ledgerax
 
 1. Sign in and look at the top left: that is your active company.
@@ -42,4 +56,8 @@ The holding's. Always check the company name at the top left before you create s
 
 <details><summary>Does a customer admin need a role in every company to see it?</summary>
 No. A customer admin sees and can edit every company in the account.
+</details>
+
+<details><summary>You want to file this quarter's VAT return. Which sidebar section do you open?</summary>
+Accounting. VAT returns are periodic compliance work; the bank lines and ledger they come from are under Bookkeeping.
 </details>

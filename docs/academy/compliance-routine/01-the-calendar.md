@@ -8,7 +8,7 @@ minutes: 4
 
 ## Do it in Ledgerax
 
-1. Go to *Overview → Compliance calendar* and click **Settings**.
+1. Go to *Accounting → Compliance calendar* and click **Settings**.
 2. Tick what applies: salary, EU sales, management fee, client contracts (Wet
    DBA), provisional Vpb terms, the DGA's personal return, liability insurance
    end date.
