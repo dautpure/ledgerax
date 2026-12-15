@@ -261,7 +261,7 @@ def _seed_account() -> DemoSummary:
     seed_handled_history(companies, owner)  # type: ignore[arg-type]
     for company in operating:
         seed_company_attachments(company, owner)  # type: ignore[arg-type]
-    seed_company_owner(sole, owner)  # type: ignore[arg-type]
+    seed_company_owner(sole, owner, werk_bvs[0])  # type: ignore[arg-type]
     account_id: int = holding.account_id  # type: ignore[attr-defined]
     return DemoSummary(
         accounts=1,
