@@ -13,6 +13,8 @@ P = settings.PLATFORM_URL
 urlpatterns = [
     path("healthz", healthz, name="healthz"),
     path(f"{P}demo/", include("ledgerax.demo.urls")),
+    path(f"{P}context/", tenancy_views.platform_context, name="platform_context"),
+    path(f"{P}view-as/", tenancy_views.platform_view_as, name="platform_view_as"),
     path(f"{P}login-as/", tenancy_views.platform_login_as, name="platform_login_as"),
     path(
         f"{P}login-as/account/<int:pk>/",

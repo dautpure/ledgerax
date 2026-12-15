@@ -1,12 +1,23 @@
 {% extends "admin/base_site.html" %}
-{% load static %}
+{% load static console %}
 {% block dark-mode-vars %}{# Light theme only, to match the app. #}{% endblock %}
 {% block extrastyle %}{{ block.super }}
 <link rel="icon" href="{% static 'img/logo-mark.svg' %}" type="image/svg+xml">
 <link rel="preload" href="{% static 'build/fonts/inter-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{% static 'css/admin-theme.css' %}">
+<link rel="stylesheet" href="{% static 'css/platform-console.css' %}">
 {% endblock %}
-{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}"><img src="{% static 'img/logo-mark.svg' %}" alt="">Ledgerax <span class="lx-pill lx-pill-admin">Platform</span></a>{% if ledgerax_env != "prod" %}<span class="lx-pill lx-pill-env">{{ ledgerax_env }}</span>{% endif %}</div>{% endblock %}
+{% block extrahead %}{{ block.super }}<script src="{% static 'js/platform-console.js' %}" defer></script>{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}"><img src="{% static 'img/logo-mark.svg' %}" alt="">Ledgerax <span class="lx-pill lx-pill-admin">Platform</span></a>{% if ledgerax_env != "prod" %}<span class="lx-pill lx-pill-env">{{ ledgerax_env }}</span>{% endif %}{% if user.is_active and user.is_staff %}<span class="lx-host">{{ request.get_host }}{{ request.path }}</span>{% endif %}</div>
+{% if user.is_active and user.is_staff and available_apps %}{% console_totals as totals %}
+<div class="lx-finder" role="search">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <label for="lx-finder" class="visually-hidden">Filter sections and models</label>
+  <input id="lx-finder" type="search" autocomplete="off" placeholder="Filter all {{ totals.sections }} sections &amp; {{ totals.models }} models… (press /)" data-console-finder>
+  <kbd>/</kbd>
+</div>
+{% endif %}
+{% endblock %}
 {% block welcome-msg %}{% endblock %}
 {% block userlinks %}
   {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">Change password</a>{% endif %}
@@ -14,3 +25,4 @@
   <form id="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
   <span class="lx-avatar" title="{{ user.get_username }}">{{ user.initials }}</span>
 {% endblock %}
+{% block nav-sidebar %}{% include "admin/console/nav.html" %}{% endblock %}

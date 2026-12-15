@@ -1,0 +1,34 @@
+{% load i18n log admin_filters console %}
+<aside class="lx-rail" aria-label="Recent actions and queues">
+  <section>
+    <h2>Recent actions</h2>
+    {% get_admin_log 6 as admin_log for_user user %}
+    {% if not admin_log %}<p class="lx-quiet">None yet. Changes you make here show up in this list.</p>
+    {% else %}
+    <ul class="lx-actions">
+      {% for entry in admin_log %}
+      <li class="{% if entry.is_addition %}is-add{% elif entry.is_change %}is-change{% else %}is-delete{% endif %}">
+        {% if entry.is_deletion or not entry.get_admin_url %}<span>{{ entry.object_repr|to_object_display_value }}</span>{% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr|to_object_display_value }}</a>{% endif %}
+        <small>{% if entry.content_type %}{{ entry.content_type.name|capfirst }}{% endif %} · {{ entry.action_time|timesince }} ago</small>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  <section>
+    <h2>Attention queues</h2>
+    {% console_queues as queues %}
+    <ul class="lx-queues">
+      {% for q in queues %}<li><a href="{{ q.url }}"><span>{{ q.label }}</span><span class="{{ q.tone|tone_class }}">{{ q.note }}</span></a></li>{% endfor %}
+    </ul>
+  </section>
+  {% console_quick_add as adds %}
+  {% if adds %}
+  <section>
+    <h2>Quick add</h2>
+    <div class="lx-quick">
+      {% for label, url in adds %}<a href="{{ url }}">+ {{ label }}</a>{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</aside>

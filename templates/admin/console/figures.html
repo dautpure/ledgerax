@@ -1,0 +1,8 @@
+{% load console %}{% console_figures opts as figures %}
+{% if figures %}
+<div class="lx-figures">
+  {% for f in figures %}
+  <div class="lx-figure"><div><span>{{ f.label }}</span><strong>{{ f.value }}</strong></div>{% if f.note %}<span class="{{ f.tone|tone_class }}">{{ f.note }}</span>{% endif %}</div>
+  {% endfor %}
+</div>
+{% endif %}

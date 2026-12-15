@@ -1,0 +1,10 @@
+{% load i18n %}
+<details class="lx-filter" data-filter-title="{{ title }}">
+  <summary><span>{{ title|capfirst }}:</span> {% for choice in choices %}{% if choice.selected %}<strong>{{ choice.display }}</strong>{% endif %}{% endfor %}</summary>
+  <ul>
+  {% for choice in choices %}
+    <li{% if choice.selected %} class="selected"{% endif %}>
+    <a href="{{ choice.query_string|iriencode }}">{{ choice.display }}</a></li>
+  {% endfor %}
+  </ul>
+</details>

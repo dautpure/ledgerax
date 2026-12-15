@@ -9,6 +9,7 @@ starts a session from the Users & access screen
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
@@ -16,8 +17,10 @@ from django.core.paginator import Paginator
 from django.db.models import Count, IntegerField, OuterRef, Q, QuerySet, Subquery
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from ledgerax.core.console import CONTEXT_ACCOUNT_KEY
 from ledgerax.tenancy import impersonation
 from ledgerax.tenancy.admins import LastAdminError, admin_candidate, set_customer_admin
 from ledgerax.tenancy.models import Account, AccountUser, Company, Membership
@@ -179,6 +182,69 @@ def platform_login_as_start(request: HttpRequest, pk: int) -> HttpResponse:
     if company_id:
         request.session[impersonation.COMPANY_KEY] = company_id
     return redirect("web:dashboard")
+
+
+def _back(request: HttpRequest) -> str:
+    """Return the safe ``next`` address of a console form, or the platform home.
+
+    Args:
+        request: The request carrying ``next`` in GET or POST.
+
+    Returns:
+        A local URL.
+    """
+    target = request.POST.get("next") or request.GET.get("next") or ""
+    if url_has_allowed_host_and_scheme(target, {request.get_host()}, request.is_secure()):
+        return target
+    return "/" + settings.PLATFORM_URL
+
+
+@staff_member_required
+def platform_context(request: HttpRequest) -> HttpResponse:
+    """Choose the customer shown in the console's "Log in as customer" bar.
+
+    The choice is kept in the session, so it stays while the platform admin
+    moves between sections. An empty ``account`` clears it.
+
+    Args:
+        request: GET with ``account`` (an account id) and ``next``.
+
+    Returns:
+        A redirect back to the page the bar was on.
+    """
+    try:
+        pk = int(request.GET.get("account", ""))
+    except ValueError:
+        request.session.pop(CONTEXT_ACCOUNT_KEY, None)
+    else:
+        request.session[CONTEXT_ACCOUNT_KEY] = get_object_or_404(Account, pk=pk).pk
+    return redirect(_back(request))
+
+
+@staff_member_required
+@require_POST
+def platform_view_as(request: HttpRequest) -> HttpResponse:
+    """Start a read-only session as the user picked in the console bar.
+
+    The user must belong to the customer chosen in the bar, so the bar can
+    never open someone outside that customer.
+
+    Args:
+        request: POST with ``user`` (a user id).
+
+    Returns:
+        A redirect into the customer app, or back with a message when no
+        user was picked.
+    """
+    _require_platform_login_as()
+    account_id = request.session.get(CONTEXT_ACCOUNT_KEY)
+    try:
+        user_id = int(request.POST.get("user", ""))
+    except ValueError:
+        messages.error(request, "Pick a customer and one of its users first.")
+        return redirect(_back(request))
+    get_object_or_404(AccountUser, account_id=account_id, user_id=user_id)
+    return platform_login_as_start(request, user_id)
 
 
 @login_required
