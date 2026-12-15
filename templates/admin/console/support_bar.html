@@ -1,7 +1,7 @@
 {% load console %}{% console_support as support %}
 <div class="lx-context">
   <form class="lx-context-group" method="get" action="{% url 'platform_context' %}">
-    <span class="lx-context-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Log in as customer</span>
+    <span class="lx-context-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Customer impersonation</span>
     <span class="lx-badge lx-badge-neutral">Read-only · audit logged</span>
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
     <label for="lx-context-account" class="visually-hidden">Customer</label>
@@ -13,13 +13,14 @@
   </form>
   <form class="lx-context-group" method="post" action="{% url 'platform_view_as' %}">{% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% if support.account %}
     <label for="lx-context-user" class="visually-hidden">User</label>
-    <select id="lx-context-user" name="user"{% if not support.account %} disabled{% endif %}>
-      {% if not support.account %}<option value="">Pick a customer first</option>
-      {% else %}{% for link in support.users %}<option value="{{ link.user_id }}">{{ link.user.get_full_name|default:link.user.email }} — {% if link.is_admin %}Customer admin{% else %}{{ link.user.email }}{% endif %}</option>{% empty %}<option value="">No users yet</option>{% endfor %}{% endif %}
+    <select id="lx-context-user" name="user">
+      {% for link in support.users %}<option value="{{ link.user_id }}">{{ link.user.get_full_name|default:link.user.email }} — {% if link.is_admin %}Customer admin{% else %}{{ link.user.email }}{% endif %}</option>{% empty %}<option value="">No users yet</option>{% endfor %}
     </select>
+    {% endif %}
     {% if platform_login_as_enabled %}
-    <button type="submit" class="button default"{% if not support.users %} disabled{% endif %}>View app as user →</button>
+    <button type="submit" class="button default"{% if not support.users %} disabled title="Pick a customer first"{% endif %}>View app as user →</button>
     {% else %}
     <button type="button" class="button" disabled title="LEDGERAX_PLATFORM_LOGIN_AS is off">Log in as is off</button>
     {% endif %}

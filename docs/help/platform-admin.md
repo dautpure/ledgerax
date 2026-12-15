@@ -41,21 +41,34 @@ is highlighted.
 
 ### Read the overview
 
-Click *Overview* at the top of the tree. You see:
+Click *Overview* at the top of the tree. At the top right, pick the period:
+**Last 24 hours**, **Last 7 days** or **Last 30 days**. **Refresh** loads the
+figures again and shows how old they are, for example *(3m ago)*. You see:
 
-* **New customers** (last 30 days, real accounts; demo ones counted apart),
-  **sign-ins** and failed sign-ins in the last 24 hours, **server errors**
-  and the **average response time**.
-* **Traffic, last 24 hours**: requests per hour. Hover a bar for its response
-  time and errors; a red dot under a bar means an error in that hour. *Show
-  as table* lists the numbers.
-* **Health**: database round trip, size and connections, the release and the
-  environment, checked when you open the page.
-* **Latest server errors** with where in the code they happened (the full
-  traceback is in CloudWatch), **sign-ins**, **new customers** and **open
-  service requests**.
+* Four cards, each with a small trend line: **new customers** in the last 30
+  days with the change against the 30 days before (real accounts; the badge
+  shows the totals and the demo ones), **user sign-ins** with failed attempts,
+  **server errors** (green *Healthy* when there are none) and the **average
+  response time**. Its mini bars are one per hour or day: green under 300 ms,
+  amber under a second, red slower.
+* **Traffic**: requests per hour (or day), blue for the customer app and green
+  for the platform. The grey bar is the hour or day that is still running.
+  Hover a bar for its response time and errors. The line under the chart
+  gives the total, the busiest hour or day, the share answered without a
+  server error and the average time. *Show as table* lists the numbers.
 * **Revenue and payments**: monthly plan revenue, payments received in the
   last 30 days, payments due and overdue, with the overdue invoices listed.
+* **New customers** and **Open service and join requests**: open service
+  requests, and the join requests that wait for a customer admin. Check: a
+  yellow box names who asked to join which company; *Review pending join
+  requests* opens the list.
+* **System and database health**: *Optimal* or *Degraded* (server errors in
+  the period, success rate under 99% or a slow database), the database round
+  trip, size and connections, the release, the environment and the success
+  rate. The latest server errors show here when there are any, with where in
+  the code they happened (the full traceback is in CloudWatch).
+* **Recent sign-ins and audit feed**: the newest sign-ins, failed sign-ins and
+  changes, with who, which customer and the IP address.
 
 Errors and request times are kept for 90 days under *Platform health*.
 
@@ -88,9 +101,9 @@ or `plan`. The tree shows only what matches; **Enter** opens the first match,
 
 ### Look at the app as a customer user
 
-1. In the bar at the top, under *Log in as customer*, pick the customer. The
-   choice stays while you move between sections.
-2. Pick one of its users (the customer admin is listed first) and click
+1. In the bar at the top, under *Customer impersonation*, pick the customer.
+   The choice stays while you move between sections.
+2. A second list appears: pick one of its users (the customer admin is listed first) and click
    **View app as user →**. Check: the app opens with the yellow *Read-only
    session* banner. Click *End session* to come back.
 3. *Companies and roles* next to it opens the customer's companies with each
