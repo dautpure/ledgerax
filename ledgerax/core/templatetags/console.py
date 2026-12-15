@@ -141,12 +141,44 @@ def tone_class(tone: str) -> str:
 
 
 @register.simple_tag
-def platform_overview() -> Any:
+def platform_overview(period: str | None = None) -> Any:
     """Collect the figures for the platform overview page.
+
+    Args:
+        period: The picker value (``24h``, ``7d`` or ``30d``).
 
     Returns:
         A :class:`ledgerax.core.dashboard.Overview`.
     """
     from ledgerax.core.dashboard import overview
 
-    return overview()
+    return overview(period)
+
+
+@register.simple_tag
+def sparkline_points(values: list) -> str:
+    """Return SVG polyline points for a sparkline.
+
+    Args:
+        values: The series, oldest first.
+
+    Returns:
+        The ``points`` attribute value.
+    """
+    from ledgerax.core.dashboard import sparkline
+
+    return sparkline(values)
+
+
+@register.filter
+def pluck(items: list, attr: str) -> list:
+    """Return one attribute of every item.
+
+    Args:
+        items: Objects.
+        attr: Attribute name.
+
+    Returns:
+        The attribute values, in order.
+    """
+    return [getattr(i, attr) for i in items]

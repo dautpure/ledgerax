@@ -5,6 +5,7 @@
  *   the first match, Esc clears it.
  * - Selects marked data-autosubmit send their form when changed.
  * - Forms marked data-confirm ask before they are sent.
+ * - [data-since] shows how long ago the overview figures were taken.
  */
 (function () {
   "use strict";
@@ -80,5 +81,17 @@
       var top = active.offsetTop - tree.offsetTop;
       if (top + active.offsetHeight > tree.clientHeight) tree.scrollTop = top - tree.clientHeight / 2;
     }
+  });
+  function showSince() {
+    document.querySelectorAll("[data-since]").forEach(function (el) {
+      var taken = Date.parse(el.getAttribute("data-since"));
+      if (isNaN(taken)) return;
+      var min = Math.floor((Date.now() - taken) / 60000);
+      el.textContent = min < 1 ? "(just now)" : min < 60 ? "(" + min + "m ago)" : "(" + Math.floor(min / 60) + "h ago)";
+    });
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    showSince();
+    window.setInterval(showSince, 30000);
   });
 })();
