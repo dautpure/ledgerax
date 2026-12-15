@@ -324,30 +324,42 @@ def test_customer_admin_adds_and_edits_companies(client, two_tenants):
 
     t = two_tenants
     client.force_login(t["alice"])
-    resp = client.post(
-        "/companies/new/",
-        {
-            "name": "Acme Labs B.V.",
-            "legal_form": "bv",
-            "fiscal_year_start_month": "1",
-            "parent": t["acme_hold"].pk,
-            "ownership_percentage": "100",
-        },
-    )
+    new = {
+        "name": "Acme Labs B.V.",
+        "legal_form": "bv",
+        "fiscal_year_start_month": "1",
+        "parent": t["acme_hold"].pk,
+        "ownership_percentage": "100",
+        "vat_status": "charges",
+        "sells_to_customers": "on",
+    }
+    resp = client.post("/companies/new/", new)
+    assert "a BV can have employees or none" in resp.content.decode()  # must be answered
+    resp = client.post("/companies/new/", {**new, "has_employees": "no"})
     assert resp.status_code == 302, resp.content.decode()[:3000]
     labs = Company.objects.get(name="Acme Labs B.V.")
     assert labs.account == t["acme"] and labs.parent == t["acme_hold"]
     assert LedgerAccount.objects.filter(company=labs).exists()
     resp = client.post(
         f"/companies/{labs.pk}/edit/",
-        {"name": "Acme Labs B.V.", "legal_form": "bv", "fiscal_year_start_month": "7"},
+        {
+            "name": "Acme Labs B.V.",
+            "legal_form": "bv",
+            "fiscal_year_start_month": "7",
+            "vat_status": "charges",
+        },
     )
     assert resp.status_code == 302
     labs.refresh_from_db()
     assert labs.fiscal_year_start_month == 7
     resp = client.post(
         f"/companies/{labs.pk}/edit/",
-        {"name": "Acme Ops B.V.", "legal_form": "bv", "fiscal_year_start_month": "1"},
+        {
+            "name": "Acme Ops B.V.",
+            "legal_form": "bv",
+            "fiscal_year_start_month": "1",
+            "vat_status": "charges",
+        },
     )
     assert "already has this name" in resp.content.decode()
     assert client.get(f"/companies/{t['beta_co'].pk}/").status_code == 404

@@ -16,6 +16,8 @@ from django.urls import reverse
 
 from ledgerax.books.chart import ensure_chart
 from ledgerax.books.tax import ensure_tax_rates
+from ledgerax.modules.rules import MODULES, is_switchable, modules_for
+from ledgerax.modules.services import sync_compliance
 from ledgerax.plans.usage import check_plan_alert
 from ledgerax.tenancy.models import AccountUser, Company, Membership
 from ledgerax.web.access import can_write, shell
@@ -116,7 +118,13 @@ def company_view(request: HttpRequest, pk: int) -> HttpResponse:
         .order_by("user__email")
     )
     visible = {c.pk for c in tenant.companies}
+    mods = modules_for(company)
+    in_group = company.in_group
+    hidden = [(m, is_switchable(m, company, in_group=in_group)) for m in mods.hidden]
     context = {
+        "modules": mods,
+        "module_labels": [(m.code, m.label) for m in MODULES if m.code in mods.enabled],
+        "hidden_modules": hidden,
         "company": company,
         "people": people,
         "admins": admins,
@@ -157,12 +165,19 @@ def company_edit(request: HttpRequest, pk: int) -> HttpResponse:
     )
     if request.method == "POST" and form.is_valid():
         form.save()
+        sync_compliance(company)
         messages.success(request, f"{company.name} saved.")
         return redirect(back)
     return shell(
         request,
         "web/company_form.html",
-        {"form": form, "company": company, "back": back},
+        {
+            "form": form,
+            "company": company,
+            "back": back,
+            "switch_fields": _switch_fields(form),
+            **_preview_context(company),
+        },
         "companies",
     )
 
@@ -189,9 +204,57 @@ def company_new(request: HttpRequest) -> HttpResponse:
     form = NewCompanyForm(request.POST or None, instance=Company(account=tenant.account))
     if request.method == "POST" and form.is_valid():
         company = form.save()
+        sync_compliance(company)
         ensure_chart(company)
         ensure_tax_rates(company)
         messages.success(request, f"{company.name} added.")
         check_plan_alert(request.tenant.account)  # type: ignore[attr-defined]
         return redirect("web:company_view", pk=company.pk)
-    return shell(request, "web/company_form.html", {"form": form, "company": None}, "companies")
+    return shell(
+        request,
+        "web/company_form.html",
+        {
+            "form": form,
+            "company": None,
+            "switch_fields": _switch_fields(form),
+            **_preview_context(None),
+        },
+        "companies",
+    )
+
+
+def _switch_fields(form: CompanyForm) -> list[object]:
+    """The yes/no switches shown as toggles, in order.
+
+    Args:
+        form: The company form.
+
+    Returns:
+        Bound fields for sells to customers, timesheets and property & vehicles.
+    """
+    return [form[f] for f in ("sells_to_customers", "uses_timesheets", "has_property_vehicles")]
+
+
+def _preview_context(company: Company | None) -> dict[str, object]:
+    """Data for the live "what this company will see" preview on the company form.
+
+    Args:
+        company: The company being edited, or None for a new one.
+
+    Returns:
+        ``module_rules`` (the rules as data), ``form_defaults`` (starting
+        switches per legal form) and ``in_group``.
+    """
+    from ledgerax.modules.rules import defaults_for, rules_as_data
+
+    return {
+        "module_rules": rules_as_data(),
+        "form_defaults": {
+            form: {
+                k: str(v) if not isinstance(v, bool) else v for k, v in defaults_for(form).items()
+            }
+            for form in Company.LegalForm.values
+        },
+        "in_group": bool(company and company.in_group),
+        "granted": sorted(modules_for(company).granted) if company else [],
+    }

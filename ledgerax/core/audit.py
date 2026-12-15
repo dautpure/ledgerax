@@ -24,6 +24,8 @@ from ledgerax.core.rls import bypass_rls
 AUDITED_MODELS = (
     "tenancy.Account",
     "tenancy.Company",
+    "modules.ModuleGrant",
+    "modules.ServiceRequest",
     "tenancy.AccountUser",
     "tenancy.Membership",
     "signup.JoinRequest",

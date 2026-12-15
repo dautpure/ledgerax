@@ -30,21 +30,32 @@ but people and the [plan](plan.md) are managed once for the whole account.
 ### Add a company (customer admins)
 
 1. Click **New company**.
-2. Enter the name, legal form, KvK and VAT number and the first month of the
-   financial year.
-3. If an existing company owns it, pick that **parent** and the ownership
+2. Enter the name, KvK and VAT number and the first month of the financial
+   year, and pick the **legal form**: eenmanszaak, VOF, BV, holding BV or
+   stichting. A holding is a BV too; pick *Holding B.V.* when it owns shares.
+3. Answer the **Modules** questions. *Has employees* must be answered,
+   because a BV can have staff or none. The other switches start from the
+   legal form: a holding starts without sales and VAT, an eenmanszaak with
+   sales, VAT and timesheets. Check: the panel on the right lists what the
+   company will see.
+4. If an existing company owns it, pick that **parent** and the ownership
    percentage (for example 100% for a werk-BV owned by your holding).
-4. Click **Save**. Check: the company appears in the list. It starts with the
-   standard Dutch chart of accounts and tax rates, ready to use.
-5. Give people a role in it under [Users and access](users-and-access.md).
+5. Click **Add company**. Check: the company appears in the list with its
+   company ID. It starts with the standard Dutch chart of accounts and tax
+   rates, ready to use.
+6. Give people a role in it under [Users and access](users-and-access.md).
 
 ### Change a company
 
 Owners and customer admins click **Edit** on the company page to change the
-name, legal form, KvK and VAT numbers, the financial year and the details
-printed on invoices.
+name, legal form, KvK and VAT numbers, the financial year, the module
+switches and the details printed on invoices. See
+[Modules and your legal form](modules-and-legal-form.md).
 
 ## Good to know
+
+* Every company has a **company ID** such as `LX-7K3M9Q`. Quote it in
+  [service requests](service-requests.md) and when you contact support.
 
 * Two companies in one account can't share a name.
 * To change who owns whom later, use **Change** in the *Group* card or the

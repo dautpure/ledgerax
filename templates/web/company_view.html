@@ -23,6 +23,7 @@
   <section class="card lg:col-span-2">
     <div class="card-header"><h2 class="card-title">Details</h2></div>
     <dl class="divide-y divide-neutral-100 text-sm">
+      <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Company ID <span class="text-xs">(quote it in service requests)</span></dt><dd class="font-mono font-semibold text-neutral-900" id="company-reference">{{ company.reference|default:"—" }}</dd></div>
       <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">KvK number</dt><dd class="font-mono text-neutral-900">{{ company.kvk_number|default:"—" }}</dd></div>
       <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT number</dt><dd class="font-mono text-neutral-900">{{ company.vat_number|default:"—" }}</dd></div>
       <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Financial year starts</dt><dd class="text-neutral-900">Month {{ company.fiscal_year_start_month }}</dd></div>
@@ -33,7 +34,36 @@
     </dl>
   </section>
 
-  <div class="space-y-6">
+  <section class="card lg:col-span-2" id="modules">
+    <div class="card-header">
+      <h2 class="card-title">Modules</h2>
+      {% if may_edit %}<a href="{% url 'web:company_edit' company.pk %}#company-modules" class="text-xs font-medium text-brand-600 hover:text-brand-700">Change switches</a>{% endif %}
+    </div>
+    <div class="card-body space-y-4">
+      <p class="text-sm text-neutral-600">What {{ company.name }} sees follows from its legal form <strong class="text-neutral-900">{{ company.get_legal_form_display }}</strong>{% if company.in_group %}, its place in the group{% endif %} and its switches. Hidden is never deleted: the data stays and comes back when the module is switched on.</p>
+      <div class="flex flex-wrap gap-1.5">
+        {% for code, label in module_labels %}<span class="badge {% if code in modules.granted %}badge-filed{% else %}badge-paid{% endif %}" {% if code in modules.granted %}title="Switched on by Ledgerax support"{% endif %}>{% icon 'check' 'size-3' %} {{ label }}{% if code in modules.granted %} · added by support{% endif %}</span>{% endfor %}
+      </div>
+    </div>
+    {% if hidden_modules %}
+    <div class="border-t border-neutral-100">
+      <p class="eyebrow px-5 pt-3">Hidden for this company</p>
+      <ul class="divide-y divide-neutral-100 text-sm">
+        {% for m, switchable in hidden_modules %}
+        <li class="flex items-center gap-3 px-5 py-2.5">
+          <span class="min-w-0 flex-1"><span class="block text-neutral-900">{{ m.label }}</span><span class="block text-xs text-neutral-500">{{ m.why }}</span></span>
+          {% if switchable %}{% if may_edit %}<a href="{% url 'web:company_edit' company.pk %}#company-modules" class="btn btn-secondary btn-sm">Switch on</a>{% endif %}
+          {% elif m.group %}<span class="badge badge-sent">Automatic with a group</span>
+          {% else %}<a href="{% url 'modules:request_new' %}?company={{ company.pk }}&module={{ m.code }}" class="btn btn-secondary btn-sm">Request</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </section>
+
+
+  <div class="space-y-6 lg:row-span-2">
     <section class="card">
       <div class="card-header"><h2 class="card-title">Group</h2>{% if may_link %}<a href="{% url 'web:company_link' company.pk %}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Change</a>{% endif %}</div>
       <dl class="divide-y divide-neutral-100 text-sm">

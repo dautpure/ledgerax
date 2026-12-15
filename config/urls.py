@@ -49,4 +49,5 @@ urlpatterns = [
     path("", include("ledgerax.assettax.urls")),
     path("", include("ledgerax.payroll.urls")),
     path("", include("ledgerax.attachments.urls")),
+    path("", include("ledgerax.modules.urls")),
 ]
