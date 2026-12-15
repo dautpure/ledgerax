@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "ledgerax.fixedassets",
     "ledgerax.owner",
     "ledgerax.modules",
+    "ledgerax.billing",
     "ledgerax.attachments",
     "ledgerax.demo",
     "ledgerax.signup",
@@ -63,6 +64,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "ledgerax.core.middleware.HealthCheckMiddleware",
+    "ledgerax.core.monitoring.RequestMonitorMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

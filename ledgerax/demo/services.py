@@ -25,6 +25,7 @@ from ledgerax.crm.models import Contact
 from ledgerax.demo.assettax_demo import seed_company_assettax
 from ledgerax.demo.attachments_demo import seed_company_attachments
 from ledgerax.demo.bank_demo import seed_company_bank
+from ledgerax.demo.billing_demo import seed_account_billing
 from ledgerax.demo.books_demo import BooksCounts, seed_company_books
 from ledgerax.demo.compliance_demo import seed_company_compliance, seed_handled_history
 from ledgerax.demo.factories import (
@@ -262,6 +263,8 @@ def _seed_account() -> DemoSummary:
     for company in operating:
         seed_company_attachments(company, owner)  # type: ignore[arg-type]
     seed_company_owner(sole, owner, werk_bvs[0])  # type: ignore[arg-type]
+    # Ledgerax's own monthly plan invoices to this customer (paid, open, overdue).
+    seed_account_billing(account)  # type: ignore[arg-type]
     account_id: int = holding.account_id  # type: ignore[attr-defined]
     return DemoSummary(
         accounts=1,

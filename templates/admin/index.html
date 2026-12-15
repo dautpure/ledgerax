@@ -8,26 +8,128 @@
 <div class="lx-section-head">
   <p class="lx-eyebrow">Platform</p>
   <h1>Overview</h1>
-  <p class="lx-section-desc">Run Ledgerax: customers, plans, sign-ups and support. Customer data is only visible in a read-only, logged "log in as" session.</p>
+  <p class="lx-section-desc">How Ledgerax is doing right now. Pick a section on the left to open its records here.</p>
 </div>
 {% endblock %}
-{% block content %}{% console_nav as nav %}
-<div id="content-main" class="lx-overview">
-  {% for sec in nav %}
-  <section class="lx-sec-card" data-section="{{ sec.key }}">
-    <header>
-      <span class="lx-icon">{% icon sec.icon %}</span>
-      <div><h2><a href="{{ sec.items.0.url }}">{{ sec.title }}</a></h2><p>{{ sec.description }}</p></div>
-    </header>
-    <ul>
-      {% for item in sec.items %}
-      <li><a href="{{ item.url }}">{{ item.label }}</a>{% if item.count is not None %}<span class="lx-count">{{ item.count }}</span>{% endif %}{% if item.add_url %}<a class="lx-add" href="{{ item.add_url }}" aria-label="{% translate 'Add' %} {{ item.verbose_name }}">+</a>{% endif %}</li>
-      {% endfor %}
-    </ul>
+{% block content %}{% platform_overview as ov %}
+<div id="content-main" class="lx-dash">
+  <div class="lx-figures">
+    <a class="lx-figure" href="{% url 'admin:tenancy_account_changelist' %}?o=-6">
+      <div><span>New customers · 30 days</span><strong>{{ ov.new_customers }}</strong></div>
+      <span class="lx-badge lx-badge-info">{{ ov.customers }} total{% if ov.new_customers_demo %} · +{{ ov.new_customers_demo }} demo{% endif %}</span>
+    </a>
+    <a class="lx-figure" href="{% url 'admin:core_auditevent_changelist' %}?action__exact=login">
+      <div><span>Sign-ins · 24 hours</span><strong>{{ ov.sign_ins }}</strong></div>
+      <span class="{% if ov.failed_sign_ins %}lx-badge lx-badge-warn{% else %}lx-badge lx-badge-neutral{% endif %}">{{ ov.failed_sign_ins }} failed</span>
+    </a>
+    <a class="lx-figure" href="{% url 'admin:core_errorevent_changelist' %}">
+      <div><span>Server errors · 24 hours</span><strong>{{ ov.errors_24h }}</strong></div>
+      <span class="{% if ov.errors_24h %}lx-badge lx-badge-bad{% else %}lx-badge lx-badge-good{% endif %}">{{ ov.errors_7d }} in 7 days</span>
+    </a>
+    <a class="lx-figure" href="{% url 'admin:core_requeststat_changelist' %}">
+      <div><span>Average response · 24 hours</span><strong>{{ ov.avg_ms_24h }} ms</strong></div>
+      <span class="{% if ov.slow_24h %}lx-badge lx-badge-warn{% else %}lx-badge lx-badge-neutral{% endif %}">{{ ov.requests_24h }} requests · {{ ov.slow_24h }} slow</span>
+    </a>
+  </div>
+
+  <div class="lx-dash-row">
+    <section class="lx-panel lx-panel-wide">
+      <header><h2>Traffic, last 24 hours</h2><p>Requests per hour, customer app and platform together. Hover a bar for its response time and errors.</p></header>
+      <div class="lx-bars" role="img" aria-label="Requests per hour over the last 24 hours">
+        {% for b in ov.traffic %}
+        <div class="lx-bar{% if b.errors %} has-errors{% endif %}" tabindex="0">
+          <span class="lx-bar-fill" style="height: {{ b.height }}%"></span>
+          <span class="lx-tip"><strong>{{ b.hour|date:"H:00" }}</strong> {{ b.requests }} request{{ b.requests|pluralize }}{% if b.requests %} · {{ b.avg_ms }} ms avg{% endif %}{% if b.errors %} · {{ b.errors }} error{{ b.errors|pluralize }}{% endif %}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="lx-bars-axis"><span>{{ ov.traffic.0.hour|date:"H:00" }}</span><span>now</span></div>
+      <details class="lx-table-view"><summary>Show as table</summary>
+        <table><thead><tr><th>Hour</th><th class="num">Requests</th><th class="num">Avg ms</th><th class="num">Errors</th></tr></thead>
+        <tbody>{% for b in ov.traffic %}<tr><td>{{ b.hour|date:"D H:00" }}</td><td class="num">{{ b.requests }}</td><td class="num">{{ b.avg_ms }}</td><td class="num">{{ b.errors }}</td></tr>{% endfor %}</tbody></table>
+      </details>
+    </section>
+    <section class="lx-panel">
+      <header><h2>Health</h2><p>Checked just now.</p></header>
+      <dl class="lx-kv">
+        <div><dt>Database round trip</dt><dd>{{ ov.health.db_ms }} ms</dd></div>
+        <div><dt>Database size</dt><dd>{{ ov.health.db_size }}</dd></div>
+        <div><dt>Database connections</dt><dd>{{ ov.health.connections }}</dd></div>
+        <div><dt>Release</dt><dd class="lx-mono">{{ ov.health.version|truncatechars:14 }}</dd></div>
+        <div><dt>Environment</dt><dd>{{ ov.health.env }}</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="lx-dash-row">
+    <section class="lx-panel">
+      <header><h2>Latest server errors</h2><a href="{% url 'admin:core_errorevent_changelist' %}">All errors →</a></header>
+      {% if ov.latest_errors %}
+      <ul class="lx-list">
+        {% for e in ov.latest_errors %}
+        <li><a href="{% url 'admin:core_errorevent_change' e.pk %}"><strong>{{ e.exception }}</strong> <span class="lx-mono">{{ e.method }} {{ e.path|truncatechars:48 }}</span></a><small>{{ e.created_at|timesince }} ago · {{ e.location|default:"no location" }}</small></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="lx-empty"><span class="lx-badge lx-badge-good">No errors</span> Nothing has gone wrong in the last 90 days.</p>{% endif %}
+    </section>
+    <section class="lx-panel">
+      <header><h2>Sign-ins</h2><a href="{% url 'admin:core_auditevent_changelist' %}?action__startswith=login">Activity log →</a></header>
+      {% if ov.recent_sign_ins %}
+      <ul class="lx-list">
+        {% for ev in ov.recent_sign_ins %}
+        <li><span>{% if ev.action == "login" %}<span class="lx-badge lx-badge-good">Signed in</span>{% else %}<span class="lx-badge lx-badge-warn">Failed</span>{% endif %} {{ ev.actor.email|default:ev.summary|truncatechars:42 }}</span><small>{{ ev.created_at|timesince }} ago{% if ev.ip_address %} · {{ ev.ip_address }}{% endif %}</small></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="lx-empty">No sign-ins yet.</p>{% endif %}
+    </section>
+  </div>
+
+  <div class="lx-dash-row">
+    <section class="lx-panel">
+      <header><h2>New customers</h2><a href="{% url 'admin:tenancy_account_changelist' %}">All customers →</a></header>
+      {% if ov.newest_customers %}
+      <table class="lx-mini-table">
+        <thead><tr><th>Customer</th><th>Plan</th><th class="num">Users</th><th>Since</th></tr></thead>
+        <tbody>{% for a in ov.newest_customers %}<tr>
+          <td><a href="{% url 'platform_account' a.pk %}">{{ a.name|truncatechars:34 }}</a>{% if a.is_demo %} <span class="lx-badge lx-badge-info">Demo</span>{% endif %}</td>
+          <td>{{ a.plan|default:"–" }}</td><td class="num">{{ a.n_users|default:0 }}</td><td>{{ a.created_at|date:"j M" }}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+      {% else %}<p class="lx-empty">No customers yet.</p>{% endif %}
+    </section>
+    <section class="lx-panel">
+      <header><h2>Open service requests</h2><a href="{% url 'admin:modules_servicerequest_changelist' %}?status__exact=open">All requests →</a></header>
+      {% if ov.service_requests %}
+      <ul class="lx-list">
+        {% for r in ov.service_requests %}
+        <li><a href="{% url 'admin:modules_servicerequest_change' r.pk %}">{{ r.subject|truncatechars:48 }}</a><small>{{ r.company.name }} · waiting {{ r.created_at|timesince }}</small></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="lx-empty"><span class="lx-badge lx-badge-good">All done</span> No open service requests.{% if ov.pending_joins %} {{ ov.pending_joins }} join request{{ ov.pending_joins|pluralize }} wait for the customer's admin.{% endif %}</p>{% endif %}
+    </section>
+  </div>
+
+  <section class="lx-panel">
+    <header><h2>Revenue and payments</h2><a href="{% url 'admin:billing_subscriptioninvoice_changelist' %}">Customer invoices →</a><p>Ledgerax's own monthly plan invoices to its customers, incl. VAT.{% if ov.money.invoiced_month %} Invoiced this month: {{ ov.money.invoiced_month|eur }}.{% endif %}</p></header>
+    <div class="lx-revenue">
+      <a href="{% url 'admin:plans_plan_changelist' %}"><span>Monthly plan revenue</span><strong>{{ ov.plan_revenue|eur }}</strong><small>{{ ov.paying }} paying customer{{ ov.paying|pluralize }}, excl. VAT and demo</small></a>
+      <a href="{% url 'admin:billing_subscriptioninvoice_changelist' %}?status__exact=paid"><span>Payments received · 30 days</span><strong>{{ ov.money.received_30d|eur }}</strong><small>{{ ov.money.received_count }} invoice{{ ov.money.received_count|pluralize }} paid</small></a>
+      <a href="{% url 'admin:billing_subscriptioninvoice_changelist' %}?status__exact=open"><span>Payments due</span><strong>{{ ov.money.due|eur }}</strong><small>{{ ov.money.due_count }} open, not yet late</small></a>
+      <a href="{% url 'admin:billing_subscriptioninvoice_changelist' %}?status__exact=open" class="{% if ov.money.overdue_count %}is-bad{% endif %}"><span>Overdue</span><strong>{{ ov.money.overdue|eur }}</strong><small>{{ ov.money.overdue_count }} invoice{{ ov.money.overdue_count|pluralize }} past the due date</small></a>
+    </div>
+    {% if ov.overdue_invoices %}
+    <table class="lx-mini-table" style="margin-top:14px">
+      <thead><tr><th>Overdue invoice</th><th>Customer</th><th>Due</th><th class="num">Total</th></tr></thead>
+      <tbody>{% for inv in ov.overdue_invoices %}<tr>
+        <td><a href="{% url 'admin:billing_subscriptioninvoice_change' inv.pk %}">{{ inv.number }}</a></td>
+        <td>{{ inv.account.name|truncatechars:34 }}{% if inv.account.is_demo %} <span class="lx-badge lx-badge-info">Demo</span>{% endif %}</td>
+        <td><span class="lx-badge lx-badge-bad">{{ inv.days_late }} days late</span></td>
+        <td class="num">{{ inv.total|eur }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+    <p class="lx-panel-foot"><a href="{% url 'billing_run' %}">Create this month's invoices →</a></p>
   </section>
-  {% empty %}
-  <p>{% translate 'You don’t have permission to view or edit anything.' %}</p>
-  {% endfor %}
 </div>
 {% endblock %}
 {% block sidebar %}{% include "admin/console/rail.html" %}{% endblock %}

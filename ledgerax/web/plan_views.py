@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 
+from ledgerax.billing.models import SubscriptionInvoice
 from ledgerax.plans.models import Feature, Plan
 from ledgerax.plans.usage import check_plan_alert, usage
 from ledgerax.web.access import can_write, shell
@@ -18,7 +19,8 @@ def plan(request: HttpRequest) -> HttpResponse:
     """Compare the plans, show usage, and switch plan on POST.
 
     Limits are not enforced yet: moving to a smaller plan is allowed with a
-    warning. Billing arrives later, so switching costs nothing today.
+    warning. Ledgerax's monthly invoices to the account are listed below the
+    plans (row-level security shows only this account's invoices).
 
     Args:
         request: GET for the page, POST with ``plan`` (a plan code) to switch.
@@ -54,5 +56,6 @@ def plan(request: HttpRequest) -> HttpResponse:
         "plans": [(p, current.over(p)) for p in plans],
         "rows": rows,
         "usage": current,
+        "invoices": list(SubscriptionInvoice.objects.filter(account=account)[:24]),
     }
     return shell(request, "web/plan.html", context, "plan")

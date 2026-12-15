@@ -138,3 +138,15 @@ def tone_class(tone: str) -> str:
         The CSS class.
     """
     return f"lx-badge lx-badge-{tone or 'neutral'}"
+
+
+@register.simple_tag
+def platform_overview() -> Any:
+    """Collect the figures for the platform overview page.
+
+    Returns:
+        A :class:`ledgerax.core.dashboard.Overview`.
+    """
+    from ledgerax.core.dashboard import overview
+
+    return overview()

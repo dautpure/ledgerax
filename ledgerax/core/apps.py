@@ -10,8 +10,11 @@ class CoreConfig(AppConfig):
     label = "core"
 
     def ready(self) -> None:
-        """Connect audit-log signal handlers."""
+        """Connect the audit-log and error-monitoring signal handlers."""
         from ledgerax.core import audit
 
         audit.connect_signals()
+        from ledgerax.core import monitoring
+
+        monitoring.connect_signals()
         from ledgerax.core import admin_site  # noqa: F401 - applies admin branding

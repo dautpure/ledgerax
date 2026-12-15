@@ -40,5 +40,29 @@
     </tbody>
   </table>
 </div>
-<p class="mt-4 text-xs text-neutral-500">Ledgerax prepares your VAT return and ICP listing; you file them yourself. Billing is not switched on yet, so changing plan costs nothing today.</p>
+<div class="card mt-6 overflow-hidden" id="invoices">
+  <div class="border-b border-neutral-100 px-5 py-3.5">
+    <p class="text-sm font-semibold text-neutral-900">Your invoices from Ledgerax</p>
+    <p class="text-xs text-neutral-500">One invoice per month for your plan, plus 21% VAT, payable within 14 days.</p>
+  </div>
+  {% if invoices %}
+  <table class="table">
+    <thead><tr><th>Invoice</th><th>Month</th><th>Plan</th><th class="text-right">Excl. VAT</th><th class="text-right">Total</th><th>Due</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for inv in invoices %}
+      <tr>
+        <td class="font-mono text-xs">{{ inv.number }}</td>
+        <td>{{ inv.period|date:"F Y" }}</td>
+        <td>{{ inv.plan_name }}</td>
+        <td class="text-right tabular-nums">{{ inv.amount|eur }}</td>
+        <td class="text-right tabular-nums">{{ inv.total|eur }}</td>
+        <td>{{ inv.due_on|date:"j M Y" }}</td>
+        <td>{% if inv.state == "paid" %}<span class="badge badge-paid">Paid {{ inv.paid_on|date:"j M" }}</span>{% elif inv.state == "overdue" %}<span class="badge badge-overdue">Overdue</span>{% elif inv.state == "void" %}<span class="badge badge-draft">Cancelled</span>{% else %}<span class="badge badge-sent">Open</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="px-5 py-4 text-sm text-neutral-500">No invoices yet.</p>{% endif %}
+</div>
+<p class="mt-4 text-xs text-neutral-500">Ledgerax prepares your VAT return and ICP listing; you file them yourself.</p>
 {% endblock %}

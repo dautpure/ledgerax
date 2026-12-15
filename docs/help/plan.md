@@ -5,7 +5,7 @@ section: Settings and access
 order: 3
 screens: [web:plan]
 audience: customer admins
-keywords: [abonnement, subscription, pricing, prijs, core, advanced, enterprise, upgrade, limits]
+keywords: [abonnement, subscription, pricing, prijs, core, advanced, enterprise, upgrade, limits, factuur, invoice, betaling]
 ---
 
 # Plan
@@ -33,9 +33,24 @@ soon* are planned but not built yet.
 2. Click **Upgrade to …** or **Move down to …** and confirm.
    Check: the new plan is marked as yours.
 
+### Your invoices from Ledgerax
+
+Ledgerax sends one invoice per month for your plan: the monthly price plus
+21% VAT, to be paid within 14 days. Pay it by bank transfer and quote the
+invoice number (`LXB-…`).
+
+1. Go to *Settings → Plan* and scroll to **Your invoices from Ledgerax**.
+2. Each month shows the plan, the amount excluding VAT, the total, the due
+   date and a status: *Open*, *Paid* (with the date), *Overdue* or
+   *Cancelled*.
+   Check: once your payment is processed the invoice shows *Paid*.
+
 ## Good to know
 
 * New sign-ups start on **Core**.
-* Billing is not switched on yet, so switching costs nothing today.
+* A plan change applies to the next monthly invoice; an invoice already sent
+  is not changed.
+* Book Ledgerax's invoice in your own administration as a purchase (bill) with
+  21% VAT.
 * Limits are shown but not enforced: on a plan that is too small you see a
   warning and keep working.

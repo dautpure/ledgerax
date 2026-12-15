@@ -15,11 +15,18 @@ minutes: 4
 3. Go to *Settings → Plan*. Check how many companies and users you use against
    your plan (Core 1/2, Advanced 5/10, Enterprise unlimited).
 4. Over a limit? Click **Upgrade to …**.
+5. Scroll to **Your invoices from Ledgerax**: one invoice a month for your
+   plan, due in 14 days. Pay by bank transfer with the invoice number, and
+   book it in your own books as a bill with 21% VAT.
 
 ## Check yourself
 
 <details><summary>You add a second company on the Core plan. What happens?</summary>
 You see a warning that you are over the limit; it is not enforced yet, but upgrading to Advanced is the right move.
+</details>
+
+<details><summary>Last month's Ledgerax invoice shows "Overdue". What do you do?</summary>
+Pay it by bank transfer quoting the invoice number. It shows "Paid" once Ledgerax has processed the payment.
 </details>
 
 ## Learn more
