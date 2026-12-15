@@ -3,9 +3,11 @@
 Every company gets the core: dashboard, obligations timeline, purchases,
 bank, ledger, documents, compliance calendar and settings. The rest follows
 
-1. the **legal form**: an eenmanszaak or VOF pays income tax, so it has no
-   year-end filing at the KvK, no Vpb and no dividends; a BV and a holding
-   do; a stichting files annual accounts only;
+1. the **legal form**: an eenmanszaak or VOF pays income tax, so it gets
+   the owner's screens (income tax, hours criterion, private account, the
+   move to a BV) but no Vpb and no dividends; a BV and a holding have Vpb and
+   dividends; every form closes its year (only BVs, holdings and stichtingen
+   file the accounts at the KvK);
 2. the **group**: once a holding owns another company in the account, the
    group structure and the management fee appear by themselves;
 3. the company's **switches**, asked when the company is added and
@@ -91,8 +93,19 @@ MODULES: tuple[Module, ...] = (
     Module(
         "year_end",
         "Year-end & annual accounts",
-        forms=FILES_ACCOUNTS,
-        why="For a BV, holding or stichting: annual accounts filed at the KvK.",
+        why="Every company closes its year; only a BV, holding or stichting files at the KvK.",
+    ),
+    Module(
+        "income_tax",
+        "Owner's income tax: IB estimate, hours criterion, private account",
+        forms=INCOME_TAX,
+        why="For an eenmanszaak or VOF: the profit is taxed in the owner's income tax.",
+    ),
+    Module(
+        "bv_conversion",
+        "Move the business into a BV",
+        forms=INCOME_TAX,
+        why="For an eenmanszaak or VOF that moves its business into a BV.",
     ),
     Module(
         "vpb",

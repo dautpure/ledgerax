@@ -178,6 +178,7 @@ BOX_LABELS = {
     "1a": "Supplies taxed at the high rate",
     "1b": "Supplies taxed at the low rate",
     "1c": "Supplies taxed at other rates (except 0%)",
+    "1d": "Private use (privégebruik)",
     "1e": "Supplies taxed at 0% or reverse-charged",
     "2a": "Domestic supplies reverse-charged to you",
     "3a": "Supplies to countries outside the EU",
@@ -225,7 +226,7 @@ def vat_summary(period: VatPeriod) -> tuple[list[VatBox], Decimal]:
                 turnover[r.box] = turnover.get(r.box, ZERO) + sign * amount
     boxes = [
         VatBox(b, BOX_LABELS[b], turnover.get(b, ZERO), vat.get(b, ZERO))
-        for b in ("1a", "1b", "1c", "1e", "2a", "3a", "3b", "4a", "4b")
+        for b in ("1a", "1b", "1c", "1d", "1e", "2a", "3a", "3b", "4a", "4b")
         if turnover.get(b) or vat.get(b)
     ]
     if input_vat:

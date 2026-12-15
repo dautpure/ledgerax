@@ -2,7 +2,10 @@
 
 Closing a year books every profit-and-loss account's balance for the year
 into other reserves (account 0600, ``retained_earnings``) with one closing
-entry dated on the last day of the year, then marks the year closed. From
+entry dated on the last day of the year, then marks the year closed. A sole
+proprietorship or partnership has no reserves: its result, and the year's
+private withdrawals and deposits, go to the owner's capital (0700,
+``owner_capital``). From
 then on :func:`ledgerax.books.posting.post_entry` and a database trigger
 refuse entries dated in it. Reopening reverses the closing entry; it is
 refused once the shareholders have adopted the annual accounts.
@@ -31,6 +34,63 @@ if TYPE_CHECKING:
 
 #: Account types that make up the profit and loss account.
 PNL_TYPES = (LedgerAccount.Type.REVENUE, LedgerAccount.Type.EXPENSE)
+#: Private accounts of a sole proprietor, emptied into the capital each year.
+PRIVATE_KEYS = ("private_withdrawals", "private_deposits")
+
+
+def is_owner_business(company: Company) -> bool:
+    """Tell whether the owners are taxed on the profit (eenmanszaak or VOF).
+
+    Args:
+        company: The company.
+
+    Returns:
+        True for a sole proprietorship or a partnership.
+    """
+    from ledgerax.books.chart import OWNER_FORMS
+
+    return company.legal_form in OWNER_FORMS
+
+
+def equity_target(company: Company) -> LedgerAccount:
+    """The equity account that receives the year's result when closing.
+
+    Args:
+        company: The company.
+
+    Returns:
+        Owner's capital (0700) for a sole proprietorship or partnership,
+        other reserves (0600) for every other form.
+    """
+    key = "owner_capital" if is_owner_business(company) else "retained_earnings"
+    return system_account(company, key)
+
+
+def _private_lines(company: Company, start: dt.date, end: dt.date) -> dict[int, Decimal]:
+    """Debit-minus-credit of the private accounts in a year, without closing entries.
+
+    Args:
+        company: The company.
+        start: First date.
+        end: Last date.
+
+    Returns:
+        ``{ledger_account_id: balance}`` for private accounts with a balance.
+    """
+    if not is_owner_business(company):
+        return {}
+    rows = (
+        JournalLine.objects.filter(
+            entry__company=company,
+            entry__date__gte=start,
+            entry__date__lte=end,
+            ledger_account__system_key__in=PRIVATE_KEYS,
+        )
+        .exclude(entry__source=JournalEntry.Source.CLOSING)
+        .values("ledger_account")
+        .annotate(d=Coalesce(Sum("debit"), ZERO), c=Coalesce(Sum("credit"), ZERO))
+    )
+    return {r["ledger_account"]: r["d"] - r["c"] for r in rows if r["d"] != r["c"]}
 
 
 def add_months(day: dt.date, months: int) -> dt.date:
@@ -219,7 +279,11 @@ def close_blockers(fy: FiscalYear, today: dt.date | None = None) -> list[str]:
 
 
 def close_year(fy: FiscalYear, user: User | None = None) -> FiscalYear:
-    """Book the year's result into other reserves and lock the year.
+    """Book the year's result into equity and lock the year.
+
+    A BV's result goes to other reserves (0600). For a sole proprietorship
+    or partnership the result and the private accounts go to the owner's
+    capital (0700), so each year starts with empty private accounts.
 
     Args:
         fy: An open year that has ended.
@@ -237,25 +301,35 @@ def close_year(fy: FiscalYear, user: User | None = None) -> FiscalYear:
     company = fy.company
     with transaction.atomic():
         balances = _pnl_lines(company, fy.start, fy.end)
+        private = _private_lines(company, fy.start, fy.end)
         entry = None
-        if balances:
-            accounts = LedgerAccount.objects.in_bulk(list(balances))
+        if balances or private:
+            target = equity_target(company)
+            accounts = LedgerAccount.objects.in_bulk(list(balances) + list(private))
             lines = [
-                Line(account=accounts[pk], debit=-bal, description="Close to reserves")
-                for pk, bal in sorted(balances.items(), key=lambda kv: accounts[kv[0]].code)
+                Line(account=accounts[pk], debit=-bal, description=f"Close to {target.name}")
+                for pk, bal in sorted(
+                    {**balances, **private}.items(), key=lambda kv: accounts[kv[0]].code
+                )
             ]
             result = -sum(balances.values(), ZERO)
-            lines.append(
-                Line(
-                    account=system_account(company, "retained_earnings"),
-                    credit=result,
-                    description="Result for the year" if result >= 0 else "Loss for the year",
+            if result:
+                lines.append(
+                    Line(
+                        account=target,
+                        credit=result,
+                        description="Result for the year" if result >= 0 else "Loss for the year",
+                    )
                 )
-            )
+            net_private = -sum(private.values(), ZERO)
+            if net_private:
+                lines.append(
+                    Line(account=target, credit=net_private, description="Private account")
+                )
             entry = post_entry(
                 company,
                 fy.end,
-                f"Year-end closing {fy}: result to other reserves",
+                f"Year-end closing {fy}: result to {target.name}",
                 lines,
                 source=JournalEntry.Source.CLOSING,
                 reference=str(fy),

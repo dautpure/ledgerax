@@ -17,6 +17,9 @@ from ledgerax.tenancy.impersonation import system_setup
 from ledgerax.tenancy.models import Company
 
 T = LedgerAccount.Type
+LF = Company.LegalForm
+#: Legal forms whose owners are taxed on the profit in their income tax.
+OWNER_FORMS = frozenset({LF.EENMANSZAAK, LF.VOF})
 
 
 @dataclass(frozen=True)
@@ -29,6 +32,9 @@ class AccountTemplate:
         type: Account type.
         system_key: Role the software relies on, if any.
         vat: Default VAT code.
+        forms: Legal forms that get the account; empty for every form. The
+            owner's capital and private accounts belong to a sole
+            proprietorship or partnership only.
     """
 
     code: str
@@ -36,14 +42,38 @@ class AccountTemplate:
     type: str
     system_key: str = ""
     vat: str = ""
+    forms: frozenset[str] = frozenset()
 
 
 DEFAULT_CHART: tuple[AccountTemplate, ...] = (
     AccountTemplate("0200", "Equipment and furniture (inventaris)", T.ASSET),
     AccountTemplate("0210", "Computers and software", T.ASSET),
     AccountTemplate("0300", "Participations (deelnemingen)", T.ASSET),
+    AccountTemplate("0290", "Vehicles (vervoermiddelen)", T.ASSET),
     AccountTemplate("0500", "Share capital (geplaatst kapitaal)", T.EQUITY, "share_capital"),
+    AccountTemplate("0510", "Share premium (agioreserve)", T.EQUITY, "share_premium"),
     AccountTemplate("0600", "Other reserves (overige reserves)", T.EQUITY, "retained_earnings"),
+    AccountTemplate(
+        "0700",
+        "Owner's capital (ondernemingsvermogen)",
+        T.EQUITY,
+        "owner_capital",
+        forms=OWNER_FORMS,
+    ),
+    AccountTemplate(
+        "0710",
+        "Private withdrawals (privé-opnamen)",
+        T.EQUITY,
+        "private_withdrawals",
+        forms=OWNER_FORMS,
+    ),
+    AccountTemplate(
+        "0720",
+        "Private deposits (privé-stortingen)",
+        T.EQUITY,
+        "private_deposits",
+        forms=OWNER_FORMS,
+    ),
     AccountTemplate("1000", "Cash (kas)", T.ASSET, "cash"),
     AccountTemplate("1100", "Bank", T.ASSET, "bank"),
     AccountTemplate("1300", "Accounts receivable (debiteuren)", T.ASSET, "receivables"),
@@ -111,6 +141,14 @@ DEFAULT_CHART: tuple[AccountTemplate, ...] = (
     AccountTemplate("4510", "Accountancy and advice", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
     AccountTemplate("4520", "Insurance", T.EXPENSE, vat=VatCode.PURCHASE_NONE),
     AccountTemplate("4530", "Training and courses", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
+    AccountTemplate(
+        "4590",
+        "Private use corrections (correctie privégebruik)",
+        T.EXPENSE,
+        "private_use",
+        forms=OWNER_FORMS,
+    ),
+    AccountTemplate("4800", "Depreciation (afschrijvingen)", T.EXPENSE, "depreciation"),
     AccountTemplate("4900", "Bank charges", T.EXPENSE, vat=VatCode.PURCHASE_NONE),
     AccountTemplate("7000", "Cost of sales (inkoopwaarde)", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
     AccountTemplate("7100", "Subcontractors", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
@@ -184,7 +222,8 @@ def _ensure_chart(company: Company) -> int:
     wanted = [
         t
         for t in DEFAULT_CHART
-        if (not existing and t.code not in codes) or (t.system_key and t.system_key not in keys)
+        if (not t.forms or company.legal_form in t.forms)
+        and ((not existing and t.code not in codes) or (t.system_key and t.system_key not in keys))
     ]
     new = [
         LedgerAccount(

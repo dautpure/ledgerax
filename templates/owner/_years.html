@@ -1,0 +1,1 @@
+<nav class="flex flex-wrap gap-1">{% for y in years %}<a href="{% url route y %}{% if qs %}?{{ qs }}{% endif %}" class="rounded-md px-2.5 py-1 text-[13px] font-medium {% if y == year %}bg-brand-50 text-brand-700 ring-1 ring-brand-200 ring-inset{% else %}text-neutral-600 hover:bg-neutral-100{% endif %}">{{ y }}</a>{% endfor %}</nav>

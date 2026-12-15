@@ -183,6 +183,27 @@ _PAID_FROM_ACCOUNT = {
 }
 
 
+def _paid_from_key(company: Company, paid_from: str) -> str:
+    """The system account that an expense is paid from.
+
+    A cost paid privately is owed to the director in a BV (current account
+    1700), but is a private deposit (0720) in a sole proprietorship or
+    partnership: the owner put private money into the business.
+
+    Args:
+        company: The company.
+        paid_from: An :class:`~ledgerax.purchases.models.Expense.PaidFrom` value.
+
+    Returns:
+        The account's system key.
+    """
+    from ledgerax.books.year_end import is_owner_business
+
+    if paid_from == Expense.PaidFrom.PRIVATE and is_owner_business(company):
+        return "private_deposits"
+    return _PAID_FROM_ACCOUNT[paid_from]  # type: ignore[index]
+
+
 def post_expense(expense: Expense, user: User | None = None) -> Expense:
     """Save a new expense and post it: cost and input VAT against how it was paid.
 
@@ -223,7 +244,7 @@ def post_expense(expense: Expense, user: User | None = None) -> Expense:
         postings += _vat_lines(company, expense.vat_code, expense.vat_amount, f"VAT {text}"[:200])
         postings.append(
             Line(
-                system_account(company, _PAID_FROM_ACCOUNT[expense.paid_from]),  # type: ignore[index]
+                system_account(company, _paid_from_key(company, expense.paid_from)),
                 credit=expense.gross_amount,
                 description=text,
             )

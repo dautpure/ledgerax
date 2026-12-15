@@ -14,7 +14,8 @@ keywords: [rechtsvorm, legal form, eenmanszaak, vof, bv, holding, stichting, mod
 A sole trader and a holding group have very different paperwork. An
 **eenmanszaak** or **VOF** pays income tax on its profit, so it has no
 corporate income tax (Vpb), no dividends and no annual accounts to file at
-the KvK. A **BV** has all three, and a **holding** adds its participations.
+the KvK; instead it gets the owner's screens: income tax, the hours
+criterion, the private account and the move to a BV. A **BV** has all three, and a **holding** adds its participations.
 A **stichting** files annual accounts but has no shareholders.
 
 Ledgerax shows each company only what applies to it, so a sole trader sees a
@@ -36,14 +37,15 @@ never decides which modules a company needs.
 | Sales: customers, invoices, credit notes | ✓ | ✓ | switch | switch |
 | VAT returns | ✓ (off with KOR) | ✓ | switch | switch |
 | Timesheets | ✓ | ✓ | switch | switch |
-| Year-end & annual accounts | – | ✓ | ✓ | ✓ |
+| Year-end close | ✓ (no KvK filing) | ✓ | ✓ | ✓ |
+| Income tax (IB), hours criterion, private account, move to a BV | ✓ | – | – | – |
 | Corporate tax (Vpb), dividends | – | ✓ | ✓ | – |
 | Payroll | switch | switch | switch | switch |
 | Customary salary (DGA) | – | with payroll | with payroll | – |
 | Group structure, management fee | – | in a group | in a group | – |
 | Property & vehicles | switch | switch | switch | switch |
 
-Purchases, bank, ledger, documents, the compliance calendar and the
+Purchases, bank, ledger, fixed assets, documents, the compliance calendar and the
 dashboard with its obligations timeline are there for every company.
 
 ## How to do it in Ledgerax
@@ -77,5 +79,6 @@ dashboard with its obligations timeline are there for every company.
   books; switch the module on again and everything is back.
 * Adding your first employee, property or vehicle switches its module on by
   itself.
-* If an eenmanszaak becomes a BV, change the legal form on the company: the
-  old years stay readable.
+* If an eenmanszaak moves into a BV, add the BV as a new company and use
+  [Move to a BV](move-to-bv.md) to carry the balance sheet over; the
+  eenmanszaak's years stay readable.

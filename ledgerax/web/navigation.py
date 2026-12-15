@@ -98,6 +98,14 @@ NAVIGATION: tuple[NavSection, ...] = (
             NavItem("Bank & reconciliation", "bank", "bank", url_name="bank:transactions"),
             NavItem("General ledger", "ledger", "book", url_name="books:journal"),
             NavItem("Chart of accounts", "accounts", "database", url_name="books:accounts"),
+            NavItem("Fixed assets", "fixed-assets", "building", url_name="fixedassets:index"),
+            NavItem(
+                "Private account",
+                "private",
+                "wallet",
+                url_name="owner:private",
+                module="income_tax",
+            ),
             NavItem("Documents", "documents", "paperclip", url_name="attachments:archive"),
         ),
     ),
@@ -115,6 +123,13 @@ NAVIGATION: tuple[NavSection, ...] = (
                 "Corporate tax (Vpb)", "vpb", "trending", url_name="corporate:vpb", module="vpb"
             ),
             NavItem(
+                "Income tax (IB)",
+                "income-tax",
+                "trending",
+                url_name="owner:income_tax",
+                module="income_tax",
+            ),
+            NavItem(
                 "Dividends",
                 "dividends",
                 "wallet",
@@ -128,6 +143,13 @@ NAVIGATION: tuple[NavSection, ...] = (
                 url_name="assettax:index",
                 module="property",
             ),
+            NavItem(
+                "Move to a BV",
+                "bv-conversion",
+                "bv",
+                url_name="owner:conversion",
+                module="bv_conversion",
+            ),
         ),
     ),
     NavSection(
@@ -135,6 +157,9 @@ NAVIGATION: tuple[NavSection, ...] = (
         (
             NavItem(
                 "Timesheets", "timesheets", "clock", url_name="timesheets:list", module="timesheets"
+            ),
+            NavItem(
+                "Hours criterion", "hours", "clock", url_name="owner:hours", module="income_tax"
             ),
         ),
     ),

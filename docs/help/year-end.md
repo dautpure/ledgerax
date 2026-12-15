@@ -45,6 +45,21 @@ Dutch B.V. is:
 Open the year and use the **Attachments** card for the signed annual accounts,
 the shareholders' adoption resolution and the KvK filing receipt. See [Attachments and documents](documents.md).
 
+## An eenmanszaak or VOF
+
+A sole proprietorship closes its year too, but it has no shareholders and
+files nothing at the KvK. The checklist then asks for:
+
+1. the VAT returns, as above;
+2. **Depreciation booked** (see [Fixed assets](fixed-assets.md));
+3. **Private use corrected** (see [Private account](private-account.md));
+4. the **income tax estimate** checked (see [Income tax](income-tax.md)).
+
+Closing moves the result **and** the year's private withdrawals and deposits
+into **0700 Owner's capital**, so the next year starts with an empty private
+account. The balance sheet and profit and loss go with your income tax
+return, due 1 May.
+
 ## Reopening
 
 **Reopen to make changes** reverses the closing entry and unlocks the year.

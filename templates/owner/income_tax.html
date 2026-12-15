@@ -1,0 +1,99 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Income tax {{ year }}{% endblock %}
+{% block crumb %}Income tax (IB) {{ year }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Income tax (IB) {{ year }}</h1>
+    <p class="page-subtitle">The profit of {{ tenant.company.name }} is taxed in your own income tax, box 1. This estimate starts from the ledger, applies the entrepreneur's deductions and the SME profit exemption, and shows what to put aside. You or your adviser file the return in Mijn Belastingdienst by 1 May {{ year|add:1 }}.</p>
+  </div>
+  {% include "owner/_years.html" with route="owner:income_tax_year" %}
+</div>
+
+{% for n in calc.notes %}<div class="alert-warning mb-4">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>{{ n }}</div></div>{% endfor %}
+
+<div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-4">
+  <div class="card card-body"><p class="eyebrow">Profit {{ year }}</p><p class="mt-1 text-2xl font-semibold tabular-nums {% if calc.profit < 0 %}text-danger-text{% endif %}">{{ calc.profit|eur }}</p><p class="text-xs text-neutral-500">From the ledger</p></div>
+  <div class="card card-body"><p class="eyebrow">Hours criterion</p><p class="mt-1 text-2xl font-semibold tabular-nums">{{ calc.hours.total|floatformat:0 }} <span class="text-sm font-normal text-neutral-500">/ {{ calc.hours.target|floatformat:0 }} h</span></p><p class="text-xs {% if calc.hours_met %}text-success-text{% elif calc.hours.behind %}text-warning-text{% else %}text-neutral-500{% endif %}">{% if calc.hours_met %}Met{% elif calc.hours.behind %}Behind schedule{% else %}On track{% endif %} · <a class="text-brand-600 hover:text-brand-700" href="{% url 'owner:hours_year' year %}">Hours</a></p></div>
+  <div class="card card-body"><p class="eyebrow">Income tax + Zvw</p><p class="mt-1 text-2xl font-semibold tabular-nums">{{ calc.total|eur }}</p><p class="text-xs text-neutral-500">Put aside {{ calc.monthly_reserve|eur }} a month</p></div>
+  <div class="card card-body"><p class="eyebrow">{% if calc.to_pay < 0 %}To get back{% else %}Still to pay{% endif %}</p><p class="mt-1 text-2xl font-semibold tabular-nums">{{ calc.to_pay|eur }}</p><p class="text-xs text-neutral-500">After the provisional assessment</p></div>
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <div class="space-y-6 lg:col-span-3">
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Profit from business</h2><span class="text-xs text-neutral-500">winst uit onderneming</span></div>
+      <table class="table"><tbody>
+        <tr><td>Profit of the business <span class="text-xs text-neutral-500">(revenue minus costs in the ledger)</span></td><td class="num">{{ calc.profit|eur }}</td></tr>
+        {% if inputs.profit_share != 100 %}<tr><td>Your share: {{ inputs.profit_share|floatformat:-2 }}%</td><td class="num">{{ calc.own_profit|eur }}</td></tr>{% endif %}
+        <tr><td>Add: non-deductible costs</td><td class="num">{{ inputs.non_deductible|eur }}</td></tr>
+        <tr><td>Other tax adjustments</td><td class="num">{{ inputs.other_adjustments|eur }}</td></tr>
+        <tr><td>Less: small investment deduction (KIA) <a class="text-xs text-brand-600 hover:text-brand-700" href="{% url 'fixedassets:year' year %}">Fixed assets</a></td><td class="num">{% if calc.kia %}−{% endif %}{{ calc.kia|eur }}</td></tr>
+        <tr class="font-medium"><td>Profit after tax corrections</td><td class="num">{{ calc.profit_after_kia|eur }}</td></tr>
+        <tr><td>Less: self-employed deduction <span class="text-xs text-neutral-500">(zelfstandigenaftrek, {{ calc.rates.self_employed|eur }}{% if not calc.hours_met %}, hours not met{% endif %})</span></td><td class="num">{% if calc.self_employed %}−{% endif %}{{ calc.self_employed|eur }}</td></tr>
+        <tr><td>Less: starter's deduction <span class="text-xs text-neutral-500">(startersaftrek{% if not inputs.starter %}, not a starter{% endif %})</span></td><td class="num">{% if calc.starter_deduction %}−{% endif %}{{ calc.starter_deduction|eur }}</td></tr>
+        <tr><td>Less: SME profit exemption <span class="text-xs text-neutral-500">(MKB-winstvrijstelling, {{ calc.rates.sme_percent }}%)</span></td><td class="num">−{{ calc.sme_exemption|eur }}</td></tr>
+        <tr class="bg-neutral-50 font-semibold"><td>Taxable profit <span class="text-xs font-normal text-neutral-500">(belastbare winst)</span></td><td class="num">{{ calc.taxable_profit|eur }}</td></tr>
+      </tbody></table>
+    </section>
+
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Box 1 and Zvw</h2>{% if not calc.rates_known %}<span class="badge badge-warning">Latest known rates</span>{% endif %}</div>
+      <table class="table"><tbody>
+        <tr><td>Taxable profit</td><td class="num">{{ calc.taxable_profit|eur }}</td></tr>
+        {% if inputs.wages %}<tr><td>Wages from a job</td><td class="num">{{ inputs.wages|eur }}</td></tr>{% endif %}
+        {% if inputs.other_income %}<tr><td>Other box 1 income</td><td class="num">{{ inputs.other_income|eur }}</td></tr>{% endif %}
+        {% if inputs.personal_deductions %}<tr><td>Less: personal deductions</td><td class="num">−{{ inputs.personal_deductions|eur }}</td></tr>{% endif %}
+        <tr class="font-medium"><td>Taxable income box 1 <span class="text-xs font-normal text-neutral-500">(whole euros)</span></td><td class="num">{{ calc.box1_income|eur }}</td></tr>
+        {% for b, part, tax in calc.brackets %}<tr><td class="text-neutral-600">{{ part|eur }} at {{ b.percent }}%{% if b.upto %} <span class="text-xs">(bracket up to {{ b.upto|eur }})</span>{% endif %}</td><td class="num">{{ tax|eur }}</td></tr>{% endfor %}
+        <tr><td>Less: general tax credit <span class="text-xs text-neutral-500">(algemene heffingskorting)</span></td><td class="num">−{{ calc.general_credit|eur }}</td></tr>
+        <tr><td>Less: labour tax credit <span class="text-xs text-neutral-500">(arbeidskorting)</span></td><td class="num">−{{ calc.labour_credit|eur }}</td></tr>
+        <tr class="font-medium"><td>Income tax</td><td class="num">{{ calc.income_tax|eur }}</td></tr>
+        <tr><td>Zvw contribution <span class="text-xs text-neutral-500">({{ calc.rates.zvw_percent }}% of {{ calc.zvw_base|eur }})</span></td><td class="num">{{ calc.zvw|eur }}</td></tr>
+        <tr class="bg-neutral-50 font-semibold"><td>Income tax and Zvw {{ year }}</td><td class="num text-base">{{ calc.total|eur }}</td></tr>
+        {% if inputs.wage_tax_withheld %}<tr><td>Less: wage tax withheld</td><td class="num">−{{ inputs.wage_tax_withheld|eur }}</td></tr>{% endif %}
+        <tr><td>Less: paid on the provisional assessment</td><td class="num">{% if inputs.provisional_paid %}−{% endif %}{{ inputs.provisional_paid|eur }}</td></tr>
+        <tr class="font-semibold"><td>{% if calc.to_pay < 0 %}To get back{% else %}Still to pay{% endif %}</td><td class="num">{{ calc.to_pay|eur }}</td></tr>
+      </tbody></table>
+      <p class="border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-500">An estimate for one person below state pension age, without a tax partner, box 2 or box 3. Rates are combined tax and national insurance.</p>
+    </section>
+  </div>
+
+  <div class="space-y-6 lg:col-span-2">
+    <section class="card">
+      <div class="card-body text-sm text-neutral-700">
+        <p class="eyebrow">Private account {{ year }}</p>
+        <div class="mt-2 flex justify-between"><span>Withdrawals</span><span class="tabular-nums">{{ calc.withdrawals|eur }}</span></div>
+        <div class="flex justify-between"><span>Deposits</span><span class="tabular-nums">{{ calc.deposits|eur }}</span></div>
+        <p class="mt-2 text-xs text-neutral-500">Not taxed themselves: the return asks for them as a check on the capital. <a class="text-brand-600 hover:text-brand-700" href="{% url 'owner:private_year' year %}">Private account</a></p>
+      </div>
+    </section>
+
+    <form method="post" class="card">{% csrf_token %}
+      <div class="card-header"><h2 class="card-title">Your details</h2></div>
+      <div class="card-body space-y-4">
+        {% include "web/_form_errors.html" %}
+        {% include "web/_field.html" with field=form.owner %}
+        {% if is_vof %}{% include "web/_field.html" with field=form.profit_share %}{% else %}{{ form.profit_share }}{% endif %}
+        {% include "web/_field.html" with field=form.starter %}
+        {% include "web/_field.html" with field=form.job_hours %}
+        <div class="grid grid-cols-1 gap-4 border-t border-neutral-100 pt-4 sm:grid-cols-2">
+          {% include "web/_field.html" with field=form.wages %}
+          {% include "web/_field.html" with field=form.wage_tax_withheld %}
+          {% include "web/_field.html" with field=form.other_income %}
+          {% include "web/_field.html" with field=form.personal_deductions %}
+        </div>
+        <div class="grid grid-cols-1 gap-4 border-t border-neutral-100 pt-4 sm:grid-cols-2">
+          {% include "web/_field.html" with field=form.non_deductible %}
+          {% include "web/_field.html" with field=form.other_adjustments %}
+        </div>
+        <div class="border-t border-neutral-100 pt-4">{% include "web/_field.html" with field=form.provisional_paid %}</div>
+        {% include "web/_field.html" with field=form.notes %}
+      </div>
+      {% if can_write %}<div class="flex justify-end border-t border-neutral-100 px-5 py-3.5"><button class="btn btn-primary">Save</button></div>{% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}

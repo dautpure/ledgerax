@@ -17,6 +17,7 @@ from ledgerax.books.chart import ensure_chart, system_account
 from ledgerax.books.models import JournalEntry, LedgerAccount, TaxRate
 from ledgerax.books.posting import Line, post_entry
 from ledgerax.books.tax import default_tax_rate
+from ledgerax.books.year_end import is_owner_business
 from ledgerax.catalog.models import Item
 from ledgerax.catalog.services import add_suggested_items
 from ledgerax.crm.models import Contact, ContactPerson
@@ -181,15 +182,29 @@ def seed_company_books(company: Company, owner: User, today: dt.date | None = No
     ensure_chart(company)
     start = today - dt.timedelta(days=120)
 
+    if is_owner_business(company):
+        # An eenmanszaak has no shares: the owner's starting money is capital.
+        opening = (
+            "Starting capital from the owner",
+            [
+                Line(system_account(company, "bank"), debit=D("15000.00")),
+                Line(system_account(company, "owner_capital"), credit=D("15000.00")),
+            ],
+        )
+    else:
+        opening = (
+            "Share capital paid in",
+            [
+                Line(system_account(company, "bank"), debit=D("15000.00")),
+                Line(system_account(company, "share_capital"), credit=D("100.00")),
+                Line(system_account(company, "dga_current"), credit=D("14900.00")),
+            ],
+        )
     post_entry(
         company,
         start,
-        "Share capital paid in",
-        [
-            Line(system_account(company, "bank"), debit=D("15000.00")),
-            Line(system_account(company, "share_capital"), credit=D("100.00")),
-            Line(system_account(company, "dga_current"), credit=D("14900.00")),
-        ],
+        opening[0],
+        opening[1],
         source=JournalEntry.Source.OPENING,
         user=owner,
     )

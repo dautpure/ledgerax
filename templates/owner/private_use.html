@@ -1,0 +1,62 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Private use {{ year }}{% endblock %}
+{% block crumb %}Private use {{ year }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500"><a href="{% url 'owner:private_year' year %}" class="hover:text-neutral-800">Private account</a></p>
+    <h1 class="page-title mt-1">Private use {{ year }}</h1>
+    <p class="page-subtitle">A business car you also drive privately adds a percentage of its list price to the profit (bijtelling), and VAT is owed on the private use. Part of the phone costs is private too. Ledgerax books it once, on {{ end|date:"j M Y" }}, against your private withdrawals.</p>
+  </div>
+  {% include "owner/_years.html" with route="owner:private_use" %}
+</div>
+{% for n in calc.notes %}<div class="alert-warning mb-4">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>{{ n }}</div></div>{% endfor %}
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <div class="space-y-6 lg:col-span-3">
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Correction</h2></div>
+      <table class="table"><tbody>
+        <tr><td>Car addition <span class="text-xs text-neutral-500">({{ row.car_list_price|eur }} × {{ calc.car_percent_text }}% × {{ row.car_months }}/12{% if row.car_own_contribution %}, less own contribution{% endif %})</span></td><td class="num">{{ calc.car_addition|eur }}</td></tr>
+        {% if calc.car_addition_full != calc.car_addition %}<tr><td class="text-xs text-neutral-500">Before the cap at the car costs ({{ calc.car_costs|eur }})</td><td class="num text-xs text-neutral-500">{{ calc.car_addition_full|eur }}</td></tr>{% endif %}
+        <tr><td>Private share of phone and internet <span class="text-xs text-neutral-500">({{ row.phone_private_percent|floatformat:-2 }}% of {{ calc.phone_costs|eur }})</span></td><td class="num">{{ calc.phone|eur }}</td></tr>
+        <tr><td>Other private use</td><td class="num">{{ row.other_private_use|eur }}</td></tr>
+        <tr class="font-medium"><td>Lower costs (4590 Private use corrections)</td><td class="num">{{ calc.cost_correction|eur }}</td></tr>
+        <tr><td>VAT on private use of the car <span class="text-xs text-neutral-500">({{ calc.car_vat_percent }}% of the list price, box 1d){% if not calc.charges_vat %} · none: no VAT rights or KOR{% endif %}</span></td><td class="num">{{ calc.car_vat|eur }}</td></tr>
+        <tr class="bg-neutral-50 font-semibold"><td>To private withdrawals (0710)</td><td class="num">{{ calc.total|eur }}</td></tr>
+      </tbody></table>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Book it</h2></div>
+      <div class="card-body space-y-3 text-sm text-neutral-700">
+        {% if row.entry_id %}
+          <p>{{ row.booked_amount|eur }} booked in <a class="font-mono text-brand-600 hover:text-brand-700" href="{% url 'books:entry' row.entry_id %}">{{ row.entry.number }}</a>.{% if row.booked_amount != calc.total %} <strong class="text-warning-text">The figures now give {{ calc.total|eur }}; undo and book again.</strong>{% endif %}</p>
+          {% if can_write and not closed %}<form method="post" action="{% url 'owner:private_use_undo' year %}">{% csrf_token %}<button class="btn btn-secondary w-full">Undo booking</button></form>{% endif %}
+        {% elif closed %}<p>FY{{ year }} is closed. Reopen it to book the private use.</p>
+        {% else %}
+          <p>Books {{ calc.total|eur }} on {{ end|date:"j M Y" }}. The VAT goes into the VAT return of the last quarter of {{ year }} (box 1d). Do this before you finalise that return and close the year.</p>
+          {% if can_write and calc.total > 0 %}<form method="post" action="{% url 'owner:private_use_book' year %}">{% csrf_token %}<button class="btn btn-primary w-full">Book {{ calc.total|eur }}</button></form>{% endif %}
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <form method="post" class="card self-start lg:col-span-2">{% csrf_token %}
+    <div class="card-header"><h2 class="card-title">Car and phone</h2></div>
+    <div class="card-body grid grid-cols-2 gap-4">
+      <div class="col-span-2">{% include "web/_form_errors.html" %}</div>
+      {% include "web/_field.html" with field=form.car_list_price wrap="col-span-2" %}
+      <div class="col-span-2">{% include "web/_field.html" with field=form.car_zero_emission %}</div>
+      {% include "web/_field.html" with field=form.car_months %}
+      {% include "web/_field.html" with field=form.car_first_use_year %}
+      <div class="col-span-2">{% include "web/_field.html" with field=form.car_over_500_km %}</div>
+      <div class="col-span-2">{% include "web/_field.html" with field=form.car_vat_deducted %}</div>
+      {% include "web/_field.html" with field=form.car_own_contribution wrap="col-span-2" %}
+      <div class="col-span-2 border-t border-neutral-100 pt-4">{% include "web/_field.html" with field=form.phone_private_percent %}</div>
+      {% include "web/_field.html" with field=form.other_private_use wrap="col-span-2" %}
+    </div>
+    {% if can_write and not row.entry_id %}<div class="flex justify-end border-t border-neutral-100 px-5 py-3.5"><button class="btn btn-primary">Save</button></div>{% endif %}
+  </form>
+</div>
+{% endblock %}

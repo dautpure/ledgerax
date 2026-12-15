@@ -1,0 +1,77 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Move to a BV{% endblock %}
+{% block crumb %}Move to a BV{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+  <h1 class="page-title mt-1">Move the business into a BV</h1>
+  <p class="page-subtitle">An eenmanszaak can move into a BV with effect from an earlier date, usually 1 January, if the Belastingdienst knows in time. From that date the profit is the BV's. Ledgerax keeps the deadlines and carries the balance sheet over as the BV's opening balance.</p>
+</div>
+
+{% if later %}<div class="alert-warning mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>{{ later }} entr{{ later|pluralize:"y,ies" }} in {{ tenant.company.name }} {{ later|pluralize:"is,are" }} dated on or after {{ conv.conversion_date|date:"j M Y" }}. With a move that dates back, that turnover and those costs are the BV's: book them in the BV (and credit or reverse them here).</div></div>{% endif %}
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <div class="space-y-6 lg:col-span-3">
+    {% if steps %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Steps and deadlines</h2><span class="text-xs text-neutral-500">{{ conv.get_method_display }}</span></div>
+      <ul class="divide-y divide-neutral-100 text-sm">
+        {% for s in steps %}
+        <li class="flex items-start gap-3 px-5 py-3">
+          {% if s.done %}{% icon 'check' 'size-4 mt-0.5 text-success-text' %}{% elif s.due and s.due < today %}{% icon 'alert' 'size-4 mt-0.5 text-danger-text' %}{% else %}<span class="mt-0.5 size-4 shrink-0 rounded-full ring-1 ring-neutral-300 ring-inset"></span>{% endif %}
+          <div class="flex-1"><p class="font-medium text-neutral-900">{{ s.title }}</p><p class="text-neutral-600">{{ s.detail }}</p></div>
+          {% if s.due %}<span class="shrink-0 text-xs tabular-nums {% if not s.done and s.due < today %}font-medium text-danger-text{% else %}text-neutral-500{% endif %}">by {{ s.due|date:"j M Y" }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Balance sheet that moves</h2><span class="text-xs text-neutral-500">on {{ conv.conversion_date|date:"j M Y" }}, before the move</span></div>
+      <table class="table">
+        <thead><tr><th>Account</th><th class="num">Asset</th><th class="num">Debt</th></tr></thead>
+        <tbody>
+          {% for r in rows %}<tr><td><span class="font-mono text-neutral-500">{{ r.account.code }}</span> {{ r.account.name }}</td><td class="num">{% if r.balance > 0 %}{{ r.balance|eur }}{% endif %}</td><td class="num">{% if r.balance < 0 %}{{ r.amount|eur }}{% endif %}</td></tr>
+          {% empty %}<tr><td colspan="3" class="py-8 text-center text-sm text-neutral-500">Nothing on the balance sheet before this date.</td></tr>{% endfor %}
+        </tbody>
+        {% if rows %}<tfoot class="border-t border-neutral-100">
+          <tr class="font-semibold"><td class="px-5 py-2.5">Net assets (become the BV's equity)</td><td class="num px-5 py-2.5" colspan="2">{{ net|eur }}</td></tr>
+          <tr><td class="px-5 py-1.5 text-neutral-600">Share capital</td><td class="num px-5 py-1.5" colspan="2">{{ conv.share_capital|eur }}</td></tr>
+          <tr><td class="px-5 py-1.5 text-neutral-600">Share premium (agio)</td><td class="num px-5 py-1.5" colspan="2">{% if premium > 0 %}{{ premium|eur }}{% else %}–{% endif %}</td></tr>
+        </tfoot>{% endif %}
+      </table>
+      {% if conv.pk %}
+      <div class="border-t border-neutral-100 px-5 py-3.5 text-sm text-neutral-700">
+        {% if conv.is_carried %}
+          <p>Carried over {{ conv.carried_at|date:"j M Y" }}: out of {{ tenant.company.name }} in <a class="font-mono text-brand-600 hover:text-brand-700" href="{% url 'books:entry' conv.source_entry_id %}">{{ conv.source_entry.number }}</a>, opening entry {{ conv.target_entry.number }} in {{ conv.target }}.</p>
+          {% if can_write %}<form method="post" action="{% url 'owner:conversion_undo' %}" class="mt-2" onsubmit="return confirm('Reverse the opening balance in both companies?')">{% csrf_token %}<button class="btn btn-ghost btn-sm">Undo</button></form>{% endif %}
+        {% elif can_write and conv.target_id and rows %}
+          <form method="post" action="{% url 'owner:conversion_carry' %}" onsubmit="return confirm('Book the move in both companies?')">{% csrf_token %}<button class="btn btn-primary">Carry over to {{ conv.target }}</button></form>
+          <p class="mt-2 text-xs text-neutral-500">Books one entry here (everything out, against your capital 0700) and the opening entry in {{ conv.target }} on {{ conv.conversion_date|date:"j M Y" }}: the same assets and debts, with share capital and share premium.</p>
+        {% elif not conv.target_id %}<p class="text-neutral-600">Choose the BV to carry the balance over.</p>{% endif %}
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <form method="post" class="card self-start lg:col-span-2">{% csrf_token %}
+    <div class="card-header"><h2 class="card-title">The plan</h2></div>
+    <div class="card-body space-y-4">
+      {% include "web/_form_errors.html" %}
+      {% include "web/_field.html" with field=form.target %}
+      {% if not form.fields.target.queryset.exists %}<p class="-mt-2 text-xs text-neutral-500">No BV yet. <a class="text-brand-600 hover:text-brand-700" href="{% url 'web:companies' %}">Add the BV</a> under Companies, then choose it here.</p>{% endif %}
+      {% include "web/_field.html" with field=form.conversion_date %}
+      {% include "web/_field.html" with field=form.method %}
+      {% include "web/_field.html" with field=form.share_capital %}
+      <div class="grid grid-cols-1 gap-4 border-t border-neutral-100 pt-4 sm:grid-cols-2">
+        {% include "web/_field.html" with field=form.intent_filed_on %}
+        {% include "web/_field.html" with field=form.deed_signed_on %}
+      </div>
+      {% include "web/_field.html" with field=form.notes %}
+    </div>
+    {% if can_write %}<div class="flex justify-end border-t border-neutral-100 px-5 py-3.5"><button class="btn btn-primary">Save</button></div>{% endif %}
+  </form>
+</div>
+{% endblock %}

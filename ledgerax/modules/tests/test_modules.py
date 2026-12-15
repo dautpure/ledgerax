@@ -31,11 +31,11 @@ def _switch(client, company):
     client.post("/switch-company/", {"company_id": company.pk, "next": "/"})
 
 
-def test_eenmanszaak_has_no_vpb_dividends_or_year_end(two_tenants):
+def test_eenmanszaak_has_owner_screens_but_no_vpb_or_dividends(two_tenants):
     sole = CompanyFactory(account=two_tenants["acme"], legal_form=LF.EENMANSZAAK)
     on = modules_for(sole)
-    assert {"sales", "vat", "timesheets"} <= on.enabled
-    assert not {"vpb", "dividends", "year_end", "payroll", "group"} & on.enabled
+    assert {"sales", "vat", "timesheets", "year_end", "income_tax", "bv_conversion"} <= on.enabled
+    assert not {"vpb", "dividends", "payroll", "group"} & on.enabled
     labels = _labels(sole)
     assert "Invoices" in labels and "Bank & reconciliation" in labels
     assert "Corporate tax (Vpb)" not in labels and "Dividends" not in labels
@@ -46,6 +46,7 @@ def test_bv_payroll_follows_has_employees(two_tenants):
     bv = CompanyFactory(account=two_tenants["beta"])
     assert "payroll" not in modules_for(bv).enabled
     assert {"vpb", "dividends", "year_end"} <= modules_for(bv).enabled
+    assert not {"income_tax", "bv_conversion"} & modules_for(bv).enabled
     bv.has_employees = True
     assert {"payroll", "customary_salary"} <= modules_for(bv).enabled
     assert "Pay runs" in _labels(bv)
@@ -99,17 +100,17 @@ def test_grant_adds_a_module_for_one_company_and_revoke_hides_it(two_tenants, ma
     staff = User.objects.create_superuser("info@forcelocker.com", "platform-pass-123")
     a = CompanyFactory(account=two_tenants["acme"], legal_form=LF.EENMANSZAAK)
     b = CompanyFactory(account=two_tenants["acme"], legal_form=LF.EENMANSZAAK)
-    req = file_request(a, two_tenants["alice"], subject="Annual accounts", module="year_end")
+    req = file_request(a, two_tenants["alice"], subject="Dividends", module="dividends")
     assert req.status == ServiceRequest.Status.OPEN
     assert mailoutbox and a.reference in mailoutbox[0].subject
-    grant = grant_module(a, "year_end", staff, request=req)
+    grant = grant_module(a, "dividends", staff, request=req)
     req.refresh_from_db()
     assert req.status == ServiceRequest.Status.DONE and req.answered_by == staff
-    assert "year_end" in modules_for(a).enabled and "year_end" in modules_for(a).granted
-    assert "year_end" not in modules_for(b).enabled  # only the one company
-    assert grant_module(a, "year_end", staff) == grant  # no duplicates
+    assert "dividends" in modules_for(a).enabled and "dividends" in modules_for(a).granted
+    assert "dividends" not in modules_for(b).enabled  # only the one company
+    assert grant_module(a, "dividends", staff) == grant  # no duplicates
     revoke_grant(grant)
-    assert "year_end" not in modules_for(a).enabled
+    assert "dividends" not in modules_for(a).enabled
     assert ModuleGrant.objects.filter(pk=grant.pk).exists()  # kept as history
     with pytest.raises(ValueError):
         grant_module(a, "nonsense", staff)
@@ -186,7 +187,7 @@ def test_read_only_session_cannot_file(client, two_tenants):
 def test_platform_admin_grants_from_the_request_list(client, two_tenants):
     staff = User.objects.create_superuser("info@forcelocker.com", "platform-pass-123")
     sole = CompanyFactory(account=two_tenants["acme"], legal_form=LF.EENMANSZAAK)
-    req = file_request(sole, two_tenants["alice"], subject="Accounts", module="year_end")
+    req = file_request(sole, two_tenants["alice"], subject="Dividends", module="dividends")
     client.force_login(staff)
     found = client.get(f"/platform/modules/servicerequest/?q={sole.reference}")
     assert found.status_code == 200 and req.subject in found.content.decode()
@@ -195,7 +196,7 @@ def test_platform_admin_grants_from_the_request_list(client, two_tenants):
         {"action": "grant_requested_module", "_selected_action": [req.pk]},
     )
     assert resp.status_code == 302
-    assert "year_end" in modules_for(sole).granted
+    assert "dividends" in modules_for(sole).granted
 
 
 def test_other_accounts_see_no_requests_or_grants(two_tenants):

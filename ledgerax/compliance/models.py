@@ -25,6 +25,8 @@ class ComplianceProfile(TenantModel):
         provisional_vpb: Pays a provisional Vpb assessment in monthly terms.
         dga_income_tax: Remind about the director-shareholder's personal
             income tax return (box 1 and 2).
+        provisional_income_tax: Pays a provisional income tax and Zvw
+            assessment in monthly terms (the owner of an eenmanszaak or VOF).
         works_for_clients: Works through client contracts: yearly Wet DBA
             check (employment status of the work).
         insurance_name: Professional liability insurance, e.g. the insurer.
@@ -44,6 +46,10 @@ class ComplianceProfile(TenantModel):
     )
     dga_income_tax = models.BooleanField(
         "Remind me of the DGA's personal income tax return", default=False
+    )
+    provisional_income_tax = models.BooleanField(
+        "Pays provisional income tax and Zvw in monthly terms (voorlopige aanslag IB)",
+        default=False,
     )
     works_for_clients = models.BooleanField(
         "Works for clients on contracts (yearly Wet DBA check)", default=False
@@ -115,6 +121,7 @@ class ComplianceTask(TenantModel):
         OZB = "ozb", "Property tax (OZB)"
         MRB = "mrb", "Road tax (MRB)"
         INCOME_TAX = "income_tax", "Income tax"
+        PROVISIONAL_IB = "provisional_ib", "Provisional income tax"
         RETENTION = "retention", "Record keeping"
         OTHER = "other", "Other"
 
