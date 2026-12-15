@@ -85,6 +85,8 @@ def seed_company_compliance(
         tasks += 1
     year = year_of(holding, today)
     for company in operating:
+        if company.legal_form == Company.LegalForm.EENMANSZAAK:
+            continue  # income tax, no Vpb
         est = estimate_for(company, year)
         est.non_deductible = Decimal(fake.random_int(2, 20) * 50)
         est.save(update_fields=["non_deductible"])

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ledgerax.modules.rules import CompanyModules
+
 
 @dataclass(frozen=True)
 class NavItem:
@@ -27,6 +29,8 @@ class NavItem:
         admin_only: Shown only to customer admins.
         payroll_only: Shown only to users who may see salaries (owners,
             accountants and customer admins).
+        module: Module that must be on for the active company (see
+            :mod:`ledgerax.modules.rules`); empty for screens every company has.
     """
 
     label: str
@@ -36,6 +40,7 @@ class NavItem:
     url_name: str = ""
     admin_only: bool = False
     payroll_only: bool = False
+    module: str = ""
 
 
 @dataclass(frozen=True)
@@ -59,16 +64,24 @@ NAVIGATION: tuple[NavSection, ...] = (
         "Overview",
         (
             NavItem("Dashboard", "dashboard", "home", url_name="web:dashboard"),
-            NavItem("Group structure", "group", "network", url_name="web:group"),
+            NavItem("Group structure", "group", "network", url_name="web:group", module="group"),
         ),
     ),
     NavSection(
         "Sales",
         (
-            NavItem("Customers", "customers", "users", url_name="crm:customers"),
-            NavItem("Products & services", "items", "tag", url_name="catalog:items"),
-            NavItem("Invoices", "invoices", "document", url_name="sales:invoices"),
-            NavItem("Credit notes", "credit-notes", "receipt", url_name="sales:credit_notes"),
+            NavItem("Customers", "customers", "users", url_name="crm:customers", module="sales"),
+            NavItem(
+                "Products & services", "items", "tag", url_name="catalog:items", module="sales"
+            ),
+            NavItem("Invoices", "invoices", "document", url_name="sales:invoices", module="sales"),
+            NavItem(
+                "Credit notes",
+                "credit-notes",
+                "receipt",
+                url_name="sales:credit_notes",
+                module="sales",
+            ),
         ),
     ),
     NavSection(
@@ -94,35 +107,63 @@ NAVIGATION: tuple[NavSection, ...] = (
             NavItem(
                 "Compliance calendar", "compliance", "calendar", url_name="compliance:calendar"
             ),
-            NavItem("VAT returns", "vat", "percent", url_name="books:vat_returns"),
-            NavItem("Year-end & accounts", "year-end", "lock", url_name="books:years"),
-            NavItem("Corporate tax (Vpb)", "vpb", "trending", url_name="corporate:vpb"),
-            NavItem("Dividends", "dividends", "wallet", url_name="corporate:dividends"),
+            NavItem("VAT returns", "vat", "percent", url_name="books:vat_returns", module="vat"),
+            NavItem(
+                "Year-end & accounts", "year-end", "lock", url_name="books:years", module="year_end"
+            ),
+            NavItem(
+                "Corporate tax (Vpb)", "vpb", "trending", url_name="corporate:vpb", module="vpb"
+            ),
+            NavItem(
+                "Dividends",
+                "dividends",
+                "wallet",
+                url_name="corporate:dividends",
+                module="dividends",
+            ),
             NavItem(
                 "Property & vehicles",
                 "property-vehicles",
                 "car",
                 url_name="assettax:index",
+                module="property",
             ),
         ),
     ),
     NavSection(
         "Team",
-        (NavItem("Timesheets", "timesheets", "clock", url_name="timesheets:list"),),
+        (
+            NavItem(
+                "Timesheets", "timesheets", "clock", url_name="timesheets:list", module="timesheets"
+            ),
+        ),
     ),
     NavSection(
         "Payroll",
         (
             NavItem(
-                "Employees", "employees", "users", url_name="payroll:employees", payroll_only=True
+                "Employees",
+                "employees",
+                "users",
+                url_name="payroll:employees",
+                payroll_only=True,
+                module="payroll",
             ),
-            NavItem("Pay runs", "payroll", "wallet", url_name="payroll:index", payroll_only=True),
+            NavItem(
+                "Pay runs",
+                "payroll",
+                "wallet",
+                url_name="payroll:index",
+                payroll_only=True,
+                module="payroll",
+            ),
             NavItem(
                 "Payslips & wage tax",
                 "payslips",
                 "receipt",
                 url_name="payroll:payslip_list",
                 payroll_only=True,
+                module="payroll",
             ),
             NavItem(
                 "Jaaropgaven",
@@ -130,6 +171,7 @@ NAVIGATION: tuple[NavSection, ...] = (
                 "document",
                 url_name="payroll:jaaropgaven_current",
                 payroll_only=True,
+                module="payroll",
             ),
             NavItem(
                 "Customary salary",
@@ -137,9 +179,15 @@ NAVIGATION: tuple[NavSection, ...] = (
                 "trending",
                 url_name="payroll:salary_checks_current",
                 payroll_only=True,
+                module="customary_salary",
             ),
             NavItem(
-                "WKR budget", "wkr", "percent", url_name="payroll:wkr_current", payroll_only=True
+                "WKR budget",
+                "wkr",
+                "percent",
+                url_name="payroll:wkr_current",
+                payroll_only=True,
+                module="payroll",
             ),
             NavItem(
                 "Management fee",
@@ -147,6 +195,7 @@ NAVIGATION: tuple[NavSection, ...] = (
                 "network",
                 url_name="payroll:agreements",
                 payroll_only=True,
+                module="management_fee",
             ),
             NavItem(
                 "Payroll documents",
@@ -154,6 +203,7 @@ NAVIGATION: tuple[NavSection, ...] = (
                 "paperclip",
                 url_name="payroll:documents",
                 payroll_only=True,
+                module="payroll",
             ),
             NavItem(
                 "Payroll settings",
@@ -161,6 +211,7 @@ NAVIGATION: tuple[NavSection, ...] = (
                 "settings",
                 url_name="payroll:settings",
                 payroll_only=True,
+                module="payroll",
             ),
         ),
         payroll_only=True,
@@ -180,6 +231,7 @@ NAVIGATION: tuple[NavSection, ...] = (
         "Help",
         (
             NavItem("Help center", "help", "help", url_name="help:index"),
+            NavItem("Service requests", "support", "chat", url_name="modules:requests"),
             NavItem("Academy", "academy", "academy", url_name="help:academy"),
         ),
     ),
@@ -200,3 +252,23 @@ def find_item(slug: str) -> NavItem | None:
             if item.slug == slug:
                 return item
     return None
+
+
+def navigation_for(modules: CompanyModules) -> tuple[NavSection, ...]:
+    """The sidebar for one company: items whose module is off are left out.
+
+    A section with nothing left is dropped. Role checks (customer admin,
+    payroll) still happen in the template.
+
+    Args:
+        modules: What the active company sees (see :func:`ledgerax.modules.rules.modules_for`).
+
+    Returns:
+        The sections to show.
+    """
+    out = []
+    for section in NAVIGATION:
+        items = tuple(i for i in section.items if modules.has(i.module))
+        if items:
+            out.append(NavSection(section.title, items, section.payroll_only))
+    return tuple(out)

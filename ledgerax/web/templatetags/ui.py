@@ -203,3 +203,27 @@ def whole(value: object) -> str:
         return ""
     number = int(Decimal(str(value)))
     return f"{number:,}".replace(",", ".")
+
+
+#: Short legal form names for badges.
+LEGAL_FORM_SHORT = {
+    "bv": "BV",
+    "holding_bv": "Holding BV",
+    "eenmanszaak": "Eenmanszaak",
+    "vof": "VOF",
+    "stichting": "Stichting",
+    "other": "Other",
+}
+
+
+@register.filter
+def legal_form_short(value: object) -> str:
+    """Short name of a legal form for badges, e.g. ``holding_bv`` → ``Holding BV``.
+
+    Args:
+        value: A ``Company.LegalForm`` value.
+
+    Returns:
+        The short name, or the value itself when unknown.
+    """
+    return LEGAL_FORM_SHORT.get(str(value), str(value))

@@ -27,8 +27,25 @@ class CompanyDetailsForm(StyledFormMixin, forms.ModelForm):
         ]
 
 
+#: The module switches, in the order the form asks them.
+SWITCH_FIELDS = [
+    "has_employees",
+    "sells_to_customers",
+    "vat_status",
+    "uses_timesheets",
+    "has_property_vehicles",
+]
+
+YES_NO = [("yes", "Yes"), ("no", "No")]
+
+
 class CompanyForm(StyledFormMixin, forms.ModelForm):
-    """Edit a company from the Companies screen: identity, year and invoice details."""
+    """Edit a company from the Companies screen: identity, legal form, modules and invoice details.
+
+    The legal form and the switches decide which modules the company sees
+    (:mod:`ledgerax.modules.rules`). Switching something off hides it; the
+    data stays.
+    """
 
     class Meta:
         model = Company
@@ -38,6 +55,7 @@ class CompanyForm(StyledFormMixin, forms.ModelForm):
             "kvk_number",
             "vat_number",
             "fiscal_year_start_month",
+            *SWITCH_FIELDS,
             "address_line",
             "postal_code",
             "city",
@@ -48,8 +66,26 @@ class CompanyForm(StyledFormMixin, forms.ModelForm):
             "fiscal_year_start_month": forms.Select(
                 choices=[(m, f"{m:02d}") for m in range(1, 13)]
             ),
+            "legal_form": forms.RadioSelect,
+            "vat_status": forms.RadioSelect,
         }
-        labels: ClassVar = {"fiscal_year_start_month": "Financial year starts in month"}
+        labels: ClassVar = {
+            "fiscal_year_start_month": "Financial year starts in month",
+            "has_employees": "Has employees",
+            "sells_to_customers": "Sells to customers",
+            "uses_timesheets": "Bills hours with timesheets",
+            "has_property_vehicles": "Owns property or vehicles",
+        }
+        help_texts: ClassVar = {
+            "has_employees": "Staff on the payroll, a director-shareholder (DGA) with a salary "
+            "included. Turns on the Payroll section.",
+            "sells_to_customers": "Customers, products, invoices and credit notes. A pure "
+            "holding may have none.",
+            "uses_timesheets": "Hours per customer that turn into invoices. For a sole trader "
+            "they also count towards the 1,225-hour test.",
+            "has_property_vehicles": "OZB property tax and road tax registers with their "
+            "deadlines.",
+        }
 
     def clean_name(self) -> str:
         """Refuse a name already used by another company in the account.
@@ -68,7 +104,12 @@ class CompanyForm(StyledFormMixin, forms.ModelForm):
 
 
 class NewCompanyForm(CompanyForm):
-    """Add a company, optionally owned by an existing one in the account."""
+    """Add a company, optionally owned by an existing one in the account.
+
+    "Has employees" must be answered: a BV may or may not have staff, so
+    Ledgerax doesn't guess. The other switches start from the legal form's
+    defaults (:func:`ledgerax.modules.rules.defaults_for`).
+    """
 
     class Meta(CompanyForm.Meta):
         fields: ClassVar = [*CompanyForm.Meta.fields, "parent", "ownership_percentage"]
@@ -84,6 +125,18 @@ class NewCompanyForm(CompanyForm):
             account_id=self.instance.account_id
         )
         field.empty_label = "None (top of the group)"  # type: ignore[attr-defined]
+        self.fields["has_employees"] = forms.TypedChoiceField(
+            label="Does it have employees?",
+            choices=YES_NO,
+            coerce=lambda v: v == "yes",
+            widget=forms.RadioSelect,
+            help_text=self.fields["has_employees"].help_text,
+            error_messages={"required": "Answer this: a BV can have employees or none."},
+        )
+        if not self.is_bound:
+            from ledgerax.modules.rules import defaults_for
+
+            self.initial.update(defaults_for(self.instance.legal_form))
 
     def clean(self) -> dict[str, object]:
         """Drop the percentage when there is no parent.

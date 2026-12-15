@@ -17,7 +17,8 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 
-from ledgerax.web.navigation import NAVIGATION
+from ledgerax.modules.rules import CompanyModules, modules_for
+from ledgerax.web.navigation import navigation_for
 
 #: Roles allowed to create and change bookkeeping data.
 WRITE_ROLES = frozenset({"owner", "member", "accountant", "admin"})
@@ -71,6 +72,19 @@ def may_write_in(request: HttpRequest, company_id: int) -> bool:
     return role in WRITE_ROLES
 
 
+def _modules(request: HttpRequest) -> CompanyModules:
+    """The active company's modules, or only the core when there is no tenant.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        The modules.
+    """
+    tenant = getattr(request, "tenant", None)
+    return tenant.modules if tenant is not None else modules_for(None)
+
+
 def shell(
     request: HttpRequest, template: str, context: dict[str, Any], active: str
 ) -> HttpResponse:
@@ -89,7 +103,7 @@ def shell(
         request,
         template,
         {
-            "navigation": NAVIGATION,
+            "navigation": navigation_for(_modules(request)),
             "active_nav": active,
             "can_write": can_write(request),
             **context,

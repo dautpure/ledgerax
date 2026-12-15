@@ -8,12 +8,16 @@ allowed to see it, and lists the companies for the company switcher.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from django.http import HttpRequest
 
 from ledgerax.core.rls import tenant_context
 from ledgerax.tenancy.models import Account, AccountUser, Company, Membership
 from ledgerax.users.models import User
+
+if TYPE_CHECKING:
+    from ledgerax.modules.rules import CompanyModules
 
 SESSION_KEY = "active_company_id"
 #: Active company inside a read-only "log in as" session (kept separate).
@@ -58,6 +62,16 @@ class TenantContext:
     is_account_admin: bool = False
     companies: list[Company] = field(default_factory=list)
     accounts: list[Account] = field(default_factory=list)
+    _modules: CompanyModules | None = field(default=None, repr=False, compare=False)
+
+    @property
+    def modules(self) -> CompanyModules:
+        """The modules the active company sees, worked out once per request."""
+        if self._modules is None:
+            from ledgerax.modules.rules import modules_for
+
+            self._modules = modules_for(self.company)
+        return self._modules
 
     @property
     def sees_payroll(self) -> bool:

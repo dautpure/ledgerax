@@ -5,15 +5,54 @@
 {% block content %}
 <div class="mb-6"><h1 class="page-title">{% if company %}Edit {{ company.name }}{% else %}New company{% endif %}</h1>
   <p class="page-subtitle">Name, address, KvK and VAT numbers are printed on every invoice.</p></div>
-<form method="post" class="card max-w-3xl">{% csrf_token %}
+<div class="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,48rem)_18rem]">
+<form method="post" class="card" id="company-form">{% csrf_token %}
   <div class="card-body space-y-6">
     {% include "web/_form_errors.html" %}
     <section class="grid grid-cols-1 gap-4 sm:grid-cols-6">
       {% include "web/_field.html" with field=form.name wrap="sm:col-span-4" %}
-      {% include "web/_field.html" with field=form.legal_form wrap="sm:col-span-2" %}
       {% include "web/_field.html" with field=form.kvk_number wrap="sm:col-span-2" %}
       {% include "web/_field.html" with field=form.vat_number wrap="sm:col-span-2" %}
       {% include "web/_field.html" with field=form.fiscal_year_start_month wrap="sm:col-span-2" %}
+    </section>
+    <section class="border-t border-neutral-100 pt-6" id="company-legal-form">
+      <p class="eyebrow">Legal form</p>
+      <p class="mt-1 text-xs text-neutral-500">Decides the tax rules: income tax for an eenmanszaak or VOF, Vpb and annual accounts for a BV. A holding is a BV that owns shares.</p>
+      <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {% for r in form.legal_form %}
+        <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[13px] text-neutral-700 transition has-[:checked]:border-transparent has-[:checked]:bg-brand-50/60 has-[:checked]:font-semibold has-[:checked]:text-neutral-900 has-[:checked]:ring-2 has-[:checked]:ring-brand-600 hover:border-neutral-300">
+          <input type="radio" name="{{ r.data.name }}" value="{{ r.data.value }}" class="sr-only" {% if r.data.selected %}checked{% endif %} data-legal-form>
+          {{ r.choice_label }}
+        </label>
+        {% endfor %}
+      </div>
+      {% for e in form.legal_form.errors %}<p class="mt-1 text-xs font-medium text-danger-text">{{ e }}</p>{% endfor %}
+    </section>
+    <section class="border-t border-neutral-100 pt-6" id="company-modules">
+      <p class="eyebrow">Modules</p>
+      <p class="mt-1 text-xs text-neutral-500">Each answer switches modules on or off. Switching off hides a module; its data stays.</p>
+      <div class="mt-3 divide-y divide-neutral-100 rounded-lg ring-1 ring-neutral-200">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <span class="min-w-0 flex-1"><span class="block text-sm font-medium text-neutral-900">{{ form.has_employees.label }}</span><span class="block text-xs text-neutral-500">{{ form.has_employees.help_text }}</span>
+            {% for e in form.has_employees.errors %}<span class="mt-1 block text-xs font-medium text-danger-text">{{ e }}</span>{% endfor %}</span>
+          {% if form.has_employees.widget_type == "checkbox" %}{{ form.has_employees }}{% else %}
+          <span class="inline-flex rounded-lg bg-neutral-100 p-0.5 text-[13px] font-medium">
+            {% for r in form.has_employees %}<label class="cursor-pointer rounded-md px-3 py-1.5 text-neutral-500 has-[:checked]:bg-white has-[:checked]:text-neutral-900 has-[:checked]:shadow-card"><input type="radio" name="{{ r.data.name }}" value="{{ r.data.value }}" class="sr-only" {% if r.data.selected %}checked{% endif %}>{{ r.choice_label }}</label>{% endfor %}
+          </span>{% endif %}
+        </div>
+        {% for f in switch_fields %}
+        <label class="flex cursor-pointer items-center gap-4 px-4 py-3">
+          <span class="min-w-0 flex-1"><span class="block text-sm font-medium text-neutral-900">{{ f.label }}</span><span class="block text-xs text-neutral-500">{{ f.help_text }}</span></span>
+          {{ f }}
+        </label>
+        {% endfor %}
+        <div class="px-4 py-3">
+          <p class="text-sm font-medium text-neutral-900">VAT</p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            {% for r in form.vat_status %}<label class="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] text-neutral-700 ring-1 ring-neutral-200 has-[:checked]:bg-brand-50/60 has-[:checked]:font-medium has-[:checked]:text-neutral-900 has-[:checked]:ring-brand-600"><input type="radio" name="{{ r.data.name }}" value="{{ r.data.value }}" class="accent-brand-600" {% if r.data.selected %}checked{% endif %}>{{ r.choice_label }}</label>{% endfor %}
+          </div>
+        </div>
+      </div>
     </section>
     <section class="grid grid-cols-1 gap-4 border-t border-neutral-100 pt-6 sm:grid-cols-6">
       <p class="eyebrow sm:col-span-6">On invoices</p>
@@ -36,4 +75,60 @@
     <button class="btn btn-primary">{% if company %}Save{% else %}Add company{% endif %}</button>
   </div>
 </form>
+<aside class="sticky top-20 hidden xl:block" aria-label="Preview">
+  <p class="eyebrow mb-2">This company will see</p>
+  <div class="card">
+    <ul class="divide-y divide-neutral-100 text-[13px]" id="module-preview"></ul>
+  </div>
+  <p class="mt-3 text-xs text-neutral-500">Dashboard, obligations timeline, purchases, bank, ledger, documents and the compliance calendar are always there. Need something the rules don't give? Ask support with a service request.</p>
+</aside>
+</div>
+{{ module_rules|json_script:"module-rules" }}
+{{ form_defaults|json_script:"form-defaults" }}
+{{ granted|json_script:"module-granted" }}
+<script>
+(() => {
+  const rules = JSON.parse(document.getElementById("module-rules").textContent);
+  const defaults = JSON.parse(document.getElementById("form-defaults").textContent);
+  const granted = new Set(JSON.parse(document.getElementById("module-granted").textContent));
+  const inGroup = {{ in_group|yesno:"true,false" }};
+  const isNew = {{ company|yesno:"false,true" }};
+  const form = document.getElementById("company-form");
+  const list = document.getElementById("module-preview");
+  const value = (name) => {
+    const els = form.querySelectorAll(`[name="${name}"]`);
+    if (!els.length) return undefined;
+    if (els[0].type === "checkbox") return els[0].checked;
+    if (els[0].tagName === "SELECT") return els[0].value;
+    const on = [...els].find((e) => e.checked);
+    if (!on) return undefined;
+    return name === "has_employees" ? on.value === "yes" : on.value;
+  };
+  const render = () => {
+    const company = { legal_form: value("legal_form") };
+    for (const r of rules) for (const k of Object.keys(r.needs)) company[k] = value(k);
+    const hasParent = !!value("parent");
+    list.innerHTML = rules.map((r) => {
+      let on = (!r.forms.length || r.forms.includes(company.legal_form)) && (!r.group || inGroup || hasParent)
+        && Object.entries(r.needs).every(([k, v]) => company[k] === v);
+      const byGrant = !on && granted.has(r.code);
+      on = on || byGrant;
+      return `<li class="flex items-center gap-2 px-4 py-2 ${on ? "text-neutral-900" : "text-neutral-400"}">
+        <span class="size-1.5 shrink-0 rounded-full ${on ? "bg-emerald-500" : "bg-neutral-300"}"></span>
+        <span class="flex-1 ${on ? "" : "line-through decoration-neutral-300"}">${r.label}</span>${byGrant ? '<span class="badge badge-filed">support</span>' : ""}</li>`;
+    }).join("");
+  };
+  form.addEventListener("change", (e) => {
+    if (isNew && e.target.matches("[data-legal-form]")) {
+      const d = defaults[e.target.value] || {};
+      for (const [k, v] of Object.entries(d)) {
+        const els = form.querySelectorAll(`[name="${k}"]`);
+        els.forEach((el) => { if (el.type === "checkbox") el.checked = v; else el.checked = el.value === v; });
+      }
+    }
+    render();
+  });
+  render();
+})();
+</script>
 {% endblock %}

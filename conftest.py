@@ -37,7 +37,9 @@ def two_tenants():
     acme = AccountFactory(name="Acme", is_demo=False)
     beta = AccountFactory(name="Beta", is_demo=False)
     acme_hold = CompanyFactory(account=acme, name="Acme Holding B.V.")
-    acme_ops = CompanyFactory(account=acme, name="Acme Ops B.V.", parent=acme_hold)
+    acme_ops = CompanyFactory(
+        account=acme, name="Acme Ops B.V.", parent=acme_hold, has_employees=True
+    )
     beta_co = CompanyFactory(account=beta, name="Beta B.V.")
     alice = UserFactory(email="alice@example.com", is_demo=False)  # acme admin
     bob = UserFactory(email="bob@example.com", is_demo=False)  # acme member, ops only

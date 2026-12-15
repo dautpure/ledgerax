@@ -50,6 +50,7 @@ nav:
           - Switching company: help/switch-company.md
           - Companies: help/companies.md
           - Company details: help/company-details.md
+          - Modules and your legal form: help/modules-and-legal-form.md
           - Group structure: help/group-structure.md
       - Sales:
           - Customers and suppliers: help/customers-and-suppliers.md
@@ -89,6 +90,7 @@ nav:
           - Plan: help/plan.md
           - Log in as (read-only): help/log-in-as.md
           - Activity log: help/activity-log.md
+          - Service requests: help/service-requests.md
           - Tax rates: help/tax-rates.md
           - Platform admin: help/platform-admin.md
   - Academy:
@@ -98,6 +100,7 @@ nav:
           - 2. Set up your company: academy/getting-started/02-set-up-your-company.md
           - 3. Invite your accountant and colleagues: academy/getting-started/03-invite-your-team.md
           - 4. Find help while you work: academy/getting-started/04-find-help.md
+          - 5. Modules that fit your legal form: academy/getting-started/05-modules-for-your-legal-form.md
       - Sell and get paid:
           - Overview: academy/invoicing/index.md
           - 1. What makes a Dutch invoice valid: academy/invoicing/01-what-makes-an-invoice-valid.md

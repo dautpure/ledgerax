@@ -40,6 +40,22 @@ Sign in at `/platform/`. The home page has one card per area:
   to set or reset a password.
 * **Core → Audit events**: the activity log across all customers.
 
+### Switch on a module for one company
+
+Customers file [service requests](service-requests.md) quoting their
+company ID (`LX-…`). Each new request is e-mailed to the platform admins.
+
+1. Open *Platform → Service requests*. Search by the company ID.
+2. Tick the request and choose the action **Grant the requested module to
+   that company**. Check: the request shows *Done*, and the customer sees
+   the module in their sidebar and *added by support* on the company page.
+3. To grant without a request, open *Platform → Module grants → Add*, find
+   the company by its ID, pick the module and add a note.
+4. To take a module away again, tick the grant and choose **Revoke**. The
+   grant stays as history; the customer's data is never deleted.
+
+Grants and requests are recorded in the activity log.
+
 ## Going live
 
 Set `LEDGERAX_PLATFORM_LOGIN_AS=false` on the web service to switch the

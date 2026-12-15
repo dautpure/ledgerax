@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Service requests{% endblock %}
+{% block crumb %}Service requests{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">Help</p>
+    <h1 class="page-title mt-1">Service requests</h1>
+    <p class="page-subtitle">Ask Ledgerax support for a module your company doesn't have, or anything else. Every request carries the company ID, so support knows exactly which company.</p>
+  </div>
+  {% if may_file %}<a href="{% url 'modules:request_new' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New request</a>{% endif %}
+</div>
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Request</th><th>Company</th><th>Module</th><th>Filed</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><span class="font-medium text-neutral-900">{{ r.number }} · {{ r.subject }}</span>{% if r.answer %}<span class="block text-xs text-neutral-500">Support: {{ r.answer }}</span>{% endif %}</td>
+        <td>{{ r.company.name }}<span class="block font-mono text-xs text-neutral-500">{{ r.company.reference }}</span></td>
+        <td class="text-neutral-600">{{ r.get_module_display|default:"—" }}</td>
+        <td class="text-neutral-600 tabular-nums">{{ r.created_at|date:"j M Y" }}<span class="block text-xs text-neutral-500">{{ r.requested_by.display_name|default:"" }}</span></td>
+        <td>{% if r.status == "done" %}<span class="badge badge-paid">Done</span>{% elif r.status == "declined" %}<span class="badge badge-draft">Declined</span>{% else %}<span class="badge badge-sent">Open</span>{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5"><div class="empty"><span class="empty-icon">{% icon 'chat' 'size-5' %}</span>
+        <p class="mt-4 text-sm font-semibold text-neutral-900">No service requests yet</p>
+        <p class="mt-1 text-sm text-neutral-500">A company page lists the modules it doesn't have, each with a Request button.</p>
+      </div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

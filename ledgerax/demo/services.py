@@ -195,6 +195,10 @@ def _seed_account() -> DemoSummary:
         ownership_percentage=Decimal(100),
         name=f"{surname} Participaties B.V.",
         legal_form=Company.LegalForm.HOLDING_BV,
+        # A pure holding: no customers of its own and no VAT rights.
+        sells_to_customers=False,
+        vat_status=Company.VatStatus.NONE,
+        uses_timesheets=False,
     )
     venture = CompanyFactory(
         account=account,
@@ -202,7 +206,15 @@ def _seed_account() -> DemoSummary:
         ownership_percentage=Decimal(51),
         name=f"{surname} Ventures B.V.",
     )
-    operating = [*werk_bvs, venture]
+    # The owner's former sole proprietorship, kept for its last income tax year:
+    # it shows the short eenmanszaak sidebar (no Vpb, dividends or year-end).
+    sole = CompanyFactory(
+        account=account,
+        name=f"{surname} Advies",
+        legal_form=Company.LegalForm.EENMANSZAAK,
+        vat_number="",
+    )
+    operating = [*werk_bvs, venture, sole]
     companies = [holding, participations, *operating]
     owner = UserFactory(last_name=surname)
     member = UserFactory()

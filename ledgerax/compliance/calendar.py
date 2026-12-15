@@ -79,8 +79,8 @@ class Wanted:
 def profile_for(company: Company) -> ComplianceProfile:
     """Return a company's compliance settings, creating sensible defaults.
 
-    Operating BVs default to paying salary and working for clients; holdings
-    default to neither. The first time the profile is created the
+    Salary follows the company's "Has employees" switch; operating BVs
+    default to working for clients, holdings don't. The first time the profile is created the
     management fee is switched on for companies in a group.
 
     Args:
@@ -97,7 +97,7 @@ def profile_for(company: Company) -> ComplianceProfile:
     return ComplianceProfile.objects.create(
         account_id=company.account_id,
         company=company,
-        runs_payroll=operating,
+        runs_payroll=company.has_employees,
         works_for_clients=operating,
         has_management_fee=in_group,
     )
@@ -443,14 +443,39 @@ def _generate(company: Company, years: range, fy_years: range) -> list[Wanted]:
     Returns:
         The tasks, unsaved.
     """
+    from ledgerax.modules.rules import modules_for
+
     profile = profile_for(company)
-    tasks = _vat_tasks(company, profile, years)
+    on = modules_for(company)
+    tasks = _vat_tasks(company, profile, years) if on.has("vat") else []
     tasks += _yearly_checks(company, profile, years)
-    tasks += assettax_tasks(company, years)
-    if company.legal_form != Company.LegalForm.EENMANSZAAK:
+    if on.has("property"):
+        tasks += assettax_tasks(company, years)
+    if on.has("year_end"):
         tasks += _year_tasks(company, fy_years)
+    if on.has("dividends"):
         tasks += _dividend_tasks(company)
-    return tasks
+    return [t for t in tasks if on.has(MODULE_OF_KIND.get(t.kind, ""))]
+
+
+#: Deadlines that belong to a module: they leave the calendar and the
+#: dashboard timeline when the company doesn't see that module.
+MODULE_OF_KIND: dict[str, str] = {
+    K.VAT: "vat",
+    K.ICP: "vat",
+    K.ANNUAL_ACCOUNTS: "year_end",
+    K.KVK_FILING: "year_end",
+    K.YEAR_CLOSE: "year_end",
+    K.VPB: "vpb",
+    K.PROVISIONAL_VPB: "vpb",
+    K.DIVIDEND_TAX: "dividends",
+    K.PAYROLL: "payroll",
+    K.JAAROPGAVE: "payroll",
+    K.SALARY_NORM: "customary_salary",
+    K.MANAGEMENT_FEE: "management_fee",
+    K.OZB: "property",
+    K.MRB: "property",
+}
 
 
 def wanted_tasks(company: Company, today: dt.date | None = None) -> list[Wanted]:

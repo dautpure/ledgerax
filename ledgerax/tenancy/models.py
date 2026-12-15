@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import secrets
 from typing import ClassVar
 
 from django.conf import settings
@@ -105,7 +106,21 @@ class Company(TenantModel):
         city: City, printed on invoices.
         email: Address customers reply to, printed on invoices.
         iban: Bank account customers pay to, printed on invoices.
+        reference: Short public company ID, e.g. ``LX-7K3M9Q``. Customers quote
+            it in service requests so the platform admin finds the company.
+        has_employees: Pays salary to staff, a director-shareholder (DGA)
+            included. Turns on the Payroll section.
+        sells_to_customers: Has commercial activity: customers, products,
+            invoices and credit notes. A pure holding may have none.
+        vat_status: Charges VAT, uses the KOR small business exemption, or has
+            no VAT rights (e.g. a pure holding). Only "charges VAT" shows VAT returns.
+        uses_timesheets: Tracks hours for customers (and, for a sole trader,
+            for the 1,225-hour test).
+        has_property_vehicles: Owns property or vehicles: OZB and road tax registers.
         created_at: When the company was added.
+
+    Which modules a company sees follows from the legal form, its place in
+    a group and these switches; see :mod:`ledgerax.modules.rules`.
     """
 
     class LegalForm(models.TextChoices):
@@ -114,7 +129,16 @@ class Company(TenantModel):
         BV = "bv", "B.V. (operating company)"
         HOLDING_BV = "holding_bv", "Holding B.V."
         EENMANSZAAK = "eenmanszaak", "Eenmanszaak (sole proprietorship)"
+        VOF = "vof", "VOF (partnership)"
+        STICHTING = "stichting", "Stichting (foundation)"
         OTHER = "other", "Other"
+
+    class VatStatus(models.TextChoices):
+        """How the company deals with VAT."""
+
+        CHARGES = "charges", "Charges VAT (quarterly returns)"
+        KOR = "kor", "KOR small business exemption"
+        NONE = "none", "No VAT rights"
 
     name = models.CharField(max_length=200)
     legal_form = models.CharField(max_length=20, choices=LegalForm.choices, default=LegalForm.BV)
@@ -137,6 +161,27 @@ class Company(TenantModel):
     city = models.CharField(max_length=100, blank=True, db_default="")
     email = models.EmailField(blank=True, db_default="")
     iban = models.CharField("IBAN", max_length=34, blank=True, db_default="")
+    reference = models.CharField(
+        "Company ID", max_length=12, unique=True, null=True, blank=True, editable=False
+    )
+    has_employees = models.BooleanField(
+        "Has employees",
+        default=False,
+        db_default=False,
+        help_text="Count a director-shareholder (DGA) who gets a salary too.",
+    )
+    sells_to_customers = models.BooleanField("Sells to customers", default=True, db_default=True)
+    vat_status = models.CharField(
+        "VAT",
+        max_length=10,
+        choices=VatStatus.choices,
+        default=VatStatus.CHARGES,
+        db_default=VatStatus.CHARGES,
+    )
+    uses_timesheets = models.BooleanField("Timesheets", default=True, db_default=True)
+    has_property_vehicles = models.BooleanField(
+        "Property & vehicles", default=False, db_default=False
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -157,6 +202,22 @@ class Company(TenantModel):
     def __str__(self) -> str:
         """Return the company name."""
         return self.name
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        """Give the company its public ID on first save.
+
+        Args:
+            *args: Passed to ``Model.save``.
+            **kwargs: Passed to ``Model.save``.
+        """
+        if not self.reference:
+            self.reference = new_company_reference()
+        super().save(*args, **kwargs)  # type: ignore[arg-type]
+
+    @property
+    def in_group(self) -> bool:
+        """True when a holding owns this company or this company owns another."""
+        return self.parent_id is not None or self.subsidiaries.exists()
 
     def clean(self) -> None:
         """Check the parent link: same account, and no loops in the group.
@@ -194,6 +255,23 @@ class Company(TenantModel):
             frontier = children - found
             found |= children
         return found
+
+
+#: Letters and digits that can't be mistaken for each other (no 0/O, 1/I/L).
+REFERENCE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+
+
+def new_company_reference() -> str:
+    """Make a random public company ID such as ``LX-7K3M9Q``.
+
+    The ID is shown on the company page and quoted in service requests.
+    Uniqueness across all accounts is guaranteed by the database; the chance of
+    a clash is about one in a billion, and the caller's save fails loudly then.
+
+    Returns:
+        The new ID.
+    """
+    return "LX-" + "".join(secrets.choice(REFERENCE_ALPHABET) for _ in range(6))
 
 
 class AccountUser(TenantModel):

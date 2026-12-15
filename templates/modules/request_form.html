@@ -1,0 +1,21 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}New service request{% endblock %}
+{% block crumb %}New service request{% endblock %}
+{% block content %}
+<div class="mb-6"><h1 class="page-title">New service request</h1>
+  <p class="page-subtitle">Support switches a module on for this one company when it fits. You get an e-mail and see the answer under Service requests.</p></div>
+<form method="post" class="card max-w-2xl">{% csrf_token %}
+  <div class="card-body space-y-4">
+    {% include "web/_form_errors.html" %}
+    {% include "web/_field.html" with field=form.company %}
+    {% include "web/_field.html" with field=form.module %}
+    {% include "web/_field.html" with field=form.subject %}
+    {% include "web/_field.html" with field=form.message %}
+  </div>
+  <div class="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <a href="{% url 'modules:requests' %}" class="btn btn-secondary">Cancel</a>
+    <button class="btn btn-primary">Send request</button>
+  </div>
+</form>
+{% endblock %}
