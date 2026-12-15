@@ -244,12 +244,13 @@ def publish_route(host: str | None) -> None:
         return
     kvs = _client("cloudfront-keyvaluestore")
     try:
-        current = kvs.get_key(KvsARN=arn, Key=ROUTE_KEY)
-        value, etag = current.get("Value"), current["ETag"]
+        value = kvs.get_key(KvsARN=arn, Key=ROUTE_KEY).get("Value")
     except kvs.exceptions.ResourceNotFoundException:
-        value, etag = None, kvs.describe_key_value_store(KvsARN=arn)["ETag"]
+        value = None
     if value == host:
         return
+    # GetKey returns no ETag; writes need the store's current one.
+    etag = kvs.describe_key_value_store(KvsARN=arn)["ETag"]
     if host:
         kvs.put_key(KvsARN=arn, Key=ROUTE_KEY, Value=host, IfMatch=etag)
     else:
