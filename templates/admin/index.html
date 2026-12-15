@@ -110,12 +110,25 @@
   </div>
 
   <section class="lx-panel">
-    <header><h2>Revenue and payments</h2><a href="{% url 'admin:plans_plan_changelist' %}">Plans →</a></header>
+    <header><h2>Revenue and payments</h2><a href="{% url 'admin:billing_subscriptioninvoice_changelist' %}">Customer invoices →</a><p>Ledgerax's own monthly plan invoices to its customers, incl. VAT.{% if ov.money.invoiced_month %} Invoiced this month: {{ ov.money.invoiced_month|eur }}.{% endif %}</p></header>
     <div class="lx-revenue">
-      <div><span>Monthly plan revenue</span><strong>{{ ov.plan_revenue|eur }}</strong><small>{{ ov.paying }} paying customer{{ ov.paying|pluralize }}, excl. VAT and demo accounts</small></div>
-      <div class="is-pending"><span>Payments received</span><strong>–</strong><small>Shown once Ledgerax invoices its customers</small></div>
-      <div class="is-pending"><span>Payments due or overdue</span><strong>–</strong><small>Shown once Ledgerax invoices its customers</small></div>
+      <a href="{% url 'admin:plans_plan_changelist' %}"><span>Monthly plan revenue</span><strong>{{ ov.plan_revenue|eur }}</strong><small>{{ ov.paying }} paying customer{{ ov.paying|pluralize }}, excl. VAT and demo</small></a>
+      <a href="{% url 'admin:billing_subscriptioninvoice_changelist' %}?status__exact=paid"><span>Payments received · 30 days</span><strong>{{ ov.money.received_30d|eur }}</strong><small>{{ ov.money.received_count }} invoice{{ ov.money.received_count|pluralize }} paid</small></a>
+      <a href="{% url 'admin:billing_subscriptioninvoice_changelist' %}?status__exact=open"><span>Payments due</span><strong>{{ ov.money.due|eur }}</strong><small>{{ ov.money.due_count }} open, not yet late</small></a>
+      <a href="{% url 'admin:billing_subscriptioninvoice_changelist' %}?status__exact=open" class="{% if ov.money.overdue_count %}is-bad{% endif %}"><span>Overdue</span><strong>{{ ov.money.overdue|eur }}</strong><small>{{ ov.money.overdue_count }} invoice{{ ov.money.overdue_count|pluralize }} past the due date</small></a>
     </div>
+    {% if ov.overdue_invoices %}
+    <table class="lx-mini-table" style="margin-top:14px">
+      <thead><tr><th>Overdue invoice</th><th>Customer</th><th>Due</th><th class="num">Total</th></tr></thead>
+      <tbody>{% for inv in ov.overdue_invoices %}<tr>
+        <td><a href="{% url 'admin:billing_subscriptioninvoice_change' inv.pk %}">{{ inv.number }}</a></td>
+        <td>{{ inv.account.name|truncatechars:34 }}{% if inv.account.is_demo %} <span class="lx-badge lx-badge-info">Demo</span>{% endif %}</td>
+        <td><span class="lx-badge lx-badge-bad">{{ inv.days_late }} days late</span></td>
+        <td class="num">{{ inv.total|eur }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+    <p class="lx-panel-foot"><a href="{% url 'billing_run' %}">Create this month's invoices →</a></p>
   </section>
 </div>
 {% endblock %}

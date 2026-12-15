@@ -318,8 +318,13 @@ a.lx-figure:hover { border-color: var(--lx-brand-200); }
 .lx-mini-table th { padding: 6px 8px; font-size: 11px; }
 .lx-mini-table td { padding: 8px; vertical-align: middle; }
 .lx-mini-table a:link, .lx-mini-table a:visited { text-decoration: none !important; font-weight: 500; }
-.lx-revenue { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.lx-revenue > div { padding: 4px 0; }
+.lx-revenue { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.lx-revenue > a { display: block; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--lx-n200); text-decoration: none !important; color: inherit; }
+.lx-revenue > a:hover { border-color: var(--lx-brand-200); background: var(--lx-n50); }
+.lx-revenue > a.is-bad { background: var(--lx-bad-bg); border-color: var(--lx-bad-ring); }
+.lx-revenue > a.is-bad strong { color: var(--lx-bad-fg); }
+.lx-panel-foot { margin: 14px 0 0; font-size: 13px; }
+.lx-panel-foot a { font-weight: 500; text-decoration: none !important; }
 .lx-revenue span { display: block; color: var(--lx-n500); font-size: 12px; font-weight: 500; }
 .lx-revenue strong { display: block; margin: 6px 0 2px; color: var(--lx-n900); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .lx-revenue small { color: var(--lx-n500); font-size: 12px; }
@@ -345,3 +350,6 @@ a.lx-figure:hover { border-color: var(--lx-brand-200); }
 .lx-dash .lx-figure .lx-badge { align-self: flex-start; }
 .lx-dash .lx-figure strong { margin-top: 4px; }
 .lx-kv dt { font-weight: 400; }
+.lx-money { display: block; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#result_list td.field-total_eur, #result_list th.column-total_eur { text-align: right; }
+#result_list td.field-number, #result_list th.field-number { white-space: nowrap; }

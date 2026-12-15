@@ -1,0 +1,29 @@
+{% extends "admin/base_site.html" %}
+{% load ui %}
+{% block title %}Create monthly invoices | Ledgerax platform{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; <a href="{% url 'admin:billing_subscriptioninvoice_changelist' %}">Customer invoices</a> &rsaquo; Create monthly invoices</div>{% endblock %}
+{% block content %}
+<div id="content-main" style="max-width:900px">
+  <p class="lx-note">Every customer on a paid plan gets one invoice per month: the plan's monthly price plus {{ vat_rate|floatformat:0 }}% VAT, due in {{ payment_days }} days. Customers that already have an open or paid invoice for the month, demo customers and free plans are skipped. Running it twice makes nothing new.</p>
+  <form method="get" class="lx-card" style="margin-bottom:20px">
+    <div class="lx-body" style="display:flex;gap:12px;align-items:end">
+      <div class="lx-field" style="margin:0"><label for="id_month">Month</label><input id="id_month" type="month" name="month" value="{{ period|date:'Y-m' }}"></div>
+      <button type="submit" class="button">Show who will be invoiced</button>
+    </div>
+  </form>
+  <section class="lx-card" style="margin-bottom:20px">
+    <div class="lx-card-head"><div><h2>{{ rows|length }} invoice{{ rows|length|pluralize }} for {{ period|date:"F Y" }}</h2><p>Total {{ total|eur }} incl. VAT</p></div></div>
+    {% if rows %}
+    <table style="width:100%">
+      <thead><tr><th>Customer</th><th>Plan</th><th style="text-align:right">Excl. VAT</th><th style="text-align:right">VAT</th><th style="text-align:right">Total</th></tr></thead>
+      <tbody>{% for a, price, vat, total in rows %}<tr><td>{{ a.name }}</td><td>{{ a.plan.name }}</td><td class="lx-money">{{ price|eur }}</td><td class="lx-money">{{ vat|eur }}</td><td class="lx-money">{{ total|eur }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="lx-desc" style="padding-top:14px">Nobody to invoice: every paying customer already has an invoice for this month, or no plan has a price yet (<a href="{% url 'admin:plans_plan_changelist' %}">set plan prices</a>).</p>{% endif %}
+  </section>
+  {% if rows %}
+  <form method="post" class="lx-card">{% csrf_token %}<input type="hidden" name="month" value="{{ period|date:'Y-m' }}">
+    <div class="lx-foot"><input type="submit" class="default" value="Create {{ rows|length }} invoice{{ rows|length|pluralize }}"></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

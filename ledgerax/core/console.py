@@ -121,6 +121,14 @@ SECTIONS: tuple[Section, ...] = (
         models=("plans.plan", "plans.feature"),
     ),
     Section(
+        "billing",
+        "Billing",
+        "Ledgerax's monthly plan invoices to its customers: paid, due and overdue.",
+        "wallet",
+        models=("billing.subscriptioninvoice",),
+        tools=(Tool("Create monthly invoices", "billing_run", ("billing_run",)),),
+    ),
+    Section(
         "modules",
         "Modules and service requests",
         "Modules switched on for one company by support, and the requests behind them.",
@@ -485,6 +493,28 @@ def _account_figures() -> list[Figure]:
     ]
 
 
+def _billing_figures() -> list[Figure]:
+    """Key figures for customer invoices: received, due, overdue, this month.
+
+    Returns:
+        Four cards, amounts incl. VAT.
+    """
+    from ledgerax.billing.services import receivables
+
+    r = receivables()
+    return [
+        Figure("Received · 30 days", _eur(r.received_30d), f"{r.received_count} paid", "good"),
+        Figure("Due", _eur(r.due), f"{r.due_count} open", "info"),
+        Figure(
+            "Overdue",
+            _eur(r.overdue),
+            f"{r.overdue_count} late",
+            "bad" if r.overdue_count else "neutral",
+        ),
+        Figure("Invoiced this month", _eur(r.invoiced_month)),
+    ]
+
+
 def _status_figures(model: type[Model], field_name: str, label: str) -> list[Figure]:
     """Key figures for a model with a status field: one card per status.
 
@@ -555,6 +585,7 @@ def _special_figures() -> dict[str, Callable[[], list[Figure]]]:
     from ledgerax.signup.models import JoinRequest, Signup
 
     return {
+        "billing.subscriptioninvoice": _billing_figures,
         "tenancy.account": _account_figures,
         "signup.signup": lambda: _status_figures(Signup, "status", "Sign-ups"),
         "signup.joinrequest": lambda: _status_figures(JoinRequest, "status", "Join requests"),
@@ -597,11 +628,12 @@ class Queue:
 
 
 def attention_queues() -> list[Queue]:
-    """Return what needs a look: new sign-ups, pending join requests, open requests.
+    """Return what needs a look: sign-ups, join requests, service requests, late invoices.
 
     Returns:
-        The three queues, with links to their filtered lists.
+        The queues, with links to their filtered lists.
     """
+    from ledgerax.billing.models import SubscriptionInvoice
     from ledgerax.modules.models import ServiceRequest
     from ledgerax.signup.models import JoinRequest, Signup
 
@@ -609,6 +641,9 @@ def attention_queues() -> list[Queue]:
     new_signups = Signup.objects.filter(created_at__gte=week).count()
     pending = JoinRequest.objects.filter(status=JoinRequest.Status.PENDING).count()
     open_requests = ServiceRequest.objects.filter(status=ServiceRequest.Status.OPEN).count()
+    overdue = SubscriptionInvoice.objects.filter(
+        status=SubscriptionInvoice.Status.OPEN, due_on__lt=timezone.localdate()
+    ).count()
     return [
         Queue(
             "Sign-ups this week",
@@ -630,6 +665,13 @@ def attention_queues() -> list[Queue]:
             open_requests,
             f"{open_requests} open",
             "info" if open_requests else "neutral",
+        ),
+        Queue(
+            "Overdue customer invoices",
+            reverse("admin:billing_subscriptioninvoice_changelist") + "?status__exact=open",
+            overdue,
+            f"{overdue} overdue",
+            "bad" if overdue else "neutral",
         ),
     ]
 

@@ -5,6 +5,7 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 
+from ledgerax.billing import views as billing_views
 from ledgerax.core.views import healthz
 from ledgerax.tenancy import views as tenancy_views
 
@@ -13,6 +14,7 @@ P = settings.PLATFORM_URL
 urlpatterns = [
     path("healthz", healthz, name="healthz"),
     path(f"{P}demo/", include("ledgerax.demo.urls")),
+    path(f"{P}billing/run/", billing_views.run, name="billing_run"),
     path(f"{P}context/", tenancy_views.platform_context, name="platform_context"),
     path(f"{P}view-as/", tenancy_views.platform_view_as, name="platform_view_as"),
     path(f"{P}login-as/", tenancy_views.platform_login_as, name="platform_login_as"),

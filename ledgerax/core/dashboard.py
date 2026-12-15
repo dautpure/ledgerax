@@ -12,6 +12,7 @@ import datetime as dt
 import time
 from dataclasses import dataclass, field
 from decimal import Decimal
+from typing import Any
 
 from django.conf import settings
 from django.db import connection
@@ -78,6 +79,9 @@ class Overview:
         pending_joins: Join requests waiting for a decision.
         plan_revenue: Monthly plan prices of real accounts summed.
         paying: Real accounts on a paid plan.
+        money: Payments received, due and overdue
+            (:class:`ledgerax.billing.services.Receivables`).
+        overdue_invoices: The longest-overdue customer invoices.
         traffic: Last 24 hours, oldest first.
         health: Live checks.
         latest_errors: The newest server errors.
@@ -100,6 +104,8 @@ class Overview:
     pending_joins: int
     plan_revenue: Decimal
     paying: int
+    money: Any = None
+    overdue_invoices: list = field(default_factory=list)
     traffic: list[HourBar] = field(default_factory=list)
     health: Health | None = None
     latest_errors: list[ErrorEvent] = field(default_factory=list)
@@ -176,6 +182,8 @@ def overview() -> Overview:
     Returns:
         The figures, lists and chart data.
     """
+    from ledgerax.billing.models import SubscriptionInvoice
+    from ledgerax.billing.services import receivables
     from ledgerax.modules.models import ServiceRequest
     from ledgerax.signup.models import JoinRequest
     from ledgerax.tenancy.models import Account, AccountUser
@@ -223,6 +231,14 @@ def overview() -> Overview:
         pending_joins=JoinRequest.objects.filter(status=JoinRequest.Status.PENDING).count(),
         plan_revenue=accounts["revenue"] or Decimal(0),
         paying=accounts["paying"],
+        money=receivables(),
+        overdue_invoices=list(
+            SubscriptionInvoice.objects.filter(
+                status=SubscriptionInvoice.Status.OPEN, due_on__lt=timezone.localdate()
+            )
+            .select_related("account")
+            .order_by("due_on")[:5]
+        ),
         traffic=traffic(now),
         health=health(),
         latest_errors=list(ErrorEvent.objects.select_related("user")[:5]),

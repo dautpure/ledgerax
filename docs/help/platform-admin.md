@@ -4,7 +4,7 @@ summary: "For the Ledgerax operator only. What the /platform/ area does: custome
 section: Settings and access
 order: 9
 audience: the platform admin
-keywords: [platform, admin, beheer, operator, support, demo, plans, features, console, log in as]
+keywords: [platform, admin, beheer, operator, support, demo, plans, features, console, log in as, billing, facturen, errors, performance]
 ---
 
 # Platform admin
@@ -19,7 +19,9 @@ data only during a read-only, logged support session.
 
 ## How to do it in Ledgerax
 
-Sign in at `/platform/`. The console has three areas:
+Sign in at `/platform/`. The console has three areas. The left tree is the
+menu; the middle shows either the **Overview** (how the platform is doing) or
+the section you clicked in the tree.
 
 1. **Sections and models** (left): every section (Support, Tenancy, Users,
    Sign-ups, Pricing plans, Modules and service requests, Bank, General
@@ -36,6 +38,47 @@ Sign in at `/platform/`. The console has three areas:
 
 Check: the section you are in is marked *Open* in the left tree and the model
 is highlighted.
+
+### Read the overview
+
+Click *Overview* at the top of the tree. You see:
+
+* **New customers** (last 30 days, real accounts; demo ones counted apart),
+  **sign-ins** and failed sign-ins in the last 24 hours, **server errors**
+  and the **average response time**.
+* **Traffic, last 24 hours**: requests per hour. Hover a bar for its response
+  time and errors; a red dot under a bar means an error in that hour. *Show
+  as table* lists the numbers.
+* **Health**: database round trip, size and connections, the release and the
+  environment, checked when you open the page.
+* **Latest server errors** with where in the code they happened (the full
+  traceback is in CloudWatch), **sign-ins**, **new customers** and **open
+  service requests**.
+* **Revenue and payments**: monthly plan revenue, payments received in the
+  last 30 days, payments due and overdue, with the overdue invoices listed.
+
+Errors and request times are kept for 90 days under *Platform health*.
+
+### Bill customers each month
+
+Ledgerax invoices every customer on a paid plan once a month: the plan's
+monthly price plus 21% VAT, due in 14 days, numbered `LXB-<year>-0001` on.
+
+1. Set the prices first under *Pricing plans → Plans* (a plan at € 0 is never
+   invoiced).
+2. Open *Billing → Create monthly invoices*. Pick the month and click **Show
+   who will be invoiced**. Check: the list shows each customer with plan,
+   amount, VAT and total. Customers that already have an invoice for that
+   month, demo customers and free plans are left out.
+3. Click **Create … invoices**. The customer sees them on *Settings → Plan*.
+4. When a payment arrives, open *Billing → Customer invoices*, tick the
+   invoice(s) and choose **Mark as paid today** (or open one and fill in the
+   payment date and bank reference). Check: the status shows *Paid*.
+5. A wrong invoice: tick it and choose **Void (cancel) open invoices**, then
+   create the month again. Invoices are never deleted.
+
+Overdue invoices show in red on the overview and in the attention queue.
+Demo invoices are numbered `LXD-…` so they never use up real numbers.
 
 ### Find a screen fast
 
