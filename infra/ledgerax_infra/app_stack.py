@@ -13,6 +13,7 @@ from aws_cdk import (
     CfnOutput,
     CustomResource,
     Duration,
+    Fn,
     ILocalBundling,
     RemovalPolicy,
     SecretValue,
@@ -515,11 +516,12 @@ class AppStack(Stack):
     ) -> cloudfront.Distribution:
         """STAGING ONLY: serve the staging domain over HTTPS with CloudFront.
 
-        The default origin is the staging link (Wake page). A CloudFront
-        Function sends requests to the running task instead when the power
-        function has put its host name in the KeyValueStore. Nothing is
-        cached. If the task cannot be reached (it just stopped), the Wake
-        page is shown. See ``docs/operations/staging-domain.md``.
+        The default origin is the app (HTTP, port 8000); a CloudFront Function
+        sets its domain name to the running task that the power function put
+        in the KeyValueStore, or sends people to the Wake page
+        (``/_staging/…``, the staging link) when there is none. Nothing is
+        cached. If the task cannot be reached (it just stopped), the Wake page
+        is shown. See ``docs/operations/staging-domain.md``.
 
         Args:
             env_cfg: Environment settings (staging, with domain and certificate).
@@ -533,8 +535,6 @@ class AppStack(Stack):
             (POWER_CODE / "edge_router.js")
             .read_text()
             .replace("__KVS_ID__", kvs.key_value_store_id)
-            .replace("__DOMAIN__", str(env_cfg.domain))
-            .replace("__APP_PORT__", str(APP_PORT))
         )
         router = cloudfront.Function(
             self,
@@ -543,6 +543,22 @@ class AppStack(Stack):
             code=cloudfront.FunctionCode.from_inline(code),
             runtime=cloudfront.FunctionRuntime.JS_2_0,
             key_value_store=kvs,
+        )
+        no_cache = cloudfront.CachePolicy.CACHING_DISABLED
+        wake_page = origins.FunctionUrlOrigin(url, custom_headers={"X-Ledgerax-Edge": "1"})
+        # The app's origin. Its domain name is replaced on every request by the
+        # router (the running task); the function URL host is only a placeholder.
+        # Everything else is fixed here: CloudFront rejects changing the port or
+        # protocol from a function (FunctionValidationError).
+        app = origins.HttpOrigin(
+            Fn.select(2, Fn.split("/", url.url)),
+            protocol_policy=cloudfront.OriginProtocolPolicy.HTTP_ONLY,
+            http_port=APP_PORT,
+            connection_attempts=1,
+            connection_timeout=Duration.seconds(3),
+            read_timeout=Duration.seconds(60),
+            # Overwrites any such header from the visitor: the app trusts it for HTTPS.
+            custom_headers={"X-Ledgerax-Proto": "https"},
         )
         return cloudfront.Distribution(
             self,
@@ -557,17 +573,28 @@ class AppStack(Stack):
             # North America and Europe edges only: cheapest, and the users are Dutch.
             price_class=cloudfront.PriceClass.PRICE_CLASS_100,
             default_behavior=cloudfront.BehaviorOptions(
-                origin=origins.FunctionUrlOrigin(url, custom_headers={"X-Ledgerax-Edge": "1"}),
+                origin=app,
                 viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
                 allowed_methods=cloudfront.AllowedMethods.ALLOW_ALL,
-                cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
-                origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+                cache_policy=no_cache,
+                # Includes Host, so the app sees staging.ledgerax.com.
+                origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER,
                 function_associations=[
                     cloudfront.FunctionAssociation(
                         function=router, event_type=cloudfront.FunctionEventType.VIEWER_REQUEST
                     )
                 ],
             ),
+            additional_behaviors={
+                # The Wake/Sleep page (function URL; it needs its own Host header).
+                f"{EDGE_PREFIX}/*": cloudfront.BehaviorOptions(
+                    origin=wake_page,
+                    viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+                    allowed_methods=cloudfront.AllowedMethods.ALLOW_ALL,
+                    cache_policy=no_cache,
+                    origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+                )
+            },
             # The task went away between two checks: show the Wake page, never cache it.
             error_responses=[
                 cloudfront.ErrorResponse(

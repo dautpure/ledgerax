@@ -367,21 +367,21 @@ def app_url(host: str, path: str = "/", query: str = "") -> str:
     return base.rstrip("/") + path + (f"?{query}" if query else "")
 
 
-def _page(status: dict[str, Any], prefix: str = "", edge: bool = False) -> str:
+def _page(status: dict[str, Any], prefix: str = "", opening: bool = False) -> str:
     """Render the wake/status page.
 
     Args:
         status: From :func:`reconcile` (or the stored state when asleep).
         prefix: Path prefix of this page's buttons (``/_staging`` behind
             CloudFront, empty on the function URL).
-        edge: Served by CloudFront on the app's own address: when the app is
-            ready, reload the same address instead of linking to it.
+        opening: Behind CloudFront, after Wake or a visit while asleep: when
+            the app is ready, go to it (``/``) by itself instead of linking.
 
     Returns:
         HTML.
     """
     asleep = status["state"] == ASLEEP
-    opening = edge and not asleep and bool(status.get("host"))
+    opening = opening and not asleep and bool(status.get("host"))
     if opening:
         title, body = (
             "Staging is awake",
@@ -422,7 +422,8 @@ def _page(status: dict[str, Any], prefix: str = "", edge: bool = False) -> str:
     since = html.escape(f"{status.get('since', '')} ({status.get('by', '')})")
     refresh = ""
     if opening:
-        refresh = '<meta http-equiv="refresh" content="3">'
+        # A few seconds so CloudFront has the new route (else it sends us back here).
+        refresh = '<meta http-equiv="refresh" content="3;url=/">'
     elif not asleep and not status.get("host"):
         refresh = '<meta http-equiv="refresh" content="10">'
 
@@ -463,9 +464,10 @@ def _response(status_code: int, body: str, headers: dict[str, str] | None = None
 def http(event: dict[str, Any]) -> dict[str, Any]:
     """Serve the staging link (a Lambda function URL; its address never changes).
 
-    Behind CloudFront (staging domain) the same page answers every request
-    while the app is not routed, and its buttons live under ``/_staging/``.
-    It never redirects there: the app's address is the one being shown.
+    Behind CloudFront (staging domain) only ``/_staging/…`` reaches this
+    function: the CloudFront Function sends every other request to the app,
+    or, while there is no app, to ``/_staging/status?go=1``. It never
+    redirects to the task itself.
 
     * ``GET /status``: this page, also when staging is awake.
     * ``POST /wake`` and ``POST /sleep``: the buttons. GET never changes the
@@ -491,8 +493,8 @@ def http(event: dict[str, Any]) -> dict[str, Any]:
         path = path[len(EDGE_PREFIX) :] or "/"
     if method == "POST" and path in ("/wake", "/sleep"):
         (wake if path == "/wake" else sleep)("staging link")
-        # Behind CloudFront, "/" shows the waking page and then the app itself.
-        after = "/" if edge and path == "/wake" else f"{prefix}/status"
+        # Behind CloudFront the status page opens the app by itself once it is ready.
+        after = f"{prefix}/status?go=1" if edge and path == "/wake" else f"{prefix}/status"
         return _response(303, "", {"Location": after})
     state = get_state()
     # Asleep: answer from the stored state only, so stray traffic costs no API calls.
@@ -505,7 +507,8 @@ def http(event: dict[str, Any]) -> dict[str, Any]:
             )
         # 503 for the app's own paths: not the real page yet (and not for crawlers).
         code = 200 if path == "/status" else 503
-        return _response(code, _page(status, prefix, edge=path != "/status"))
+        go = "go=1" in query.split("&")
+        return _response(code, _page(status, prefix, opening=go))
     if path == "/healthz":
         if host:
             return _response(302, "", {"Location": app_url(host, path)})

@@ -26,7 +26,8 @@ flowchart LR
   B[Browser] -->|https://staging.ledgerax.com| CF[CloudFront<br/>certificate from us-east-1]
   CF --> FN{CloudFront Function<br/>app_host in KeyValueStore?}
   FN -->|yes| T[Web task :8000<br/>only CloudFront may connect]
-  FN -->|no: asleep or waking| L[Staging link<br/>Wake page]
+  FN -->|no: asleep or waking| R[302 to /_staging/status]
+  R --> L[Staging link<br/>Wake page]
   P[Power function<br/>wake, sleep, every 5 min,<br/>on every task change] -->|writes / deletes app_host| KVS[(KeyValueStore)]
 ```
 
@@ -36,19 +37,24 @@ flowchart LR
   staging sleeps. It runs on wake and sleep, every 5 minutes, and on every ECS
   task change, so a new task is reachable within seconds of becoming healthy.
 * A CloudFront Function (`staging_power/edge_router.js`) reads `app_host` on
-  every request and sends the request to that task (HTTP, port 8000, `Host:
-  staging.ledgerax.com`). Without it, the request goes to the staging link,
-  which shows the asleep or waking page (HTTP 503, so nothing gets indexed).
-* `/_staging/status`, `/_staging/wake` and `/_staging/sleep` always reach the
-  staging link. The **Sleep staging** button in the app posts to
-  `/_staging/sleep`.
+  every request and sets the app origin's domain name to that task. The app
+  origin itself fixes the rest (HTTP, port 8000, short timeouts, the
+  `X-Ledgerax-Proto` header) and forwards the visitor's `Host`
+  (`staging.ledgerax.com`). Only the domain name is changed in the function:
+  CloudFront rejects changing port or protocol there (`FunctionValidationError`,
+  found on the first deploy). Without a task, the function redirects to
+  `/_staging/status?go=1`: the asleep or waking page, which opens `/` by
+  itself once the app is ready (`/healthz` answers 503 instead).
+* `/_staging/status`, `/_staging/wake` and `/_staging/sleep` are a separate
+  CloudFront behavior that always reaches the staging link. The **Sleep
+  staging** button in the app posts to `/_staging/sleep`.
 * If the task disappears between two checks, CloudFront shows the status page
   instead of an error.
 * Nothing is cached: every request goes to the app, as before.
 * CloudFront tells the app the visitor used HTTPS with the header
   `X-Ledgerax-Proto` (CloudFront may not set `X-Forwarded-Proto`); staging sets
-  `DJANGO_SECURE_PROXY_SSL_HEADER=HTTP_X_LEDGERAX_PROTO`. The function removes
-  any such header a visitor sends, and the task only accepts CloudFront's
+  `DJANGO_SECURE_PROXY_SSL_HEADER=HTTP_X_LEDGERAX_PROTO`. As an origin custom
+  header it overwrites any such header a visitor sends, and the task only accepts CloudFront's
   addresses (AWS prefix list `com.amazonaws.global.cloudfront.origin-facing`).
 
 Between CloudFront and the task the traffic is plain HTTP inside AWS's network,
