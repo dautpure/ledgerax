@@ -1,73 +1,33 @@
 {% extends "admin/base_site.html" %}
-{% load i18n ui log admin_filters %}
-{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+{% load i18n ui console %}
+{% block bodyclass %}{{ block.super }} dashboard lx-console-page{% endblock %}
 {% block nav-breadcrumbs %}{% endblock %}
-{% block nav-sidebar %}{% endblock %}
-{% block content_title %}{% endblock %}
 {% block coltype %}colM{% endblock %}
-{% block content %}
-<div class="lx-home-header">
-  <div>
-    <h1>Platform administration</h1>
-    <p>Manage customers, pricing plans, features and demo data across Ledgerax. Customer data is only visible in a read-only "log in as" session.</p>
-  </div>
-</div>
-<div class="lx-layout">
-  <div class="lx-grid" id="content-main">
-    <section class="lx-card">
-      <div class="lx-card-head"><span class="lx-icon">{% icon 'users' %}</span><div><h2><a href="{% url 'platform_login_as' %}">Support</a></h2><p>{% if platform_login_as_enabled %}Read-only, recorded in the activity log{% else %}Log in as is switched off{% endif %}</p></div></div>
-      <ul class="lx-rows"><li><a href="{% url 'platform_login_as' %}">Customers and users{% if platform_login_as_enabled %} · log in as{% endif %}</a></li></ul>
-      <p class="lx-desc">Pick a customer, see its companies and each user's role, choose the customer admin{% if platform_login_as_enabled %}, and view the app as a user without changing anything{% endif %}.</p>
-    </section>
-    {% if demo_tools_enabled %}
-    <section class="lx-card">
-      <div class="lx-card-head"><span class="lx-icon lx-icon-warn">{% icon 'sparkles' %}</span><div><h2><a href="{% url 'demo:tools' %}">Development tools</a></h2><p>Switched off in production</p></div></div>
-      <ul class="lx-rows"><li><a href="{% url 'demo:tools' %}">Demo data</a></li></ul>
-      <p class="lx-desc">Generate or delete demo accounts, companies and users.</p>
-    </section>
-    {% endif %}
-    {% for app in app_list %}
-    <section class="lx-card app-{{ app.app_label }}">
-      <div class="lx-card-head">
-        <span class="lx-icon">{% if app.app_label == 'tenancy' %}{% icon 'building' %}{% elif app.app_label == 'plans' %}{% icon 'tag' %}{% elif app.app_label == 'users' %}{% icon 'users' %}{% elif app.app_label == 'core' %}{% icon 'shield' %}{% elif app.app_label == 'auth' %}{% icon 'lock' %}{% else %}{% icon 'database' %}{% endif %}</span>
-        <div>
-          <h2><a href="{{ app.app_url }}">{{ app.name }}</a></h2>
-          <p>{% if app.app_label == 'tenancy' %}Customer accounts, their companies and roles{% elif app.app_label == 'plans' %}What customers can subscribe to{% elif app.app_label == 'users' %}People who can sign in{% elif app.app_label == 'core' %}Audit trail of important changes{% elif app.app_label == 'auth' %}Permission groups{% else %}{{ app.models|length }} model{{ app.models|length|pluralize }}{% endif %}</p>
-        </div>
-      </div>
-      <ul class="lx-rows">
-        {% for model in app.models %}
-        <li class="model-{{ model.object_name|lower }}">
-          {% if model.admin_url %}<a href="{{ model.admin_url }}">{{ model.name }}</a>{% else %}<span>{{ model.name }}</span>{% endif %}
-          {% if model.add_url %}<a class="lx-add" href="{{ model.add_url }}" aria-label="{% translate 'Add' %} {{ model.name }}">+ {% translate 'Add' %}</a>{% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-    </section>
-    {% empty %}
-    <p>{% translate 'You don’t have permission to view or edit anything.' %}</p>
-    {% endfor %}
-  </div>
-
-  <div id="content-related">
-    <div class="module" id="recent-actions-module">
-      <h2>{% translate 'Recent actions' %}</h2>
-      <h3>{% translate 'My actions' %}</h3>
-      {% get_admin_log 10 as admin_log for_user user %}
-      {% if not admin_log %}
-      <p>{% translate 'None available' %}</p>
-      {% else %}
-      <ul class="actionlist">
-        {% for entry in admin_log %}
-        <li class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
-          {% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr|to_object_display_value }}{% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr|to_object_display_value }}</a>{% endif %}
-          <br><span class="mini quiet">{% if entry.content_type %}{% filter capfirst %}{{ entry.content_type.name }}{% endfilter %}{% else %}{% translate 'Unknown content' %}{% endif %}</span>
-        </li>
-        {% endfor %}
-      </ul>
-      {% endif %}
-    </div>
-  </div>
+{% block pretitle %}{% include "admin/console/support_bar.html" %}{% endblock %}
+{% block content_title %}
+<div class="lx-section-head">
+  <p class="lx-eyebrow">Platform</p>
+  <h1>Overview</h1>
+  <p class="lx-section-desc">Run Ledgerax: customers, plans, sign-ups and support. Customer data is only visible in a read-only, logged "log in as" session.</p>
 </div>
 {% endblock %}
-{% block sidebar %}{% endblock %}
+{% block content %}{% console_nav as nav %}
+<div id="content-main" class="lx-overview">
+  {% for sec in nav %}
+  <section class="lx-sec-card" data-section="{{ sec.key }}">
+    <header>
+      <span class="lx-icon">{% icon sec.icon %}</span>
+      <div><h2><a href="{{ sec.items.0.url }}">{{ sec.title }}</a></h2><p>{{ sec.description }}</p></div>
+    </header>
+    <ul>
+      {% for item in sec.items %}
+      <li><a href="{{ item.url }}">{{ item.label }}</a>{% if item.count is not None %}<span class="lx-count">{{ item.count }}</span>{% endif %}{% if item.add_url %}<a class="lx-add" href="{{ item.add_url }}" aria-label="{% translate 'Add' %} {{ item.verbose_name }}">+</a>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% empty %}
+  <p>{% translate 'You don’t have permission to view or edit anything.' %}</p>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block sidebar %}{% include "admin/console/rail.html" %}{% endblock %}

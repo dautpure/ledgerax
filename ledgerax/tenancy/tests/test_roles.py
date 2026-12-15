@@ -42,7 +42,7 @@ def test_platform_has_plans_and_customers(client, platform_admin):
     client.force_login(platform_admin)
     html = client.get("/platform/").content.decode()
     assert "Pricing plans" in html and "Customer accounts" in html
-    assert "Customers and users" in html
+    assert "Customers · log in as" in html
     assert client.get("/platform/plans/plan/add/").status_code == 200
 
 

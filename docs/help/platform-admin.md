@@ -4,7 +4,7 @@ summary: "For the Ledgerax operator only. What the /platform/ area does: custome
 section: Settings and access
 order: 9
 audience: the platform admin
-keywords: [platform, admin, beheer, operator, support, demo, plans, features]
+keywords: [platform, admin, beheer, operator, support, demo, plans, features, console, log in as]
 ---
 
 # Platform admin
@@ -19,17 +19,50 @@ data only during a read-only, logged support session.
 
 ## How to do it in Ledgerax
 
-Sign in at `/platform/`. The home page has one card per area:
+Sign in at `/platform/`. The console has three areas:
 
-* **Support → Customers and users**: pick a customer to see its companies with
-  each user and their role. Choose the **customer admin** (*Make customer
-  admin* / *Remove as customer admin*; the customer keeps at least one) and
-  click *Log in as (read-only)* next to a user. See [Log in as](log-in-as.md).
-* **Development tools → Demo data** (not in production): generate or delete
-  demo customers. All demo users use the password `ledgerax-demo`.
-* **Tenancy → Customer accounts**: every customer with its plan, companies and
-  users. To give a new customer its first user, add the person under *Users*,
-  then link them to the account with *customer admin* ticked.
+1. **Sections and models** (left): every section (Support, Tenancy, Users,
+   Sign-ups, Pricing plans, Modules and service requests, Bank, General
+   ledger, ...) with its models and the number of rows in each. Click a model
+   to open it. *Overview* brings you back to the start page.
+2. **The open section** (middle): the section's models as tabs, a few key
+   figures for the open model (for customer accounts: accounts, monthly plan
+   revenue without demo accounts, users and accounts near a plan limit), then
+   the list with a search box and filter buttons (*Plan: All* ▾).
+3. **Recent actions and queues** (right): your last changes, the *attention
+   queues* (sign-ups this week, join requests waiting for a decision, open
+   service requests; click one to see the filtered list) and *Quick add*
+   buttons for a customer, company, user, plan and more.
+
+Check: the section you are in is marked *Open* in the left tree and the model
+is highlighted.
+
+### Find a screen fast
+
+Press **/** (or click the box at the top), type part of a name such as `bank`
+or `plan`. The tree shows only what matches; **Enter** opens the first match,
+**Esc** clears the box.
+
+### Look at the app as a customer user
+
+1. In the bar at the top, under *Log in as customer*, pick the customer. The
+   choice stays while you move between sections.
+2. Pick one of its users (the customer admin is listed first) and click
+   **View app as user →**. Check: the app opens with the yellow *Read-only
+   session* banner. Click *End session* to come back.
+3. *Companies and roles* next to it opens the customer's companies with each
+   user's role, where you choose the customer admin. See [Log in as](log-in-as.md).
+
+### Other screens
+
+* **Development tools → Demo data** (not in production): the yellow *Demo
+  data* box in the top bar has *+ Generate* (three demo customers) and
+  *Delete* (asks first). All demo users use the password `ledgerax-demo`.
+* **Tenancy → Customer accounts**: every customer with its account ID
+  (`ACC-…`), plan, companies and users and a status: *Active*, *Demo* or *Near
+  plan limit*. *Open →* goes to its companies and roles. To give a new
+  customer its first user, add the person under *Users*, then link them to
+  the account with *customer admin* ticked.
 * **Pricing plans → Plans and Features**: the Core, Advanced and Enterprise
   plans (price, limits, included features). Untick *Available now* for
   features not built yet; plans show them as "coming soon". The plan ticked
@@ -38,7 +71,7 @@ Sign in at `/platform/`. The home page has one card per area:
   own admin decides on a request.
 * **Users**: everyone who can sign in. Open a user and use the *password* link
   to set or reset a password.
-* **Core → Audit events**: the activity log across all customers.
+* **Audit log → Audit events**: the activity log across all customers.
 
 ### Switch on a module for one company
 

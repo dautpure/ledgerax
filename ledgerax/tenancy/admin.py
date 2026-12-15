@@ -7,8 +7,26 @@ The customer admin is one of the account's users, ticked under *Users*
 """
 
 from django.contrib import admin
+from django.db.models import Count, IntegerField, OuterRef, QuerySet, Subquery
+from django.http import HttpRequest
+from django.urls import reverse
+from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 
 from ledgerax.tenancy.models import Account, AccountUser, Company, Membership
+
+
+def _count(qs: QuerySet) -> Subquery:
+    """Count the rows of a correlated queryset, for use in ``annotate``.
+
+    Args:
+        qs: A queryset filtered on ``OuterRef("pk")``.
+
+    Returns:
+        A subquery giving the count (empty when there are none).
+    """
+    counted = qs.order_by().values("account_id").annotate(n=Count("pk")).values("n")
+    return Subquery(counted, output_field=IntegerField())
 
 
 class CompanyInline(admin.TabularInline):
@@ -38,23 +56,96 @@ class AccountUserInline(admin.TabularInline):
 class AccountAdmin(admin.ModelAdmin):
     """Manage customer accounts, their plan, companies and users."""
 
-    list_display = ("name", "slug", "plan", "is_demo", "company_count", "created_at")
+    list_display = (
+        "account_id",
+        "name",
+        "plan",
+        "companies_and_users",
+        "status",
+        "created_at",
+        "open_link",
+    )
+    list_display_links = ("name",)
     list_filter = ("is_demo", "plan")
     search_fields = ("name", "slug")
     readonly_fields = ("created_at",)
     inlines = (CompanyInline, AccountUserInline)
 
-    @admin.display(description="Companies")
-    def company_count(self, obj: Account) -> int:
-        """Number of companies in the account.
+    def get_queryset(self, request: HttpRequest) -> QuerySet[Account]:
+        """Count companies and users in the same query as the list.
+
+        Args:
+            request: The current request.
+
+        Returns:
+            Accounts with ``n_companies`` and ``n_users``.
+        """
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("plan")
+            .annotate(
+                n_companies=_count(Company.objects.filter(account=OuterRef("pk"))),
+                n_users=_count(AccountUser.objects.filter(account=OuterRef("pk"))),
+            )
+        )
+
+    @admin.display(description="Account ID", ordering="pk")
+    def account_id(self, obj: Account) -> str:
+        """Show the account number the way support quotes it.
 
         Args:
             obj: The account row.
 
         Returns:
-            Company count.
+            E.g. ``ACC-043``.
         """
-        return Company.objects.filter(account=obj).count()
+        return format_html('<span class="lx-mono">ACC-{}</span>', f"{obj.pk:03d}")
+
+    @admin.display(description="Companies / users", ordering="n_companies")
+    def companies_and_users(self, obj: Account) -> str:
+        """Show how many companies and users the account has.
+
+        Args:
+            obj: The account row (annotated by :meth:`get_queryset`).
+
+        Returns:
+            E.g. ``2 companies · 14 users``.
+        """
+        c = getattr(obj, "n_companies", 0) or 0
+        u = getattr(obj, "n_users", 0) or 0
+        return f"{c} compan{'y' if c == 1 else 'ies'} · {u} user{'' if u == 1 else 's'}"
+
+    @admin.display(description="Status", ordering="is_demo")
+    def status(self, obj: Account) -> str:
+        """Show a status badge: demo, near a plan limit, or active.
+
+        Args:
+            obj: The account row.
+
+        Returns:
+            Badge markup.
+        """
+        if obj.is_demo:
+            return mark_safe('<span class="lx-badge lx-badge-info">Demo</span>')
+        if obj.plan_alert:
+            return mark_safe('<span class="lx-badge lx-badge-warn">Near plan limit</span>')
+        return mark_safe('<span class="lx-badge lx-badge-good">Active</span>')
+
+    @admin.display(description="")
+    def open_link(self, obj: Account) -> str:
+        """Link to the support page with the account's companies and roles.
+
+        Args:
+            obj: The account row.
+
+        Returns:
+            An "Open" link.
+        """
+        return format_html(
+            '<a href="{}" title="Companies, users and roles">Open →</a>',
+            reverse("platform_account", args=[obj.pk]),
+        )
 
 
 class MembershipInline(admin.TabularInline):
