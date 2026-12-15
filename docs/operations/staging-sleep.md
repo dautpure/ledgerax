@@ -73,9 +73,11 @@ count, so internet scanners cannot keep staging awake.
 * The staging link has no password. Anyone who has it can wake or sleep
   staging. The worst case is about $0.05 an hour until you or the nightly sleep put it back to sleep, so
   keep the link to yourself rather than publishing it.
-* The app is served over plain HTTP on port 8000, as before (there was no
-  certificate). HTTPS and Cognito on staging need a domain, and then a load
-  balancer or CloudFront again.
+* With the staging domain (`https://staging.ledgerax.com`, see
+  [Staging domain](staging-domain.md)) that address replaces the function URL
+  as the staging link: it shows the Wake page while asleep and the app once
+  awake, over HTTPS. Without a domain the app is served over plain HTTP on
+  port 8000 on the task's own address.
 * The daily reminder job (06:00 UTC) fails while staging is asleep. That is
   harmless; it runs on the days staging is awake at 06:00.
 * If you forget to press Sleep, the nightly sleep catches it. A full day

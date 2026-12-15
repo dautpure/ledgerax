@@ -21,7 +21,10 @@ class EnvConfig:
         region: AWS region.
         domain: Public host name (e.g. ``app.ledgerax.nl``), or None to use
             the load balancer's DNS name over HTTP.
-        certificate_arn: ACM certificate for ``domain`` (same region).
+        certificate_arn: ACM certificate for ``domain``: in the same region
+            for a load balancer, in ``us-east-1`` for staging without one
+            (CloudFront only takes certificates from there). Without it the
+            domain is not used yet.
         auth_mode: ``cognito`` (needs domain + certificate) or ``local``.
         multi_az: Run RDS in two availability zones.
         nat_gateways: NAT gateways for outbound traffic (1 saves cost; 0 only
@@ -79,6 +82,14 @@ class EnvConfig:
         """True when a domain and certificate are configured."""
         return bool(self.domain and self.certificate_arn)
 
+    @property
+    def edge(self) -> bool:
+        """True when CloudFront serves the domain (staging without a load balancer).
+
+        See ``docs/operations/staging-domain.md``.
+        """
+        return self.https and not self.load_balancer
+
 
 @dataclass(frozen=True)
 class LedgeraxConfig:
@@ -118,7 +129,7 @@ def load(raw: dict[str, Any]) -> LedgeraxConfig:
         ValueError: If prod enables demo tools, public-subnet tasks, sleeping or
             drops its load balancer; or an environment has no NAT gateway while
             its tasks are in private subnets; or sleeping is set up without its
-            prerequisites.
+            prerequisites; or a CloudFront certificate is not in ``us-east-1``.
     """
     envs: dict[str, EnvConfig] = {}
     for name, e in raw["environments"].items():
@@ -148,6 +159,11 @@ def load(raw: dict[str, Any]) -> LedgeraxConfig:
             raise ValueError(
                 f"{name}: nat_gateways=0 needs tasks_in_public_subnets=true "
                 "(tasks in private subnets cannot reach ECR or Secrets Manager)"
+            )
+        if cfg.edge and ":us-east-1:" not in str(cfg.certificate_arn):
+            raise ValueError(
+                f"{name}: without a load balancer the domain is served by CloudFront, "
+                "which needs a certificate_arn from us-east-1"
             )
         if cfg.auth_mode == "cognito" and not cfg.https:
             # Cognito only accepts HTTPS callback URLs.

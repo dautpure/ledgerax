@@ -2,11 +2,26 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
-from aws_cdk import CfnOutput, CustomResource, Duration, RemovalPolicy, SecretValue, Stack
+import jsii
+from aws_cdk import (
+    BundlingOptions,
+    CfnOutput,
+    CustomResource,
+    Duration,
+    ILocalBundling,
+    RemovalPolicy,
+    SecretValue,
+    Stack,
+)
 from aws_cdk import aws_applicationautoscaling as appscaling
 from aws_cdk import aws_certificatemanager as acm
+from aws_cdk import aws_cloudfront as cloudfront
+from aws_cdk import aws_cloudfront_origins as origins
 from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_ec2 as ec2
 from aws_cdk import aws_ecr as ecr
@@ -29,6 +44,86 @@ APP_PORT = 8000
 POWER_CODE = Path(__file__).parent / "staging_power"
 #: Log line the app writes for signed-in requests (see ActivitySignalMiddleware).
 ACTIVITY_MARKER = "LEDGERAX_ACTIVITY"
+#: Staging domain: path prefix of the Wake/Sleep page (see staging_power/handler.py).
+EDGE_PREFIX = "/_staging"
+#: Staging domain: header CloudFront sets so the app knows the viewer used HTTPS.
+#: (CloudFront may not set X-Forwarded-Proto itself.)
+EDGE_PROTO_HEADER = "HTTP_X_LEDGERAX_PROTO"
+#: AWS-managed prefix list of CloudFront's addresses towards origins.
+CLOUDFRONT_PREFIX_LIST = "com.amazonaws.global.cloudfront.origin-facing"
+
+
+@jsii.implements(ILocalBundling)
+class _PipBundling:
+    """Bundle the power function with its ``requirements.txt`` using local pip.
+
+    Wheels are picked for the Lambda platform (Linux x86_64, Python 3.13), so
+    this works on any machine with pip, without Docker. Falls back to Docker
+    (the Lambda build image) if pip fails.
+    """
+
+    def try_bundle(self, output_dir: str, *, image: object, **_kwargs: object) -> bool:
+        """Install the requirements and copy the code into ``output_dir``.
+
+        Args:
+            output_dir: Asset output directory.
+            image: The Docker image CDK would use otherwise (unused).
+            **_kwargs: Other bundling options (unused).
+
+        Returns:
+            True when bundled; False to let CDK use Docker.
+        """
+        cmd = [
+            sys.executable,
+            "-m",
+            "pip",
+            "install",
+            "--quiet",
+            "--disable-pip-version-check",
+            "--requirement",
+            str(POWER_CODE / "requirements.txt"),
+            "--target",
+            output_dir,
+            "--platform",
+            "manylinux2014_x86_64",
+            "--implementation",
+            "cp",
+            "--python-version",
+            "3.13",
+            "--only-binary=:all:",
+        ]
+        if subprocess.run(cmd, check=False).returncode != 0:
+            return False
+        for item in POWER_CODE.iterdir():
+            if item.suffix in (".py", ".js"):
+                shutil.copy(item, output_dir)
+        return True
+
+
+def _power_code(bundled: bool) -> lambda_.Code:
+    """Return the power function's code asset.
+
+    Args:
+        bundled: Include ``requirements.txt`` (boto3 with the AWS CRT, needed
+            to write the CloudFront KeyValueStore of the staging domain).
+
+    Returns:
+        The code asset.
+    """
+    if not bundled:
+        return lambda_.Code.from_asset(str(POWER_CODE))
+    return lambda_.Code.from_asset(
+        str(POWER_CODE),
+        bundling=BundlingOptions(
+            image=lambda_.Runtime.PYTHON_3_13.bundling_image,
+            local=_PipBundling(),
+            command=[
+                "bash",
+                "-c",
+                "pip install -r requirements.txt -t /asset-output && cp *.py *.js /asset-output/",
+            ],
+        ),
+    )
 
 
 class AppStack(Stack):
@@ -288,9 +383,17 @@ class AppStack(Stack):
         sg = ec2.SecurityGroup(
             self, "WebSecurityGroup", vpc=cluster.vpc, description="Ledgerax staging web tasks"
         )
-        sg.add_ingress_rule(
-            ec2.Peer.any_ipv4(), ec2.Port.tcp(APP_PORT), "Staging app, no load balancer"
-        )
+        if env_cfg.edge:
+            # With the staging domain only CloudFront reaches the tasks.
+            sg.add_ingress_rule(
+                ec2.Peer.prefix_list(self._cloudfront_prefix_list()),
+                ec2.Port.tcp(APP_PORT),
+                "Staging app, only from CloudFront (staging domain)",
+            )
+        else:
+            sg.add_ingress_rule(
+                ec2.Peer.any_ipv4(), ec2.Port.tcp(APP_PORT), "Staging app, no load balancer"
+            )
         service = ecs.FargateService(
             self,
             "WebService",
@@ -314,24 +417,168 @@ class AppStack(Stack):
             to_port=5432,
             description="Ledgerax staging web tasks to Postgres",
         )
-        # Tasks are reached on their public EC2 DNS name, which changes per task.
-        hosts = f".{env_cfg.region}.compute.amazonaws.com"
-        for container in (migrate, web):
-            container.add_environment("DJANGO_ALLOWED_HOSTS", hosts)
-            container.add_environment("DJANGO_CSRF_TRUSTED_ORIGINS", f"http://*{hosts}:{APP_PORT}")
-            container.add_environment("DJANGO_SECURE_SSL_REDIRECT", "false")
+        if env_cfg.edge:
+            # CloudFront sends every request with Host = the domain, over HTTP to the task,
+            # plus a header saying the viewer used HTTPS.
+            hosts = str(env_cfg.domain)
+            public_url: str | None = f"https://{hosts}"
+            for container in (migrate, web):
+                container.add_environment("DJANGO_ALLOWED_HOSTS", hosts)
+                container.add_environment("DJANGO_CSRF_TRUSTED_ORIGINS", f"https://{hosts}")
+                container.add_environment("DJANGO_SECURE_SSL_REDIRECT", "true")
+                container.add_environment("DJANGO_SECURE_PROXY_SSL_HEADER", EDGE_PROTO_HEADER)
+        else:
+            # Tasks are reached on their public EC2 DNS name, which changes per task.
+            hosts = f".{env_cfg.region}.compute.amazonaws.com"
+            public_url = None
+            for container in (migrate, web):
+                container.add_environment("DJANGO_ALLOWED_HOSTS", hosts)
+                container.add_environment(
+                    "DJANGO_CSRF_TRUSTED_ORIGINS", f"http://*{hosts}:{APP_PORT}"
+                )
+                container.add_environment("DJANGO_SECURE_SSL_REDIRECT", "false")
 
-        link = self._staging_power(env_cfg, cluster, service, data, log_group, image_tag)
-        web.add_environment("LEDGERAX_SITE_URL", link)
+        kvs = (
+            cloudfront.KeyValueStore(
+                self, "EdgeRoute", comment="Ledgerax staging: host of the running web task"
+            )
+            if env_cfg.edge
+            else None
+        )
+        url = self._staging_power(
+            env_cfg, cluster, service, data, log_group, image_tag, kvs, public_url
+        )
+        link = url.url
+        if kvs is not None and public_url:
+            distribution = self._staging_edge(env_cfg, url, kvs)
+            CfnOutput(
+                self,
+                "CloudFrontDomain",
+                value=distribution.distribution_domain_name,
+                description="CNAME target for the staging domain (Cloudflare: DNS only)",
+            )
+            # Works before the domain's DNS record exists (the deploy workflow uses it).
+            CfnOutput(self, "HealthUrl", value=f"https://{distribution.distribution_domain_name}")
+            CfnOutput(self, "StagingLink", value=link, description="Wake page (function URL)")
+        site_url = public_url or link
+        web.add_environment("LEDGERAX_SITE_URL", site_url)
         # Staging only: shows the "Sleep staging" button in the app and the admin console.
-        web.add_environment("LEDGERAX_STAGING_POWER_URL", link)
+        web.add_environment(
+            "LEDGERAX_STAGING_POWER_URL", f"{public_url}{EDGE_PREFIX}" if public_url else link
+        )
         if env_cfg.idle_minutes:
             web.add_environment("LEDGERAX_ACTIVITY_SIGNAL", "true")
         self._daily_jobs(
-            cluster, image, web_env, web_secrets, log_group, data, task_subnets, hosts, link
+            cluster, image, web_env, web_secrets, log_group, data, task_subnets, hosts, site_url
         )
-        CfnOutput(self, "AppUrl", value=link, description="Staging link (wakes staging)")
+        CfnOutput(
+            self,
+            "AppUrl",
+            value=site_url,
+            description="Staging address (shows Wake staging while asleep)",
+        )
         CfnOutput(self, "ImageTag", value=image_tag)
+
+    def _cloudfront_prefix_list(self) -> str:
+        """Look up the id of CloudFront's origin-facing prefix list at deploy time.
+
+        Looked up by a custom resource rather than at synth time, so ``cdk
+        synth`` needs no AWS credentials (CI).
+
+        Returns:
+            The prefix list id (a token).
+        """
+        lookup = cr.AwsCustomResource(
+            self,
+            "CloudFrontPrefixList",
+            on_update=cr.AwsSdkCall(
+                service="EC2",
+                action="describeManagedPrefixLists",
+                parameters={
+                    "Filters": [{"Name": "prefix-list-name", "Values": [CLOUDFRONT_PREFIX_LIST]}]
+                },
+                physical_resource_id=cr.PhysicalResourceId.of(CLOUDFRONT_PREFIX_LIST),
+                output_paths=["PrefixLists.0.PrefixListId"],
+            ),
+            policy=cr.AwsCustomResourcePolicy.from_sdk_calls(
+                resources=cr.AwsCustomResourcePolicy.ANY_RESOURCE
+            ),
+            install_latest_aws_sdk=False,
+        )
+        return lookup.get_response_field("PrefixLists.0.PrefixListId")
+
+    def _staging_edge(
+        self,
+        env_cfg: EnvConfig,
+        url: lambda_.FunctionUrl,
+        kvs: cloudfront.KeyValueStore,
+    ) -> cloudfront.Distribution:
+        """STAGING ONLY: serve the staging domain over HTTPS with CloudFront.
+
+        The default origin is the staging link (Wake page). A CloudFront
+        Function sends requests to the running task instead when the power
+        function has put its host name in the KeyValueStore. Nothing is
+        cached. If the task cannot be reached (it just stopped), the Wake
+        page is shown. See ``docs/operations/staging-domain.md``.
+
+        Args:
+            env_cfg: Environment settings (staging, with domain and certificate).
+            url: The staging link (function URL).
+            kvs: The KeyValueStore with the task's host name.
+
+        Returns:
+            The distribution.
+        """
+        code = (
+            (POWER_CODE / "edge_router.js")
+            .read_text()
+            .replace("__KVS_ID__", kvs.key_value_store_id)
+            .replace("__DOMAIN__", str(env_cfg.domain))
+            .replace("__APP_PORT__", str(APP_PORT))
+        )
+        router = cloudfront.Function(
+            self,
+            "EdgeRouter",
+            comment="Ledgerax staging: route to the running web task",
+            code=cloudfront.FunctionCode.from_inline(code),
+            runtime=cloudfront.FunctionRuntime.JS_2_0,
+            key_value_store=kvs,
+        )
+        return cloudfront.Distribution(
+            self,
+            "Edge",
+            comment=f"Ledgerax {env_cfg.name}: {env_cfg.domain}",
+            domain_names=[str(env_cfg.domain)],
+            certificate=acm.Certificate.from_certificate_arn(
+                self, "EdgeCertificate", str(env_cfg.certificate_arn)
+            ),
+            minimum_protocol_version=cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
+            http_version=cloudfront.HttpVersion.HTTP2_AND_3,
+            # North America and Europe edges only: cheapest, and the users are Dutch.
+            price_class=cloudfront.PriceClass.PRICE_CLASS_100,
+            default_behavior=cloudfront.BehaviorOptions(
+                origin=origins.FunctionUrlOrigin(url, custom_headers={"X-Ledgerax-Edge": "1"}),
+                viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+                allowed_methods=cloudfront.AllowedMethods.ALLOW_ALL,
+                cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
+                origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+                function_associations=[
+                    cloudfront.FunctionAssociation(
+                        function=router, event_type=cloudfront.FunctionEventType.VIEWER_REQUEST
+                    )
+                ],
+            ),
+            # The task went away between two checks: show the Wake page, never cache it.
+            error_responses=[
+                cloudfront.ErrorResponse(
+                    http_status=code,
+                    response_http_status=503,
+                    response_page_path=f"{EDGE_PREFIX}/status",
+                    ttl=Duration.seconds(0),
+                )
+                for code in (502, 504)
+            ],
+        )
 
     def _staging_power(
         self,
@@ -341,7 +588,9 @@ class AppStack(Stack):
         data: DataStack,
         log_group: logs.LogGroup,
         image_tag: str,
-    ) -> str:
+        kvs: cloudfront.KeyValueStore | None = None,
+        public_url: str | None = None,
+    ) -> lambda_.FunctionUrl:
         """STAGING ONLY: the sleep/wake function, its schedules and the staging link.
 
         * Optional (``idle_minutes`` > 0): a CloudWatch Logs metric filter
@@ -360,6 +609,10 @@ class AppStack(Stack):
             data: The data stack (database).
             log_group: The app's log group.
             image_tag: Image tag being deployed (re-runs the wake on every deploy).
+            kvs: Staging domain only: the KeyValueStore the function keeps the
+                running task's host name in (CloudFront routes on it).
+            public_url: Staging domain only: ``https://<domain>``; the staging
+                link then redirects there instead of to the task.
 
         Returns:
             The staging link (function URL).
@@ -386,7 +639,12 @@ class AppStack(Stack):
         param_policy = iam.PolicyStatement(
             actions=["ssm:GetParameter", "ssm:PutParameter"], resources=[param_arn]
         )
-        code = lambda_.Code.from_asset(str(POWER_CODE))
+        code = _power_code(bundled=kvs is not None)
+        edge_env = (
+            {"KVS_ARN": kvs.key_value_store_arn, "PUBLIC_URL": public_url or ""}
+            if kvs is not None
+            else {}
+        )
 
         fn = lambda_.Function(
             self,
@@ -411,6 +669,7 @@ class AppStack(Stack):
                 "IDLE_MINUTES": str(env_cfg.idle_minutes),
                 "ACTIVITY_NAMESPACE": namespace,
                 "ACTIVITY_METRIC": "UserActivity",
+                **edge_env,
             },
         )
         fn.add_to_role_policy(db_policy)
@@ -440,6 +699,34 @@ class AppStack(Stack):
             )
         )
         url = fn.add_function_url(auth_type=lambda_.FunctionUrlAuthType.NONE)
+        if kvs is not None:
+            fn.add_to_role_policy(
+                iam.PolicyStatement(
+                    actions=[
+                        "cloudfront-keyvaluestore:DescribeKeyValueStore",
+                        "cloudfront-keyvaluestore:GetKey",
+                        "cloudfront-keyvaluestore:PutKey",
+                        "cloudfront-keyvaluestore:DeleteKey",
+                    ],
+                    resources=[kvs.key_value_store_arn],
+                )
+            )
+            # Re-route quickly when a task starts, becomes healthy or stops.
+            events.Rule(
+                self,
+                "PowerOnTaskChange",
+                description="Ledgerax staging: point the domain at the running task",
+                event_pattern=events.EventPattern(
+                    source=["aws.ecs"],
+                    detail_type=["ECS Task State Change"],
+                    detail={"clusterArn": [cluster.cluster_arn]},
+                ),
+                targets=[
+                    targets.LambdaFunction(
+                        fn, event=events.RuleTargetInput.from_object({"action": "check"})
+                    )
+                ],
+            )
 
         events.Rule(
             self,
@@ -504,7 +791,7 @@ class AppStack(Stack):
         )
         # The database must be up before new tasks run their migrations.
         service.node.add_dependency(wake)
-        return url.url
+        return url
 
     def _daily_jobs(
         self,

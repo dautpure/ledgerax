@@ -59,10 +59,17 @@ jobs:
             -c imageTag=${{ inputs.sha }} --require-approval never --progress events
       - name: Wait for the new version on /healthz
         run: |
-          # The App stack's AppUrl output: the load balancer address, or on staging
-          # (no load balancer) the staging link, which redirects to the running task.
+          # The App stack's HealthUrl output when there is one (staging with its domain:
+          # the CloudFront address, which works before the domain's DNS record exists),
+          # else AppUrl: the load balancer address, or on staging without a domain the
+          # staging link, which redirects to the running task.
+          outputs="Stacks[0].Outputs"
           url=$(aws cloudformation describe-stacks --stack-name "Ledgerax-${{ inputs.stack_env }}-App" \
-            --query "Stacks[0].Outputs[?OutputKey=='AppUrl'].OutputValue" --output text)
+            --query "$outputs[?OutputKey=='HealthUrl'].OutputValue" --output text)
+          if [ -z "$url" ] || [ "$url" = "None" ]; then
+            url=$(aws cloudformation describe-stacks --stack-name "Ledgerax-${{ inputs.stack_env }}-App" \
+              --query "$outputs[?OutputKey=='AppUrl'].OutputValue" --output text)
+          fi
           url=${url%/}
           echo "App URL: $url"
           for i in $(seq 1 60); do

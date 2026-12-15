@@ -10,6 +10,12 @@ task's public address while awake. The wanted state is kept in an SSM
 parameter; :func:`reconcile` moves the real resources towards it and is safe to
 call any number of times.
 
+With a domain (``docs/operations/staging-domain.md``), CloudFront serves
+``https://<domain>``: this function keeps the running task's host name in a
+CloudFront KeyValueStore (``app_host``), a CloudFront Function routes each
+request there, and requests go to this function (the Wake page) while there is
+none. The function URL then redirects to the domain instead of the task.
+
 Entry points:
 
 * :func:`handler` for the function URL and the EventBridge schedules
@@ -31,6 +37,12 @@ import boto3
 
 AWAKE = "awake"
 ASLEEP = "asleep"
+#: KeyValueStore key the CloudFront Function reads (see ``edge_router.js``).
+ROUTE_KEY = "app_host"
+#: Path prefix of this page behind CloudFront (``https://<domain>/_staging/…``).
+EDGE_PREFIX = "/_staging"
+#: Header CloudFront adds on requests it sends here (origin custom header).
+EDGE_HEADER = "x-ledgerax-edge"
 
 _clients: dict[str, Any] = {}
 
@@ -214,6 +226,37 @@ def activity_count(minutes: int) -> float:
     return float(sum(p["Sum"] for p in stats["Datapoints"]))
 
 
+# ------------------------------------------------------------- CloudFront route
+
+
+def publish_route(host: str | None) -> None:
+    """Point the staging domain at a task, or at the Wake page.
+
+    Does nothing without a domain (no ``KVS_ARN``). Writes only when the value
+    changes, so the 5-minute check costs one read.
+
+    Args:
+        host: The ready task's public DNS name, or None (asleep or waking):
+            then the key is removed and CloudFront shows the Wake page.
+    """
+    arn = os.environ.get("KVS_ARN")
+    if not arn:
+        return
+    kvs = _client("cloudfront-keyvaluestore")
+    try:
+        current = kvs.get_key(KvsARN=arn, Key=ROUTE_KEY)
+        value, etag = current.get("Value"), current["ETag"]
+    except kvs.exceptions.ResourceNotFoundException:
+        value, etag = None, kvs.describe_key_value_store(KvsARN=arn)["ETag"]
+    if value == host:
+        return
+    if host:
+        kvs.put_key(KvsARN=arn, Key=ROUTE_KEY, Value=host, IfMatch=etag)
+    else:
+        kvs.delete_key(KvsARN=arn, Key=ROUTE_KEY, IfMatch=etag)
+    print(json.dumps({"route": host}))
+
+
 # ----------------------------------------------------------------------- actions
 
 
@@ -248,6 +291,10 @@ def reconcile() -> dict[str, Any]:
             set_desired_count(count)
         if db == "available" and count:
             host = serving_host()
+    try:
+        publish_route(host)
+    except Exception as err:  # the page must keep working; the next check retries
+        print(json.dumps({"route_error": repr(err)}))
     return {**state, "db": db, "tasks": count, "host": host}
 
 
@@ -304,7 +351,7 @@ def check() -> dict[str, Any]:
 
 
 def app_url(host: str, path: str = "/", query: str = "") -> str:
-    """Build the address of the app on a task.
+    """Build the address of the app.
 
     Args:
         host: The task's public DNS name.
@@ -312,22 +359,35 @@ def app_url(host: str, path: str = "/", query: str = "") -> str:
         query: Raw query string, without ``?``.
 
     Returns:
-        ``http://host:8000/path?query``.
+        ``https://<domain>/path?query`` when staging has a domain (the task
+        itself only accepts CloudFront), else ``http://host:8000/path?query``.
     """
-    return f"http://{host}:{os.environ['APP_PORT']}{path}" + (f"?{query}" if query else "")
+    base = os.environ.get("PUBLIC_URL") or f"http://{host}:{os.environ['APP_PORT']}"
+    return base.rstrip("/") + path + (f"?{query}" if query else "")
 
 
-def _page(status: dict[str, Any]) -> str:
+def _page(status: dict[str, Any], prefix: str = "", edge: bool = False) -> str:
     """Render the wake/status page.
 
     Args:
         status: From :func:`reconcile` (or the stored state when asleep).
+        prefix: Path prefix of this page's buttons (``/_staging`` behind
+            CloudFront, empty on the function URL).
+        edge: Served by CloudFront on the app's own address: when the app is
+            ready, reload the same address instead of linking to it.
 
     Returns:
         HTML.
     """
     asleep = status["state"] == ASLEEP
-    if asleep:
+    opening = edge and not asleep and bool(status.get("host"))
+    if opening:
+        title, body = (
+            "Staging is awake",
+            "Opening the app. If this page stays, reload it in a few seconds.",
+        )
+        button = ""
+    elif asleep:
         title, body = (
             "Staging is asleep",
             (
@@ -335,7 +395,7 @@ def _page(status: dict[str, Any]) -> str:
                 "Waking takes about 5 to 10 minutes (the database starts first)."
             ),
         )
-        button = '<form method="post" action="/wake"><button>Wake staging</button></form>'
+        button = f'<form method="post" action="{prefix}/wake"><button>Wake staging</button></form>'
     elif not status.get("host"):
         title, body = (
             "Staging is waking up",
@@ -356,12 +416,15 @@ def _page(status: dict[str, Any]) -> str:
         )
         button = (
             f'<p><a href="{html.escape(app_url(status["host"]))}">Open the app</a></p>'
-            '<form method="post" action="/sleep"><button>Sleep now</button></form>'
+            f'<form method="post" action="{prefix}/sleep"><button>Sleep now</button></form>'
         )
     since = html.escape(f"{status.get('since', '')} ({status.get('by', '')})")
-    refresh = (
-        '<meta http-equiv="refresh" content="10">' if not asleep and not status.get("host") else ""
-    )
+    refresh = ""
+    if opening:
+        refresh = '<meta http-equiv="refresh" content="3">'
+    elif not asleep and not status.get("host"):
+        refresh = '<meta http-equiv="refresh" content="10">'
+
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">{refresh}<title>Ledgerax staging: {title}</title>
@@ -399,6 +462,10 @@ def _response(status_code: int, body: str, headers: dict[str, str] | None = None
 def http(event: dict[str, Any]) -> dict[str, Any]:
     """Serve the staging link (a Lambda function URL; its address never changes).
 
+    Behind CloudFront (staging domain) the same page answers every request
+    while the app is not routed, and its buttons live under ``/_staging/``.
+    It never redirects there: the app's address is the one being shown.
+
     * ``GET /status``: this page, also when staging is awake.
     * ``POST /wake`` and ``POST /sleep``: the buttons. GET never changes the
       wanted state, so crawlers cannot wake staging.
@@ -416,13 +483,28 @@ def http(event: dict[str, Any]) -> dict[str, Any]:
     path = event.get("rawPath", "/")
     query = event.get("rawQueryString", "")
     method = event.get("requestContext", {}).get("http", {}).get("method", "GET")
+    headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
+    edge = headers.get(EDGE_HEADER) == "1"
+    prefix = EDGE_PREFIX if edge else ""
+    if edge and (path == EDGE_PREFIX or path.startswith(EDGE_PREFIX + "/")):
+        path = path[len(EDGE_PREFIX) :] or "/"
     if method == "POST" and path in ("/wake", "/sleep"):
         (wake if path == "/wake" else sleep)("staging link")
-        return _response(303, "", {"Location": "/status"})
+        # Behind CloudFront, "/" shows the waking page and then the app itself.
+        after = "/" if edge and path == "/wake" else f"{prefix}/status"
+        return _response(303, "", {"Location": after})
     state = get_state()
     # Asleep: answer from the stored state only, so stray traffic costs no API calls.
     status: dict[str, Any] = state if state["state"] == ASLEEP else reconcile()
     host = status.get("host")
+    if edge:
+        if path == "/healthz":
+            return _response(
+                503, json.dumps({"status": status["state"]}), {"Content-Type": "application/json"}
+            )
+        # 503 for the app's own paths: not the real page yet (and not for crawlers).
+        code = 200 if path == "/status" else 503
+        return _response(code, _page(status, prefix, edge=path != "/status"))
     if path == "/healthz":
         if host:
             return _response(302, "", {"Location": app_url(host, path)})

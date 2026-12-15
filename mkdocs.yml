@@ -42,6 +42,7 @@ nav:
       - Demo data: operations/demo-data.md
       - Staging without NAT (staging only): operations/staging-without-nat.md
       - Staging sleep and wake (staging only): operations/staging-sleep.md
+      - Staging domain (staging only): operations/staging-domain.md
   - Help center:
       - Getting started:
           - Signing in: help/sign-in.md

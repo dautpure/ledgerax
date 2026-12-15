@@ -194,3 +194,17 @@ def test_sleep_staging_button_in_platform_console(client, settings, db):
     client.force_login(admin)
     settings.LEDGERAX_STAGING_POWER_URL = "https://abc.lambda-url.eu-central-1.on.aws"
     assert "Sleep staging" in client.get("/platform/").content.decode()
+
+
+def test_proxy_ssl_header_configurable_for_staging_domain(monkeypatch):
+    """Staging behind CloudFront trusts CloudFront's own HTTPS header."""
+    import importlib
+
+    import config.settings.deployed as deployed
+
+    monkeypatch.setenv("DJANGO_SECURE_PROXY_SSL_HEADER", "HTTP_X_LEDGERAX_PROTO")
+    importlib.reload(deployed)
+    assert deployed.SECURE_PROXY_SSL_HEADER == ("HTTP_X_LEDGERAX_PROTO", "https")
+    monkeypatch.delenv("DJANGO_SECURE_PROXY_SSL_HEADER")
+    importlib.reload(deployed)
+    assert deployed.SECURE_PROXY_SSL_HEADER == ("HTTP_X_FORWARDED_PROTO", "https")
