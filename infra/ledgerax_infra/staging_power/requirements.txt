@@ -1,0 +1,4 @@
+# STAGING ONLY, bundled into the power function when staging has a domain
+# (CloudFront). Writing to a CloudFront KeyValueStore needs SigV4A signing,
+# which botocore only does with the AWS CRT; the Lambda runtime's boto3 has none.
+boto3[crt]==1.45.0

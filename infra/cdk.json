@@ -10,8 +10,9 @@
       "environments": {
         "staging": {
           "account": "806035884891",
-          "domain": null,
-          "certificate_arn": null,
+          "domain": "staging.ledgerax.com",
+          "certificate_arn": "arn:aws:acm:us-east-1:806035884891:certificate/0c3361fc-9c44-48a5-8dc8-6f5e2590c3bd",
+          "_domain_note": "STAGING: CloudFront serves https://staging.ledgerax.com with certificate_arn (an ACM certificate in us-east-1; it must be Issued before deploying). Set certificate_arn to null to go back to the function-URL staging link. DNS is at Cloudflare (CNAME, proxy off). See docs/operations/staging-domain.md",
           "auth_mode": "local",
           "multi_az": false,
           "_nat_note": "STAGING ONLY, NEVER FOR PRODUCTION: no NAT gateway, tasks in public subnets with a public IP (saves about $35/month). Prod keeps NAT + private subnets. See docs/operations/staging-without-nat.md",
