@@ -33,6 +33,8 @@ their deadline, based on what Ledgerax knows about your company.
 | OZB: enter the assessment, last day to object, payment | 31 March; 6 weeks and 2 months after the date on the assessment (from *Property & vehicles*) |
 | Road tax per vehicle | 30 days after each period of 3 months starts, for vehicles paid by bill |
 | Provisional Vpb terms, the DGA's income tax return, insurance renewal | When switched on in the settings |
+| Eenmanszaak or VOF: income tax return | 1 May of the next year (see [Income tax](income-tax.md)) |
+| Eenmanszaak or VOF: provisional income tax and Zvw terms, and a check of the assessment | Monthly from February; check by 28 February (switch in the settings) |
 | Record keeping | 7 years after a closed year |
 
 ## How to do it in Ledgerax

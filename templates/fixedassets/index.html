@@ -1,0 +1,66 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Fixed assets {{ year }}{% endblock %}
+{% block crumb %}Fixed assets {{ year }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Fixed assets</h1>
+    <p class="page-subtitle">Equipment, computers and vehicles that last longer than a year. Ledgerax writes them off month by month and books the year's depreciation in one entry on {{ sched.end|date:"j M Y" }}. Investments of at least {{ kia_minimum|eur }} count for the small-investment deduction (KIA).</p>
+  </div>
+  <nav class="flex flex-wrap gap-1">{% for y in years %}<a href="{% url 'fixedassets:year' y %}" class="rounded-md px-2.5 py-1 text-[13px] font-medium {% if y == year %}bg-brand-50 text-brand-700 ring-1 ring-brand-200 ring-inset{% else %}text-neutral-600 hover:bg-neutral-100{% endif %}">{{ y }}</a>{% endfor %}</nav>
+</div>
+
+{% if sched.booked_differs %}<div class="alert-warning mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>The register changed after the depreciation of {{ year }} was booked: {{ sched.run.amount|eur }} booked, {{ sched.depreciation|eur }} now. Undo the booking and book it again.</div></div>{% endif %}
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <section class="card overflow-hidden lg:col-span-3 self-start">
+    <div class="card-header"><h2 class="card-title">Depreciation FY{{ year }}</h2>{% if can_write %}<a href="{% url 'fixedassets:create' %}" class="btn btn-ghost btn-sm">{% icon 'plus' 'size-4' %} Add asset</a>{% endif %}</div>
+    <table class="table">
+      <thead><tr><th>Asset</th><th class="num">Start of year</th><th class="num">Bought</th><th class="num">Depreciation</th><th class="num">End of year</th></tr></thead>
+      <tbody>
+        {% for r in sched.rows %}
+        <tr>
+          <td>{% if can_write %}<a class="font-medium text-neutral-900 hover:text-brand-700" href="{% url 'fixedassets:edit' r.asset.pk %}">{{ r.asset.name }}</a>{% else %}<span class="font-medium text-neutral-900">{{ r.asset.name }}</span>{% endif %}
+            <span class="block text-xs text-neutral-500">{{ r.asset.ledger_account.code }} · bought {{ r.asset.purchase_date|date:"d-m-Y" }} · {{ r.asset.useful_life_years }} year{{ r.asset.useful_life_years|pluralize }}{% if r.asset.disposed_on %} · gone {{ r.asset.disposed_on|date:"d-m-Y" }}{% endif %}{% if r.above_tax_max %} · <span class="text-warning-text">above the 20% tax limit</span>{% endif %}</span></td>
+          <td class="num">{{ r.opening|eur }}</td>
+          <td class="num">{% if r.bought %}{{ r.bought|eur }}{% endif %}</td>
+          <td class="num">{{ r.depreciation|eur }}</td>
+          <td class="num font-medium">{{ r.closing|eur }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="5" class="py-8 text-center text-sm text-neutral-500">No assets in {{ year }}. Add the laptop, furniture or van you bought for the business.</td></tr>{% endfor %}
+      </tbody>
+      {% if sched.rows %}<tfoot class="border-t border-neutral-100"><tr class="font-semibold"><td class="px-5 py-2.5">Total</td><td></td><td></td><td class="num px-5 py-2.5">{{ sched.depreciation|eur }}</td><td class="num px-5 py-2.5">{{ sched.closing|eur }}</td></tr></tfoot>{% endif %}
+    </table>
+  </section>
+
+  <div class="space-y-6 lg:col-span-2">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Book the depreciation</h2></div>
+      <div class="card-body space-y-3 text-sm text-neutral-700">
+        {% if sched.run %}
+          <p>{{ sched.run.amount|eur }} booked in <a class="font-mono text-brand-600 hover:text-brand-700" href="{% url 'books:entry' sched.run.entry_id %}">{{ sched.run.entry.number }}</a> (4800 Depreciation to the asset accounts).</p>
+          {% if can_write and not closed %}<form method="post" action="{% url 'fixedassets:undo' year %}">{% csrf_token %}<button class="btn btn-secondary w-full">Undo booking</button></form>{% endif %}
+        {% elif closed %}
+          <p>FY{{ year }} is closed. Reopen the year to book depreciation in it.</p>
+        {% else %}
+          <p>Books {{ sched.depreciation|eur }} as a cost of {{ year }}, dated {{ sched.end|date:"j M Y" }}: 4800 Depreciation to each asset's balance sheet account. Do this before you close the year.</p>
+          {% if can_write and sched.depreciation > 0 %}<form method="post" action="{% url 'fixedassets:book' year %}">{% csrf_token %}<button class="btn btn-primary w-full">Book {{ sched.depreciation|eur }}</button></form>{% endif %}
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Small-investment deduction (KIA) {{ year }}</h2></div>
+      <div class="card-body space-y-2 text-sm text-neutral-700">
+        {% if not kia.known %}<p class="text-warning-text">The KIA amounts for {{ year }} are not in Ledgerax yet; the latest known ones are used.</p>{% endif %}
+        <div class="flex justify-between"><span>Qualifying investments</span><span class="tabular-nums">{{ kia.invested|eur }}</span></div>
+        <div class="flex justify-between font-semibold"><span>Deduction</span><span class="tabular-nums">{{ kia.deduction|eur }}</span></div>
+        <p class="text-xs text-neutral-500">A tax deduction, not a booking: it lowers the taxable profit in the income tax or Vpb return. Only assets of at least {{ kia_minimum|eur }}, not passenger cars, homes or land. Sell within 5 years and part of it may be taken back (desinvesteringsbijtelling).</p>
+        {% if kia.assets %}<ul class="mt-2 space-y-1 border-t border-neutral-100 pt-2 text-xs text-neutral-600">{% for a in kia.assets %}<li class="flex justify-between"><span>{{ a.name }}</span><span class="tabular-nums">{{ a.cost|eur }}</span></li>{% endfor %}</ul>{% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

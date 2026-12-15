@@ -1,0 +1,38 @@
+{% load static ui %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Hours {{ year }} · {{ company.name }}</title>
+  <link rel="stylesheet" href="{% static 'build/app.css' %}">
+  <style>@page { size: A4; margin: 16mm; } @media print { .no-print { display: none; } body { background: #fff; } }</style>
+</head>
+<body class="bg-app">
+<div class="no-print mx-auto flex max-w-[210mm] justify-end gap-2 py-4">
+  <a href="{% url 'owner:hours_year' year %}" class="btn btn-secondary">Back</a>
+  <button class="btn btn-primary" onclick="window.print()">Print or save as PDF</button>
+</div>
+<main class="mx-auto mb-10 max-w-[210mm] bg-white p-12 text-[13px] text-neutral-800 shadow-card print:p-0 print:shadow-none">
+  <header class="mb-8 border-b border-neutral-200 pb-6">
+    <p class="text-2xl font-semibold tracking-tight text-neutral-900">Hours spent on the business in {{ year }}</p>
+    <p class="mt-1 text-neutral-600">{{ company.name }}{% if company.kvk_number %} · KvK {{ company.kvk_number }}{% endif %}{% if person %} · {{ person }}{% endif %}</p>
+    <p class="text-neutral-500">Hours criterion (urencriterium): at least {{ progress.target|floatformat:0 }} hours. Printed {{ today|date:"j F Y" }}.</p>
+  </header>
+  <section class="mb-8 grid grid-cols-4 gap-4">
+    <div><p class="text-neutral-500">Client work</p><p class="text-lg font-semibold tabular-nums">{{ progress.client|floatformat:1 }} h</p></div>
+    <div><p class="text-neutral-500">Other business work</p><p class="text-lg font-semibold tabular-nums">{{ progress.other|floatformat:1 }} h</p></div>
+    <div><p class="text-neutral-500">Total</p><p class="text-lg font-semibold tabular-nums">{{ progress.total|floatformat:1 }} h</p></div>
+    <div><p class="text-neutral-500">Criterion</p><p class="text-lg font-semibold">{% if progress.met %}Met{% else %}Not met{% endif %}</p></div>
+  </section>
+  <h2 class="mb-2 font-semibold text-neutral-900">Per month</h2>
+  <table class="mb-8 w-full"><thead class="text-left text-neutral-500"><tr><th class="py-1">Month</th><th class="num py-1">Client work</th><th class="num py-1">Other</th><th class="num py-1">Total</th></tr></thead>
+    <tbody>{% for m in progress.months %}<tr class="border-t border-neutral-100"><td class="py-1">{{ m.month|date:"F" }}</td><td class="num">{{ m.client|floatformat:1 }}</td><td class="num">{{ m.other|floatformat:1 }}</td><td class="num">{{ m.total|floatformat:1 }}</td></tr>{% endfor %}</tbody></table>
+  <h2 class="mb-2 font-semibold text-neutral-900">Client work (timesheets)</h2>
+  <table class="mb-8 w-full"><thead class="text-left text-neutral-500"><tr><th class="py-1">Date</th><th class="py-1">Customer</th><th class="py-1">Work</th><th class="num py-1">Hours</th></tr></thead>
+    <tbody>{% for e in client %}<tr class="border-t border-neutral-100"><td class="py-1 tabular-nums">{{ e.date|date:"d-m-Y" }}</td><td>{{ e.contact }}</td><td>{{ e.description }}</td><td class="num">{{ e.hours|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="4" class="py-2 text-neutral-500">None.</td></tr>{% endfor %}</tbody></table>
+  <h2 class="mb-2 font-semibold text-neutral-900">Other business work</h2>
+  <table class="w-full"><thead class="text-left text-neutral-500"><tr><th class="py-1">Date</th><th class="py-1">Activity</th><th class="py-1">Description</th><th class="num py-1">Hours</th></tr></thead>
+    <tbody>{% for e in own %}<tr class="border-t border-neutral-100"><td class="py-1 tabular-nums">{{ e.date|date:"d-m-Y" }}</td><td>{{ e.get_activity_display }}</td><td>{{ e.description }}</td><td class="num">{{ e.hours|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="4" class="py-2 text-neutral-500">None.</td></tr>{% endfor %}</tbody></table>
+  <p class="mt-10 text-[11px] text-neutral-400">Prepared with Ledgerax from the timesheets and the hours log. Keep with the income tax records for 7 years.</p>
+</main>
+</body>
+</html>

@@ -15,14 +15,20 @@
   <header class="mb-10 border-b border-neutral-200 pb-6">
     <p class="text-2xl font-semibold tracking-tight text-neutral-900">{{ company.name }}</p>
     <p class="mt-1 text-neutral-600">Annual accounts {{ fy.start|date:"j F Y" }} – {{ fy.end|date:"j F Y" }}</p>
-    <p class="text-neutral-500">{% if company.kvk_number %}KvK {{ company.kvk_number }} · {% endif %}{% if company.city %}{{ company.city }} · {% endif %}{% if fy.adopted_on %}Adopted {{ fy.adopted_on|date:"j F Y" }}{% else %}DRAFT, not yet adopted{% endif %}</p>
+    <p class="text-neutral-500">{% if company.kvk_number %}KvK {{ company.kvk_number }} · {% endif %}{% if company.city %}{{ company.city }} · {% endif %}{% if is_owner %}{% if fy.is_closed %}Final{% else %}DRAFT, year still open{% endif %}{% elif fy.adopted_on %}Adopted {{ fy.adopted_on|date:"j F Y" }}{% else %}DRAFT, not yet adopted{% endif %}</p>
   </header>
   {% include "books/_statements.html" with box="" head="mb-2 flex items-baseline justify-between" %}
+  {% if is_owner %}
+  <section class="mt-12 grid grid-cols-2 gap-10 text-neutral-600">
+    <div><p class="font-medium text-neutral-900">Owner</p><p class="mt-10 border-t border-neutral-300 pt-1">Signature, date</p></div>
+  </section>
+  {% else %}
   <section class="mt-12 grid grid-cols-2 gap-10 text-neutral-600">
     <div><p class="font-medium text-neutral-900">Prepared by the board</p><p class="mt-10 border-t border-neutral-300 pt-1">Director, date</p></div>
     <div><p class="font-medium text-neutral-900">Adopted by the general meeting</p><p class="mt-10 border-t border-neutral-300 pt-1">Shareholder(s), date</p></div>
   </section>
-  <p class="mt-10 text-[11px] text-neutral-400">Prepared with Ledgerax from the company's ledger. Notes to the accounts and the filing version for the KvK are prepared separately.</p>
+  {% endif %}
+  <p class="mt-10 text-[11px] text-neutral-400">Prepared with Ledgerax from the company's ledger. {% if is_owner %}For the owner's income tax return.{% else %}Notes to the accounts and the filing version for the KvK are prepared separately.{% endif %}</p>
 </main>
 </body>
 </html>

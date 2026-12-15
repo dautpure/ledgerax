@@ -13,8 +13,9 @@
     {% include "web/_field.html" with field=form.files_icp %}
     {% include "web/_field.html" with field=form.has_management_fee %}
     {% include "web/_field.html" with field=form.works_for_clients %}
-    {% include "web/_field.html" with field=form.provisional_vpb %}
-    {% include "web/_field.html" with field=form.dga_income_tax %}
+    {% if form.provisional_vpb %}{% include "web/_field.html" with field=form.provisional_vpb %}{% endif %}
+    {% if form.dga_income_tax %}{% include "web/_field.html" with field=form.dga_income_tax %}{% endif %}
+    {% if form.provisional_income_tax %}{% include "web/_field.html" with field=form.provisional_income_tax %}{% endif %}
     <div class="grid grid-cols-1 gap-4 border-t border-neutral-100 pt-4 sm:grid-cols-2">
       {% include "web/_field.html" with field=form.insurance_name %}
       {% include "web/_field.html" with field=form.insurance_expires_on %}

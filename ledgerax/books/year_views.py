@@ -75,7 +75,8 @@ def years(request: HttpRequest) -> HttpResponse:
             {"fy": fy, "result": year_end.net_result(company, fy.start, fy.end)}
             for fy in year_end.fiscal_years(company)
         ]
-    return shell(request, "books/years.html", {"rows": rows}, "year-end")
+    context = {"rows": rows, "is_owner": year_end.is_owner_business(company)}
+    return shell(request, "books/years.html", context, "year-end")
 
 
 class FilingForm(StyledFormMixin, forms.Form):
@@ -123,8 +124,22 @@ def year_detail(request: HttpRequest, year: int) -> HttpResponse:
                 return redirect("books:year", year)
     company = request.company  # type: ignore[attr-defined]
     from ledgerax.corporate.models import Dividend, VpbEstimate
+    from ledgerax.fixedassets.models import DepreciationRun, FixedAsset
+    from ledgerax.modules.rules import FILES_ACCOUNTS
+    from ledgerax.owner.models import PrivateUse
 
+    owner = year_end.is_owner_business(company)
     context = {
+        "is_owner": owner,
+        "files_accounts": company.legal_form in FILES_ACCOUNTS,
+        "equity_account": "0700 Owner's capital" if owner else "0600 Other reserves",
+        "has_assets": FixedAsset.objects.filter(company=company, purchase_date__lte=fy.end)
+        .exclude(disposed_on__lt=fy.start)
+        .exists(),
+        "depreciation": DepreciationRun.objects.filter(company=company, year=fy.year).first(),
+        "private_use": PrivateUse.objects.filter(company=company, year=fy.year).first()
+        if owner
+        else None,
         "fy": fy,
         "result": year_end.net_result(company, fy.start, fy.end),
         "blockers": year_end.close_blockers(fy),
@@ -157,7 +172,8 @@ def year_close(request: HttpRequest, year: int) -> HttpResponse:
     except PostingError as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, f"{fy} is closed. The result is in other reserves (0600).")
+        target = year_end.equity_target(request.company)  # type: ignore[attr-defined]
+        messages.success(request, f"{fy} is closed. The result is in {target.code} {target.name}.")
     return redirect("books:year", year)
 
 
@@ -198,7 +214,13 @@ def accounts_draft(request: HttpRequest, year: int) -> HttpResponse:
         The annual accounts page.
     """
     fy = _year(request, year)
-    context = {"fy": fy, "aa": annual_accounts.build(fy), "company": request.company}  # type: ignore[attr-defined]
+    company = request.company  # type: ignore[attr-defined]
+    context = {
+        "fy": fy,
+        "aa": annual_accounts.build(fy),
+        "company": company,
+        "is_owner": year_end.is_owner_business(company),
+    }
     if request.GET.get("print"):
         return render(request, "books/annual_accounts_print.html", context)
     return shell(request, "books/annual_accounts.html", context, "year-end")

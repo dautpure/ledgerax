@@ -1,0 +1,66 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Private account {{ year }}{% endblock %}
+{% block crumb %}Private account {{ year }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Private account {{ year }}</h1>
+    <p class="page-subtitle">Money you take out of the business for yourself is a private withdrawal (0710); private money you put in, or a business cost you paid privately, is a private deposit (0720). They are not costs or income. At the year end both go into your capital (0700).</p>
+  </div>
+  {% include "owner/_years.html" with route="owner:private_year" %}
+</div>
+
+<div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+  <div class="card card-body"><p class="eyebrow">Withdrawals</p><p class="mt-1 text-2xl font-semibold tabular-nums">{{ withdrawals|eur }}</p><p class="text-xs text-neutral-500">privé-opnamen</p></div>
+  <div class="card card-body"><p class="eyebrow">Deposits</p><p class="mt-1 text-2xl font-semibold tabular-nums">{{ deposits|eur }}</p><p class="text-xs text-neutral-500">privé-stortingen</p></div>
+  <div class="card card-body"><p class="eyebrow">Net taken out</p><p class="mt-1 text-2xl font-semibold tabular-nums">{{ net|eur }}</p><p class="text-xs text-neutral-500">Withdrawals minus deposits</p></div>
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <section class="card self-start overflow-hidden lg:col-span-3">
+    <div class="card-header"><h2 class="card-title">Bookings in {{ year }}</h2><a href="{% url 'bank:transactions' %}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Link bank lines</a></div>
+    <table class="table">
+      <thead><tr><th>Date</th><th>Description</th><th>Entry</th><th class="num">Withdrawal</th><th class="num">Deposit</th></tr></thead>
+      <tbody>
+        {% for l in lines %}
+        <tr>
+          <td class="tabular-nums text-neutral-600">{{ l.entry.date|date:"d-m-Y" }}</td>
+          <td>{{ l.description|default:l.entry.description }}<span class="block text-xs text-neutral-500">{{ l.entry.get_source_display }}</span></td>
+          <td><a class="font-mono text-brand-600 hover:text-brand-700" href="{% url 'books:entry' l.entry_id %}">{{ l.entry.number }}</a></td>
+          <td class="num">{% if l.ledger_account.system_key == "private_withdrawals" %}{% if l.debit %}{{ l.debit|eur }}{% else %}−{{ l.credit|eur }}{% endif %}{% endif %}</td>
+          <td class="num">{% if l.ledger_account.system_key == "private_deposits" %}{% if l.credit %}{{ l.credit|eur }}{% else %}−{{ l.debit|eur }}{% endif %}{% endif %}</td>
+        </tr>
+        {% empty %}<tr><td colspan="5" class="py-8 text-center text-sm text-neutral-500">Nothing booked in {{ year }}. Link transfers to your private account on the bank screen to 0710, or record cash below.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <div class="space-y-6 lg:col-span-2">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Private use of car and phone</h2></div>
+      <div class="card-body space-y-2 text-sm text-neutral-700">
+        {% if use and use.entry_id %}<p>{{ use.booked_amount|eur }} booked for {{ year }}.</p>{% else %}<p>Drive the business car privately, or use the business phone? Once a year the private part is corrected: it lowers the costs and adds VAT on private use.</p>{% endif %}
+        <a href="{% url 'owner:private_use' year %}" class="btn btn-secondary w-full">Private use {{ year }}</a>
+      </div>
+    </section>
+
+    {% if can_write and not closed %}
+    <form method="post" class="card">{% csrf_token %}
+      <div class="card-header"><h2 class="card-title">Record cash or a manual transfer</h2></div>
+      <div class="card-body grid grid-cols-2 gap-4">
+        <div class="col-span-2">{% include "web/_form_errors.html" %}</div>
+        {% include "web/_field.html" with field=form.kind wrap="col-span-2" %}
+        {% include "web/_field.html" with field=form.date %}
+        {% include "web/_field.html" with field=form.amount %}
+        {% include "web/_field.html" with field=form.via wrap="col-span-2" %}
+        {% include "web/_field.html" with field=form.description wrap="col-span-2" %}
+        <p class="col-span-2 text-xs text-neutral-500">Imported bank lines are linked on the bank screen instead, so nothing is booked twice.</p>
+      </div>
+      <div class="flex justify-end border-t border-neutral-100 px-5 py-3.5"><button class="btn btn-primary">Book</button></div>
+    </form>
+    {% elif closed %}<div class="alert-info">{% icon 'lock' 'size-4 mt-0.5 shrink-0' %}<div>FY{{ year }} is closed.</div></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

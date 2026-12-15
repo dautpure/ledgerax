@@ -33,6 +33,8 @@ class VatCode(models.TextChoices):
     PURCHASE_REVERSE_NL = "PRC", "Reverse charge received, Netherlands (21%)"
     PURCHASE_EU = "PEU", "Purchase from EU business, reverse charge (21%)"
     PURCHASE_NON_EU = "PIM", "Service from outside the EU, reverse charge (21%)"
+    # Corrections
+    PRIVATE_USE = "SPU", "Private use correction (privégebruik, box 1d)"
 
 
 @dataclass(frozen=True)
@@ -83,6 +85,10 @@ RULES: dict[str, VatRule] = {
         VatRule(VatCode.PURCHASE_REVERSE_NL, Decimal(21), "purchase", True, "2a"),
         VatRule(VatCode.PURCHASE_EU, Decimal(21), "purchase", True, "4b"),
         VatRule(VatCode.PURCHASE_NON_EU, Decimal(21), "purchase", True, "4a"),
+        # VAT owed on private use of business assets, e.g. the yearly 2.7% of
+        # a car's list price. Booked by the year-end private use correction,
+        # never offered on invoices or bills.
+        VatRule(VatCode.PRIVATE_USE, Decimal(21), "correction", box="1d"),
     )
 }
 

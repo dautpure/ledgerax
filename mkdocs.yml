@@ -59,6 +59,7 @@ nav:
           - Invoices: help/invoices.md
           - Credit notes: help/credit-notes.md
           - Timesheets: help/timesheets.md
+          - Hours criterion (urencriterium): help/hours-criterion.md
       - Purchases:
           - Bills: help/bills.md
           - Expenses: help/expenses.md
@@ -66,6 +67,8 @@ nav:
           - Bank and reconciliation: help/bank.md
           - General ledger: help/general-ledger.md
           - Chart of accounts: help/chart-of-accounts.md
+          - Fixed assets and depreciation: help/fixed-assets.md
+          - Private account and private use: help/private-account.md
           - Attachments and documents: help/documents.md
       - Accounting:
           - Compliance calendar: help/compliance-calendar.md
@@ -75,6 +78,8 @@ nav:
           - Annual accounts: help/annual-accounts.md
           - Corporate tax (Vpb): help/corporate-tax.md
           - Dividends: help/dividends.md
+          - Income tax (IB) for the owner: help/income-tax.md
+          - Move the business into a BV: help/move-to-bv.md
           - Property and vehicles (OZB and road tax): help/property-and-vehicles.md
       - Payroll and DGA:
           - Employees: help/employees.md
@@ -179,6 +184,13 @@ nav:
           - 2. Handle requests to join: academy/account-admin/02-join-requests.md
           - '3. Help a user with "log in as"': academy/account-admin/03-log-in-as-and-activity.md
           - 4. Plans and companies: academy/account-admin/04-plans-and-companies.md
+      - Running an eenmanszaak:
+          - Overview: academy/sole-trader/index.md
+          - 1. How the profit is taxed: academy/sole-trader/01-how-you-are-taxed.md
+          - 2. Keep your 1,225 hours: academy/sole-trader/02-the-hours-criterion.md
+          - 3. Keep private money apart: academy/sole-trader/03-private-money.md
+          - 4. Close the year of an eenmanszaak: academy/sole-trader/04-close-the-year.md
+          - 5. Moving into a BV: academy/sole-trader/05-moving-into-a-bv.md
   - Design:
       - Gemini design refresh (2026): design/gemini-design-refresh.md
       - Gemini design brief (original): design/gemini-design-brief.md
@@ -195,6 +207,8 @@ nav:
       - Bank and VAT returns: reference/bank.md
       - Corporate tax and dividends: reference/corporate.md
       - Property and vehicle taxes: reference/assettax.md
+      - Fixed assets: reference/fixedassets.md
+      - Owner (eenmanszaak): reference/owner.md
       - Payroll and management fee: reference/payroll.md
       - Compliance calendar: reference/compliance.md
       - Demo data: reference/demo.md

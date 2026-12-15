@@ -114,8 +114,9 @@ def test_every_screen_renders(owner, books, sample):
         reverse("books:journal") + "?q=JE&source=invoice",
     ]
     for url in urls:
-        response = owner.get(url)
+        response = owner.get(url, follow=True)  # year screens redirect to this year
         assert response.status_code == 200, url
+        assert "/login/" not in response.request["PATH_INFO"], url
 
 
 def test_dashboard_shows_ledger_figures(owner, books, sample):

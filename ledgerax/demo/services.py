@@ -35,6 +35,7 @@ from ledgerax.demo.factories import (
     UserFactory,
     fake,
 )
+from ledgerax.demo.owner_demo import seed_company_owner
 from ledgerax.demo.payroll_demo import seed_company_payroll
 from ledgerax.payroll.models import Employee
 from ledgerax.plans.models import Plan
@@ -207,7 +208,8 @@ def _seed_account() -> DemoSummary:
         name=f"{surname} Ventures B.V.",
     )
     # The owner's former sole proprietorship, kept for its last income tax year:
-    # it shows the short eenmanszaak sidebar (no Vpb, dividends or year-end).
+    # it shows the eenmanszaak sidebar (income tax, hours, private account; no
+    # Vpb or dividends) with owner data from :mod:`ledgerax.demo.owner_demo`.
     sole = CompanyFactory(
         account=account,
         name=f"{surname} Advies",
@@ -259,6 +261,7 @@ def _seed_account() -> DemoSummary:
     seed_handled_history(companies, owner)  # type: ignore[arg-type]
     for company in operating:
         seed_company_attachments(company, owner)  # type: ignore[arg-type]
+    seed_company_owner(sole, owner)  # type: ignore[arg-type]
     account_id: int = holding.account_id  # type: ignore[attr-defined]
     return DemoSummary(
         accounts=1,

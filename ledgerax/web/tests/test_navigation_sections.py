@@ -28,6 +28,8 @@ def test_bookkeeping_and_accounting_items():
         "Bank & reconciliation",
         "General ledger",
         "Chart of accounts",
+        "Fixed assets",
+        "Private account",
         "Documents",
     ]
     assert _section("Accounting") == [
@@ -35,8 +37,10 @@ def test_bookkeeping_and_accounting_items():
         "VAT returns",
         "Year-end & accounts",
         "Corporate tax (Vpb)",
+        "Income tax (IB)",
         "Dividends",
         "Property & vehicles",
+        "Move to a BV",
     ]
 
 

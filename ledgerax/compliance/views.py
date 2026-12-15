@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from ledgerax.attachments.services import attachment_counts
+from ledgerax.books.year_end import is_owner_business
 from ledgerax.compliance.calendar import profile_for, sync_calendar
 from ledgerax.compliance.models import ComplianceProfile, ComplianceTask
 from ledgerax.core import audit
@@ -43,11 +44,27 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
             "works_for_clients",
             "provisional_vpb",
             "dga_income_tax",
+            "provisional_income_tax",
             "insurance_name",
             "insurance_expires_on",
             "reminder_days",
         )
         widgets = {"insurance_expires_on": DateInput()}
+
+    def __init__(self, *args: object, owner: bool = False, **kwargs: object) -> None:
+        """Keep only the questions that fit the legal form.
+
+        Args:
+            *args: Form arguments.
+            owner: True for a sole proprietorship or partnership: it asks
+                about the provisional income tax instead of the Vpb and the
+                DGA's return.
+            **kwargs: Form keyword arguments.
+        """
+        super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+        drop = ("provisional_vpb", "dga_income_tax") if owner else ("provisional_income_tax",)
+        for name in drop:
+            del self.fields[name]
 
     def clean_reminder_days(self) -> str:
         """Keep only whole numbers from 0 to 90.
@@ -267,7 +284,7 @@ def settings_view(request: HttpRequest) -> HttpResponse:
     company = request.company  # type: ignore[attr-defined]
     with system_setup():
         profile = profile_for(company)
-    form = ProfileForm(request.POST or None, instance=profile)
+    form = ProfileForm(request.POST or None, instance=profile, owner=is_owner_business(company))
     if request.method == "POST" and form.is_valid():
         form.save()
         sync_calendar(company)

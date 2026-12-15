@@ -5,9 +5,9 @@
 {% block content %}
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
   <div>
-    <p class="flex items-center gap-2"><span class="badge {% if fy.adopted_on %}badge-paid{% else %}badge-draft{% endif %}">{% if fy.adopted_on %}Adopted {{ fy.adopted_on|date:"d-m-Y" }}{% else %}Draft{% endif %}</span><a href="{% url 'books:year' fy.year %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">Back to {{ fy }}</a></p>
-    <h1 class="page-title mt-2">Annual accounts {{ fy.year }}</h1>
-    <p class="page-subtitle">{{ tenant.company.name }}{% if tenant.company.kvk_number %} · KvK {{ tenant.company.kvk_number }}{% endif %}. Straight from the ledger{% if not fy.is_closed %}; the year is still open, so figures can change{% endif %}. Have your accountant review it before the shareholders adopt it.</p>
+    <p class="flex items-center gap-2"><span class="badge {% if fy.adopted_on %}badge-paid{% else %}badge-draft{% endif %}">{% if fy.adopted_on %}Adopted {{ fy.adopted_on|date:"d-m-Y" }}{% elif is_owner and fy.is_closed %}Final{% else %}Draft{% endif %}</span><a href="{% url 'books:year' fy.year %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">Back to {{ fy }}</a></p>
+    <h1 class="page-title mt-2">{% if is_owner %}Balance sheet and profit and loss{% else %}Annual accounts{% endif %} {{ fy.year }}</h1>
+    <p class="page-subtitle">{{ tenant.company.name }}{% if tenant.company.kvk_number %} · KvK {{ tenant.company.kvk_number }}{% endif %}. Straight from the ledger{% if not fy.is_closed %}; the year is still open, so figures can change{% endif %}. {% if is_owner %}It goes with the owner's income tax return; nothing is filed at the KvK.{% else %}Have your accountant review it before the shareholders adopt it.{% endif %}</p>
   </div>
   <a href="{% url 'books:annual_accounts' fy.year %}?print=1" class="btn btn-secondary">{% icon 'document' 'size-4' %} Printable version</a>
 </div>

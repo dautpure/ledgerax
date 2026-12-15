@@ -23,6 +23,10 @@ Deadlines used (calendar-year companies; other years shift with them):
 * Dividend tax return: one month after a dividend is made available.
 * Yearly checks in January (DGA salary norm, management fee, Wet DBA), the
   UBO register in March, the DGA's income tax return by 1 May.
+* Sole proprietorship or partnership: the owner's income tax return by
+  1 May, the provisional income tax and Zvw (voorlopige aanslag) in monthly
+  terms, a check of that assessment in February, and a year-end close
+  without annual accounts at the KvK.
 * Property tax (OZB) and road tax (MRB) from the property and vehicle
   registers: see :mod:`ledgerax.assettax.services`.
 """
@@ -37,7 +41,7 @@ from django.urls import reverse
 
 from ledgerax.assettax.services import calendar_tasks as assettax_tasks
 from ledgerax.books.models import FiscalYear, VatPeriod
-from ledgerax.books.year_end import add_months, year_bounds, year_of
+from ledgerax.books.year_end import add_months, is_owner_business, year_bounds, year_of
 from ledgerax.compliance.models import ComplianceProfile, ComplianceTask
 from ledgerax.tenancy.models import Company
 
@@ -94,12 +98,14 @@ def profile_for(company: Company) -> ComplianceProfile:
         return profile
     operating = company.legal_form == Company.LegalForm.BV
     in_group = company.parent_id is not None or company.subsidiaries.exists()
+    owner = is_owner_business(company)
     return ComplianceProfile.objects.create(
         account_id=company.account_id,
         company=company,
         runs_payroll=company.has_employees,
-        works_for_clients=operating,
+        works_for_clients=operating or owner,
         has_management_fee=in_group,
+        provisional_income_tax=owner,
     )
 
 
@@ -182,7 +188,10 @@ def _year_tasks(company: Company, years: range) -> list[Wanted]:
         The tasks.
     """
     from ledgerax.corporate.vpb import unity_of_member
+    from ledgerax.modules.rules import FILES_ACCOUNTS
 
+    files_accounts = company.legal_form in FILES_ACCOUNTS
+    owner = is_owner_business(company)
     stored = {
         fy.year: fy for fy in FiscalYear.objects.filter(company=company, year__in=list(years))
     }
@@ -200,13 +209,23 @@ def _year_tasks(company: Company, years: range) -> list[Wanted]:
                 title=f"Close the books for {label}",
                 due_date=add_months(end, 4),
                 period_label=label,
-                detail="Suggested date, leaving time for the annual accounts. Finalise the "
+                detail=(
+                    "Suggested date, before the income tax return is due on 1 May. Finalise "
+                    "the last VAT return, book depreciation and private use, then close the "
+                    "year."
+                )
+                if owner
+                else "Suggested date, leaving time for the annual accounts. Finalise the "
                 "last VAT return, book the Vpb, then close the year.",
                 link=link,
                 done=bool(fy and fy.is_closed),
                 done_on=fy.closed_at.date() if fy and fy.closed_at else None,
             )
         )
+        if fy and fy.is_closed:
+            out.append(_retention_task(fy, label, link))
+        if not files_accounts:
+            continue
         adopted = fy.adopted_on if fy else None
         out.append(
             Wanted(
@@ -255,21 +274,29 @@ def _year_tasks(company: Company, years: range) -> list[Wanted]:
                     link=reverse("corporate:vpb_year", args=[year]),
                 )
             )
-        if fy and fy.is_closed:
-            keep = fy.keep_records_until
-            out.append(
-                Wanted(
-                    key=f"retention-{year}",
-                    kind=K.RETENTION,
-                    title=f"Records of {label} may be deleted after this date",
-                    due_date=keep,
-                    period_label=label,
-                    detail="The legal retention period (bewaarplicht) is 7 years; property "
-                    "records 10 years.",
-                    link=link,
-                )
-            )
     return out
+
+
+def _retention_task(fy: FiscalYear, label: str, link: str) -> Wanted:
+    """The date after which a closed year's records may be deleted.
+
+    Args:
+        fy: A closed financial year.
+        label: Its label, e.g. "FY2026".
+        link: Path to the year.
+
+    Returns:
+        The task.
+    """
+    return Wanted(
+        key=f"retention-{fy.year}",
+        kind=K.RETENTION,
+        title=f"Records of {label} may be deleted after this date",
+        due_date=fy.keep_records_until,
+        period_label=label,
+        detail="The legal retention period (bewaarplicht) is 7 years; property records 10 years.",
+        link=link,
+    )
 
 
 def _yearly_checks(company: Company, profile: ComplianceProfile, years: range) -> list[Wanted]:
@@ -372,7 +399,8 @@ def _yearly_checks(company: Company, profile: ComplianceProfile, years: range) -
                         detail="Check the dates on the provisional assessment; they can differ.",
                     )
                 )
-        if profile.dga_income_tax or company.legal_form == Company.LegalForm.EENMANSZAAK:
+        owner = is_owner_business(company)
+        if profile.dga_income_tax or owner:
             out.append(
                 Wanted(
                     key=f"income-tax-{year}",
@@ -380,11 +408,15 @@ def _yearly_checks(company: Company, profile: ComplianceProfile, years: range) -
                     title=f"File the personal income tax return {year}",
                     due_date=dt.date(year + 1, 5, 1),
                     period_label=str(year),
-                    detail="Box 1 salary and box 2 dividends of the director-shareholder."
-                    if company.legal_form != Company.LegalForm.EENMANSZAAK
-                    else "Profit from the sole proprietorship goes in this return.",
+                    detail="Profit from the business goes in this return, with the "
+                    "entrepreneur's deductions. Ledgerax prepares the figures."
+                    if owner
+                    else "Box 1 salary and box 2 dividends of the director-shareholder.",
+                    link=reverse("owner:income_tax_year", args=[year]) if owner else "",
                 )
             )
+        if owner and profile.provisional_income_tax:
+            out += _provisional_income_tax(year)
     if profile.insurance_expires_on:
         day = profile.insurance_expires_on
         out.append(
@@ -396,6 +428,50 @@ def _yearly_checks(company: Company, profile: ComplianceProfile, years: range) -
                 due_date=day,
                 period_label=str(day.year),
                 link=reverse("compliance:settings"),
+            )
+        )
+    return out
+
+
+def _provisional_income_tax(year: int) -> list[Wanted]:
+    """Monthly terms of the provisional income tax and Zvw, and a yearly check.
+
+    The Belastingdienst sends one provisional assessment (voorlopige aanslag)
+    for income tax and the income-related Zvw contribution, usually early in
+    the year, payable in monthly terms until the end of the year.
+
+    Args:
+        year: Calendar year.
+
+    Returns:
+        The tasks.
+    """
+    link = reverse("owner:income_tax_year", args=[year])
+    out = [
+        Wanted(
+            key=f"ib-va-check-{year}",
+            kind=K.PROVISIONAL_IB,
+            title=f"Check the provisional income tax and Zvw assessment {year}",
+            due_date=dt.date(year, 2, 28),
+            period_label=str(year),
+            detail="Compare the expected profit on the assessment with the income tax "
+            "estimate in Ledgerax. If it is too low or too high, change it in Mijn "
+            "Belastingdienst: paying too little now means interest later.",
+            link=link,
+        )
+    ]
+    for month in range(2, 13):
+        first = dt.date(year, month, 1)
+        out.append(
+            Wanted(
+                key=f"ib-term-{year}-{month:02d}",
+                kind=K.PROVISIONAL_IB,
+                title=f"Pay the provisional income tax and Zvw term {first:%B %Y}",
+                due_date=_month_end(year, month),
+                period_label=f"{dt.date(year, month, 1):%m-%Y}",
+                detail="One assessment covers income tax and the Zvw contribution. Check the "
+                "dates on the assessment; the number of terms depends on when it was sent.",
+                link=link,
             )
         )
     return out
@@ -475,6 +551,7 @@ MODULE_OF_KIND: dict[str, str] = {
     K.MANAGEMENT_FEE: "management_fee",
     K.OZB: "property",
     K.MRB: "property",
+    K.PROVISIONAL_IB: "income_tax",
 }
 
 

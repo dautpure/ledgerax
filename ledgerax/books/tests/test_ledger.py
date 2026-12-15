@@ -43,7 +43,9 @@ def test_money_helpers():
 
 def test_default_chart_is_created_once(books):
     company = books["company"]
-    assert LedgerAccount.objects.filter(company=company).count() == len(DEFAULT_CHART)
+    expected = [t for t in DEFAULT_CHART if not t.forms or company.legal_form in t.forms]
+    assert len(expected) < len(DEFAULT_CHART)  # owner-only accounts are left out of a BV
+    assert LedgerAccount.objects.filter(company=company).count() == len(expected)
     assert ensure_chart(company) == 0
     keys = set(LedgerAccount.objects.exclude(system_key="").values_list("system_key", flat=True))
     assert {"bank", "receivables", "payables", "vat_high", "vat_input", "dga_current"} <= keys

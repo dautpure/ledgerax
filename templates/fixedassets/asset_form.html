@@ -1,0 +1,27 @@
+{% extends "layouts/app.html" %}
+{% block title %}{% if asset.pk %}{{ asset.name }}{% else %}New asset{% endif %}{% endblock %}
+{% block crumb %}{% if asset.pk %}{{ asset.name }}{% else %}New asset{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="page-title">{% if asset.pk %}Edit asset{% else %}New asset{% endif %}</h1>
+  <p class="page-subtitle">Book the purchase itself on a bill or expense, on the asset account (for example 0210 Computers). Here you tell Ledgerax how to write it off.</p>
+</div>
+<form method="post" class="card max-w-3xl">{% csrf_token %}
+  <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="sm:col-span-3">{% include "web/_form_errors.html" %}</div>
+    {% include "web/_field.html" with field=form.name wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.ledger_account %}
+    {% include "web/_field.html" with field=form.purchase_date %}
+    {% include "web/_field.html" with field=form.cost %}
+    {% include "web/_field.html" with field=form.residual_value %}
+    {% include "web/_field.html" with field=form.useful_life_years %}
+    {% include "web/_field.html" with field=form.disposed_on %}
+    <div class="sm:col-span-3">{% include "web/_field.html" with field=form.kia_eligible %}</div>
+    {% include "web/_field.html" with field=form.notes wrap="sm:col-span-3" %}
+  </div>
+  <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <div>{% if asset.pk and can_write and not booked %}<button name="delete" value="1" class="btn btn-ghost btn-sm text-danger-text" formnovalidate onclick="return confirm('Remove {{ asset.name }} from the register?')">Remove</button>{% endif %}</div>
+    <div class="flex gap-2"><a href="{% url 'fixedassets:index' %}" class="btn btn-secondary">Cancel</a>{% if can_write %}<button class="btn btn-primary">Save</button>{% endif %}</div>
+  </div>
+</form>
+{% endblock %}
