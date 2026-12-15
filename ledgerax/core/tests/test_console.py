@@ -114,3 +114,55 @@ def test_customer_users_cannot_open_the_console(client, two_tenants):
     client.force_login(two_tenants["alice"])
     assert client.get("/platform/context/").status_code == 302
     assert client.post("/platform/view-as/", {"user": two_tenants["bob"].pk}).status_code == 302
+
+
+def test_requests_are_counted_per_hour(client, settings, platform_admin):
+    from ledgerax.core import monitoring
+    from ledgerax.core.models import RequestStat
+
+    settings.LEDGERAX_MONITOR_FLUSH_SECONDS = 0
+    monitoring.flush(force=True)
+    RequestStat.objects.all().delete()
+    client.get("/login/")
+    client.force_login(platform_admin)
+    client.get("/platform/")
+    client.get("/healthz")  # never counted
+    monitoring.flush(force=True)
+    rows = {r.area: r for r in RequestStat.objects.all()}
+    assert rows["app"].requests >= 1 and rows["platform"].requests >= 1
+    assert rows["app"].total_ms >= 0 and rows["app"].server_errors == 0
+
+
+def test_server_errors_are_recorded_and_shown(rf, client, platform_admin):
+    from ledgerax.core import monitoring
+    from ledgerax.core.models import ErrorEvent
+
+    request = rf.post("/bank/import/?iban=NL00")
+    request.user = platform_admin
+    try:
+        raise ValueError("bad CSV")
+    except ValueError:
+        monitoring.record_error(None, request=request)
+    err = ErrorEvent.objects.get()
+    assert err.exception == "ValueError" and err.path == "/bank/import/"  # no query string
+    assert "test_console.py" in err.location
+    client.force_login(platform_admin)
+    html = client.get("/platform/").content.decode()
+    assert "Latest server errors" in html and "ValueError" in html
+    assert client.get("/platform/core/errorevent/").status_code == 200
+
+
+def test_overview_is_a_dashboard_not_a_second_menu(client, two_tenants, platform_admin):
+    client.force_login(platform_admin)
+    html = client.get("/platform/").content.decode()
+    for panel in (
+        "New customers",
+        "Sign-ins",
+        "Server errors",
+        "Traffic, last 24 hours",
+        "Health",
+        "Open service requests",
+        "Monthly plan revenue",
+    ):
+        assert panel in html
+    assert "lx-sec-card" not in html  # the section cards moved to the left tree only

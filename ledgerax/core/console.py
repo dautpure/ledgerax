@@ -184,6 +184,13 @@ SECTIONS: tuple[Section, ...] = (
         models=("core.auditevent",),
     ),
     Section(
+        "health",
+        "Platform health",
+        "Server errors and request times per hour, kept for 90 days.",
+        "trending",
+        models=("core.errorevent", "core.requeststat"),
+    ),
+    Section(
         "devtools",
         "Development tools",
         "Generate or delete demo customers. Switched off in production.",
