@@ -18,7 +18,6 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from django.core.exceptions import ValidationError
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db.models import QuerySet
 
 from ledgerax.attachments import services as attachments
@@ -61,50 +60,50 @@ def _live(employee: Employee, reference: str) -> QuerySet[Attachment]:
 def _file(
     employee: Employee,
     content: bytes,
-    name: str,
+    document: str,
+    period: str,
     note: str,
     category: str,
     reference: str,
-    year: int,
+    process: str,
     user: User | None,
 ) -> Attachment | None:
-    """File one generated PDF with an employee, replacing an older version.
+    """File one generated PDF with an employee as a new version.
+
+    Older versions are withdrawn but kept (see
+    :func:`ledgerax.attachments.services.file_generated`).
 
     Args:
         employee: The employee.
         content: The PDF.
-        name: File name.
+        document: Dutch document name for the file name, e.g. ``loonstrook``.
+        period: Period it covers, e.g. ``2026-12`` or ``2026``.
         note: Note shown next to the file.
         category: Document type.
         reference: What the file was made from.
-        year: Year tag.
+        process: Process code that produced it.
         user: Who caused it (booked the run).
 
     Returns:
         The new file, or None when the same file is already there.
     """
-    upload = SimpleUploadedFile(name, content, "application/pdf")
-    digest = attachments._sha256(upload)
-    old = list(_live(employee, reference))
-    if any(a.sha256 == digest for a in old):
-        return None
-    for a in old:
-        attachments.withdraw(a, "replaced by a newer version")
     try:
-        (att,) = attachments.add(
+        return attachments.file_generated(
             employee,
-            [upload],
-            user,
-            note,
-            tags=[str(year)],
-            category=category,
+            content,
+            document=document,
+            subject=employee.number,
+            period=period,
             reference=reference,
-            generated=True,
+            process=process,
+            note=note,
+            user=user,
+            category=category,
+            company_slug=attachments.company_slug(employee.company),
         )
     except ValidationError:
         # The same PDF is already attached as an uploaded file: keep that one.
         return None
-    return att
 
 
 def file_payslip(slip: Payslip, user: User | None = None) -> Attachment | None:
@@ -123,11 +122,12 @@ def file_payslip(slip: Payslip, user: User | None = None) -> Attachment | None:
     return _file(
         e,
         pdf.payslip_pdf(slip, _profile(run.company)),
-        f"payslip-{run.year}-{run.month:02d}-{e.number}.pdf",
+        "loonstrook",
+        f"{run.year}-{run.month:02d}",
         f"Payslip {month} {run.year}",
         PAYSLIP,
         f"payslip:{slip.pk}",
-        run.year,
+        "pay-run",
         user,
     )
 
@@ -152,11 +152,12 @@ def file_jaaropgave(employee: Employee, year: int, user: User | None = None) -> 
     return _file(
         employee,
         pdf.jaaropgave_pdf(s, employee.company, _profile(employee.company)),
-        f"jaaropgave-{year}-{employee.number}.pdf",
+        "jaaropgave",
+        str(year),
         f"Salary statement {year}",
         JAAROPGAVE,
         f"jaaropgave:{year}",
-        year,
+        "jaaropgave",
         user,
     )
 

@@ -1,0 +1,4 @@
+<nav class="flex w-fit gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Documents view">
+  <a href="{% url 'attachments:archive' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if docs_view == 'folders' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">Folders</a>
+  <a href="{% url 'processes:documents' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if docs_view == 'process' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">By process</a>
+</nav>

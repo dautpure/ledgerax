@@ -218,6 +218,14 @@ class Attachment(TenantModel):
             ``payslip:42``, so it can be withdrawn or replaced.
         generated: Filed by Ledgerax itself (a payslip or salary statement
             PDF), not uploaded by a person.
+        process: Code of the process that produced a generated file, e.g.
+            ``pay-run`` (see :mod:`ledgerax.processes.catalogue`); it decides
+            where the file shows under Documents → By process.
+        period: Period the generated file covers, sortable: ``2026-12``,
+            ``2026-Q4`` or ``2026``.
+        version: 1 for the first file made from a source (``reference``),
+            2 for the next, and so on. Generating again never overwrites: it
+            adds a version and withdraws the older one, which is kept.
     """
 
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="attachments")
@@ -246,6 +254,9 @@ class Attachment(TenantModel):
     category = models.CharField(max_length=30, blank=True, default="", db_default="")
     reference = models.CharField(max_length=60, blank=True, default="", db_default="")
     generated = models.BooleanField(default=False, db_default=False)
+    process = models.CharField(max_length=40, blank=True, default="", db_default="")
+    period = models.CharField(max_length=20, blank=True, default="", db_default="")
+    version = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ["-uploaded_at", "-pk"]
@@ -254,6 +265,7 @@ class Attachment(TenantModel):
             models.Index(fields=["content_type", "object_id"], name="attachment_target"),
             models.Index(fields=["company", "-uploaded_at"], name="attachment_company_recent"),
             models.Index(fields=["category"], name="attachment_category"),
+            models.Index(fields=["company", "process", "period"], name="attachment_process"),
         ]
 
     def __str__(self) -> str:

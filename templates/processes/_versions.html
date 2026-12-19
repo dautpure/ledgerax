@@ -1,0 +1,11 @@
+{% load ui %}{% for v in doc.versions %}
+<li class="flex items-center gap-3 px-3.5 py-2 {% if not v.current %}text-neutral-400{% endif %}">
+  <span class="badge {% if v.current %}bg-brand-600 text-white{% else %}badge-draft{% endif %} shrink-0 tabular-nums">v{{ v.file.version|default:"1" }}</span>
+  <span class="min-w-0 flex-1">
+    <span class="block truncate font-mono text-[12px] {% if v.current %}text-neutral-800{% endif %}">{{ v.file.name }}</span>
+    <span class="block text-[11px]">{{ v.file.uploaded_at|date:"j M Y H:i" }}{% if v.file.uploaded_by %} · {{ v.file.uploaded_by.get_full_name|default:v.file.uploaded_by.email }}{% endif %}</span>
+  </span>
+  {% if v.state == "current" %}<span class="badge badge-paid shrink-0"><span class="dot"></span>Current</span>{% elif v.state == "replaced" %}<span class="badge badge-draft shrink-0">Replaced by v{{ v.replaced_by }}</span>{% else %}<span class="badge badge-draft shrink-0">Withdrawn</span>{% endif %}
+  <a href="{% url 'attachments:download' v.file.pk %}" class="btn btn-ghost btn-icon size-7 shrink-0" aria-label="Open {{ v.file.name }}" title="Open">{% icon 'download' 'size-3.5' %}</a>
+</li>
+{% endfor %}

@@ -1,0 +1,17 @@
+{% load ui %}
+<nav class="mb-1 text-[13px] text-neutral-500" aria-label="Folder path"><a href="{% url 'processes:index' %}" class="hover:text-neutral-800">Standard processes</a> › <span class="font-medium text-neutral-800">{{ section_block.title }}</span></nav>
+<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="page-title">{{ section_block.title }}</h1>
+    <p class="page-subtitle">{{ section_block.rows|length }} process{{ section_block.rows|length|pluralize:"es" }} for this company{% if section_block.action_count %}, <span class="font-semibold text-danger-text">{{ section_block.action_count }} need{{ section_block.action_count|pluralize:"s," }} action</span>{% endif %}. {{ section_block.description }}</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="{% url 'compliance:calendar' %}" class="btn btn-secondary">{% icon 'calendar' 'size-4 text-neutral-500' %} Compliance calendar</a>
+    <a href="{% url 'processes:documents' %}" class="btn btn-secondary">{% icon 'document' 'size-4 text-neutral-500' %} Documents</a>
+  </div>
+</div>
+<p class="mb-5 flex items-start gap-2 rounded-lg bg-brand-50 px-4 py-3 text-[13px] text-brand-900 ring-1 ring-brand-100">{% icon 'info' 'size-4 mt-0.5 shrink-0 text-brand-600' %}<span><strong>Two ways to start.</strong> Processes with a date ({% icon 'clock' 'size-3 inline' %}) are also on the timeline and in the compliance calendar. Processes without one, like issuing a credit note or posting a journal entry, are started from this folder or the side panel.</span></p>
+{% with strip_title=section_block.title|add:" timeline" %}{% include "processes/_year_strip.html" %}{% endwith %}
+<div class="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3" data-folder-cards>
+  {% for row in section_block.rows %}{% include "processes/_card.html" %}{% endfor %}
+</div>

@@ -1,0 +1,17 @@
+{% load ui %}{% with f=node.folder %}
+<li data-explorer-folder>
+  <details {% if node.folder.pk in open_ids %}open{% endif %} class="group/f">
+    <summary class="group/s flex cursor-pointer list-none items-center gap-1.5 rounded-md py-1 pr-1 pl-1 text-[13px] hover:bg-neutral-100 {% if folder == node.key %}bg-brand-50 text-brand-700{% else %}text-neutral-800{% endif %}">
+      <span class="text-neutral-400 transition group-open/f:rotate-90">{% icon 'chevron-right' 'size-3.5' %}</span>
+      <span class="text-brand-500">{% icon 'folder' 'size-4' %}</span>
+      <a href="{% url 'processes:index' %}?folder={{ node.key }}" class="min-w-0 flex-1 truncate font-medium">{{ f.name }}</a>
+      {% if node.due %}<span class="badge badge-warning px-1.5 py-0 text-[10px]">{{ node.due }} due</span>{% else %}<span class="text-[11px] text-neutral-400 tabular-nums">{{ node.count }}</span>{% endif %}
+    </summary>
+    <ul class="ml-3.5 border-l border-neutral-100 pl-1.5">
+      {% for child in node.children %}{% include "processes/_my_node.html" with node=child %}{% endfor %}
+      {% for row in node.rows %}{% include "processes/_explorer_row.html" %}{% endfor %}
+      {% if not node.children and not node.rows %}<li class="py-1 pl-2 text-xs text-neutral-400">Empty. <a href="{% url 'processes:index' %}?folder={{ node.key }}" class="font-medium text-brand-600">Add processes</a></li>{% endif %}
+    </ul>
+  </details>
+</li>
+{% endwith %}

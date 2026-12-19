@@ -28,6 +28,11 @@ document they produce and a Start button that opens the right screen.
    shows *Done* and moves to **Done this year**.
 6. In the sidebar, click the ⓘ next to a section heading for a quick list of
    that section's processes.
+7. On the left of the Processes page, open a **standard folder** (such as
+   *Accounting*) to see all its processes, also those without a date, and
+   start one with **Start →**. Make your own folders under **My processes**;
+   the course [Your compliance routine](../compliance-routine/05-my-process-lists.md)
+   shows how.
 
 See [Processes](../../help/processes.md) for every status and button.
 

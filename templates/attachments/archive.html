@@ -9,8 +9,9 @@
     <h1 class="page-title mt-1">Documents</h1>
     <p class="page-subtitle">Every file attached to a record of this company, organised in folders with tags. Files on booked records are kept for 7 years and cannot be removed; filing them in folders never changes that.</p>
   </div>
+  <div class="flex flex-wrap items-center gap-2">
+  {% include "processes/_docs_switch.html" with docs_view="folders" %}
   {% if can_write %}
-  <div class="flex gap-2">
     <details class="relative">
       <summary class="btn btn-secondary cursor-pointer list-none">{% icon 'folder' 'size-4' %} New folder</summary>
       <form method="post" action="{% url 'attachments:folder_create' %}" class="card absolute right-0 z-20 mt-2 w-80 space-y-3 p-4">{% csrf_token %}
@@ -32,8 +33,8 @@
         <button class="btn btn-primary w-full">Upload</button>
       </form>
     </details>
-  </div>
   {% endif %}
+  </div>
 </div>
 
 <nav class="mb-4 flex flex-wrap items-center gap-1.5 text-sm" aria-label="Folder path">

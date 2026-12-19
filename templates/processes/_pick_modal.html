@@ -1,0 +1,27 @@
+{% load ui %}
+<div class="fixed inset-0 z-40 bg-neutral-950/30" data-panel-close aria-hidden="true"></div>
+<div class="fixed inset-0 z-50 flex items-start justify-center pointer-events-none overflow-y-auto p-4 pt-[12vh]">
+<form method="post" action="{% url 'processes:pick' row.process.code %}" role="dialog" aria-modal="true" aria-labelledby="pick-title" tabindex="-1" class="card pointer-events-auto w-full max-w-lg p-0" id="pick-dialog">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ back }}">
+  <div class="px-5 pt-5">
+    <h2 id="pick-title" class="text-base font-semibold text-neutral-900">Add “{{ row.process.title }}” to {{ root.folder.name|lower }}</h2>
+    <p class="mt-1 text-[13px] text-neutral-500">Tick one or more folders. The process keeps its status, dates and Start button. Untick to take it out.</p>
+  </div>
+  <div class="mx-5 my-4 max-h-80 overflow-y-auto rounded-lg p-2 ring-1 ring-neutral-200">
+    <p class="eyebrow flex items-center gap-1.5 px-2 py-1"><span class="text-amber-500">{% icon 'star' 'size-3.5' %}</span>{{ root.folder.name }}</p>
+    {% for n in folders %}
+    <label class="flex cursor-pointer items-center gap-2.5 rounded-md py-1.5 pr-2 text-[13px] text-neutral-800 hover:bg-neutral-50" style="padding-left: {{ n.level|add:0 }}rem">
+      <input type="checkbox" name="folder" value="{{ n.folder.pk }}" {% if n.folder.pk in inside %}checked{% endif %} class="size-4 rounded border-neutral-300 text-brand-600">
+      <span class="text-brand-500">{% icon 'folder' 'size-4' %}</span>{{ n.folder.name }}
+    </label>
+    {% empty %}
+    <p class="px-2 py-1 text-[13px] text-neutral-500">You have no folders yet. Name one below.</p>
+    {% endfor %}
+    <label class="mt-1 flex items-center gap-2 px-2 py-1.5 text-[13px]">{% icon 'plus' 'size-4 text-brand-600' %}<input name="new_folder" maxlength="80" placeholder="New folder…" class="input h-8 text-[13px]" aria-label="New folder name"></label>
+  </div>
+  <div class="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3">
+    <a href="{% url 'processes:index' %}" class="btn btn-secondary" data-panel-close>Cancel</a>
+    <button class="btn btn-primary">Save</button>
+  </div>
+</form>
+</div>
