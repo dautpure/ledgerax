@@ -64,6 +64,7 @@ NAVIGATION: tuple[NavSection, ...] = (
         "Overview",
         (
             NavItem("Dashboard", "dashboard", "home", url_name="web:dashboard"),
+            NavItem("Processes", "processes", "list", url_name="processes:index"),
             NavItem("Group structure", "group", "network", url_name="web:group", module="group"),
         ),
     ),

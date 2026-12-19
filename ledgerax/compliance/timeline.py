@@ -53,6 +53,7 @@ class Item:
         status: ``overdue``, ``open``, ``planned``, ``done`` or ``skipped``.
         kind: Readable kind of obligation.
         link: In-app path, if any.
+        kind_code: The :class:`ComplianceTask` kind code, e.g. ``vat``.
     """
 
     title: str
@@ -60,6 +61,7 @@ class Item:
     status: str
     kind: str
     link: str = ""
+    kind_code: str = ""
 
     @property
     def status_label(self) -> str:
@@ -261,6 +263,7 @@ def build_timeline(
                 _saved_status(task, today),
                 KIND_LABELS.get(task.kind, ""),
                 task.link,
+                task.kind,
             )
         )
     for w in projected_tasks(company, first, last):
@@ -272,7 +275,7 @@ def build_timeline(
             status = "planned"
         else:
             continue  # never in the calendar: Ledgerax can't tell whether it was done
-        items.append(Item(w.title, w.due_date, status, KIND_LABELS.get(w.kind, ""), w.link))
+        items.append(Item(w.title, w.due_date, status, KIND_LABELS.get(w.kind, ""), w.link, w.kind))
     by_month: dict[tuple[int, int], list[Item]] = {}
     for item in sorted(items, key=lambda i: (i.due_date, i.title)):
         by_month.setdefault((item.due_date.year, item.due_date.month), []).append(item)

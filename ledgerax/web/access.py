@@ -85,6 +85,28 @@ def _modules(request: HttpRequest) -> CompanyModules:
     return tenant.modules if tenant is not None else modules_for(None)
 
 
+def _process_nav(request: HttpRequest) -> dict[str, Any]:
+    """Process counts per sidebar section, for the badges and ⓘ panels.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        Section title -> :class:`~ledgerax.processes.services.SidebarSummary`;
+        empty without an active company.
+    """
+    tenant = getattr(request, "tenant", None)
+    if tenant is None or tenant.company is None:
+        return {}
+    from django.utils import timezone
+
+    from ledgerax.processes.services import sidebar_summary
+
+    return sidebar_summary(
+        tenant.company, tenant.modules, timezone.localdate(), sees_payroll=tenant.sees_payroll
+    )
+
+
 def shell(
     request: HttpRequest, template: str, context: dict[str, Any], active: str
 ) -> HttpResponse:
@@ -104,6 +126,7 @@ def shell(
         template,
         {
             "navigation": navigation_for(_modules(request)),
+            "process_nav": _process_nav(request),
             "active_nav": active,
             "can_write": can_write(request),
             **context,

@@ -52,7 +52,13 @@
 
     <nav class="flex-1 overflow-y-auto px-3 pb-6" aria-label="Main">
       {% for section in navigation %}{% if not section.payroll_only or tenant.sees_payroll %}
-      <p class="nav-section">{{ section.title }}</p>
+      {% with ps=process_nav|get:section.title %}
+      <div class="nav-section flex items-center gap-1.5">
+        <p>{{ section.title }}</p>
+        {% if ps %}<button type="button" class="rounded text-neutral-600 transition-colors hover:text-white focus-visible:text-white" data-section-info hx-get="{% url 'processes:section' section.title|slugify %}" hx-target="#section-pop" hx-swap="innerHTML" aria-label="Processes in {{ section.title }}" title="Processes in {{ section.title }}">{% icon 'info' 'size-3.5' %}</button>
+        {% if ps.due %}<a href="{% url 'processes:index' %}?show=action#section-{{ section.title|slugify }}" class="ml-auto rounded-full bg-amber-400/15 px-1.5 py-px text-[10px] font-semibold tracking-normal text-amber-300 normal-case ring-1 ring-amber-300/25 ring-inset" title="{{ ps.due }} process{{ ps.due|pluralize:'es' }} due or overdue">{{ ps.due }} due</a>{% endif %}{% endif %}
+      </div>
+      {% endwith %}
       <ul class="space-y-px">
         {% for item in section.items %}{% if not item.payroll_only or tenant.sees_payroll %}{% if not item.admin_only or tenant.is_account_admin %}
         <li>
@@ -60,6 +66,7 @@
              {% if active_nav == item.slug %}aria-current="page"{% endif %}>
             {% icon item.icon 'size-4' %}
             <span class="flex-1">{{ item.label }}</span>
+            {% if item.slug == "processes" %}{% with total=process_nav|get:"*" %}{% if total.due %}<span class="rounded-full bg-red-600 px-1.5 text-[10px] leading-4 font-semibold text-white tabular-nums" title="{{ total.due }} need action">{{ total.due }}</span>{% endif %}{% endwith %}{% endif %}
             {% if item.phase %}<span class="nav-phase" title="Arrives in roadmap phase {{ item.phase }}">P{{ item.phase }}</span>{% endif %}
           </a>
         </li>
@@ -68,6 +75,7 @@
       {% endif %}{% endfor %}
     </nav>
 
+    <div id="section-pop" class="popover hidden max-h-[70vh] overflow-y-auto" role="dialog" aria-label="Processes in this section"></div>
     {% if tenant.company and tenant.modules.hidden %}
     <a href="{% url 'web:company_view' tenant.company.pk %}#modules" class="flex items-center gap-2 border-t border-white/[0.06] px-5 py-2.5 text-[11px] text-neutral-500 transition-colors hover:text-white" id="hidden-modules-link">
       {% icon 'settings' 'size-3.5' %}<span>{{ tenant.modules.hidden|length }} module{{ tenant.modules.hidden|length|pluralize }} hidden</span><span class="ml-auto font-medium text-brand-300">Manage</span>
@@ -129,6 +137,7 @@
     </main>
   </div>
 </div>
+<script src="{% static 'js/processes.js' %}" defer></script>
 <script>
   document.body.addEventListener("htmx:beforeRequest", () => document.getElementById("htmx-bar").classList.add("htmx-request"));
   document.body.addEventListener("htmx:afterRequest", () => document.getElementById("htmx-bar").classList.remove("htmx-request"));

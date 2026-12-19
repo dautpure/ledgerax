@@ -1,0 +1,82 @@
+{% load ui %}{% with p=row.process %}
+<div class="fixed inset-0 z-40 bg-neutral-950/30" data-panel-close aria-hidden="true"></div>
+<aside class="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col bg-white shadow-menu" role="dialog" aria-modal="true" aria-labelledby="panel-title" id="process-detail" tabindex="-1">
+  <header class="border-b border-neutral-100 px-6 pt-5 pb-4">
+    <div class="flex items-start justify-between gap-4">
+      <p class="text-xs text-neutral-500">Processes › {{ p.section }}</p>
+      <a href="{% url 'processes:index' %}" class="btn btn-ghost btn-icon -mt-1.5 -mr-2" data-panel-close aria-label="Close">{% icon 'x' 'size-4' %}</a>
+    </div>
+    <h2 id="panel-title" class="mt-1 text-xl font-semibold tracking-tight text-neutral-900">{{ p.title }}</h2>
+    <div class="mt-2 flex flex-wrap items-center gap-2">
+      {% include "processes/_status.html" with state=row.state label=row.label %}
+      <span class="badge badge-draft">{% icon 'repeat' 'size-3' %} {{ p.frequency }}</span>
+    </div>
+  </header>
+
+  <div class="flex-1 space-y-6 overflow-y-auto px-6 py-5 text-sm">
+    <section>
+      <h3 class="eyebrow">What it is</h3>
+      <p class="mt-1.5 leading-6 text-neutral-700">{{ p.summary }}</p>
+    </section>
+    {% if p.why %}
+    <section>
+      <h3 class="eyebrow">Why it applies to {{ tenant.company.name }}</h3>
+      <p class="mt-1.5 leading-6 text-neutral-700">{{ p.why }}</p>
+    </section>
+    {% endif %}
+    {% if p.document %}
+    <section>
+      <h3 class="eyebrow">Document it produces</h3>
+      <dl class="mt-2 divide-y divide-neutral-100 rounded-lg ring-1 ring-neutral-200">
+        <div class="grid grid-cols-[9rem_1fr] gap-3 px-3.5 py-2.5"><dt class="text-neutral-500">Official name</dt><dd class="font-semibold text-neutral-900">{{ p.document.official }}</dd></div>
+        <div class="grid grid-cols-[9rem_1fr] gap-3 px-3.5 py-2.5"><dt class="text-neutral-500">In English</dt><dd class="text-neutral-800">{{ p.document.english }}</dd></div>
+        {% if p.document.used_for %}<div class="grid grid-cols-[9rem_1fr] gap-3 px-3.5 py-2.5"><dt class="text-neutral-500">Used for</dt><dd class="text-neutral-800">{{ p.document.used_for }}</dd></div>{% endif %}
+        <div class="grid grid-cols-[9rem_1fr] gap-3 px-3.5 py-2.5"><dt class="text-neutral-500">Kept</dt><dd class="text-neutral-800">{{ p.document.kept }}</dd></div>
+      </dl>
+    </section>
+    {% endif %}
+    {% if p.steps %}
+    <section>
+      <h3 class="eyebrow">Steps in Ledgerax</h3>
+      <ol class="mt-2 divide-y divide-neutral-100">
+        {% for s in p.steps %}
+        <li class="flex items-start gap-3 py-3">
+          <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-semibold text-neutral-600 tabular-nums">{{ forloop.counter }}</span>
+          <div class="min-w-0 flex-1">
+            <p class="font-medium text-neutral-900">{{ s.title }}</p>
+            {% if s.detail %}<p class="mt-0.5 text-[13px] text-neutral-500">{{ s.detail }}</p>{% endif %}
+          </div>
+          {% if s.url and p.built %}<a href="{{ s.url }}" class="shrink-0 text-[13px] font-medium text-brand-600 hover:text-brand-700">{{ s.link_label }} →</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
+    {% if row.tasks %}
+    <section>
+      <h3 class="eyebrow">Dates from the compliance calendar</h3>
+      <ul class="mt-2 divide-y divide-neutral-100 rounded-lg ring-1 ring-neutral-200" id="panel-dates">
+        {% for t in row.tasks|slice:":8" %}
+        <li class="flex items-center gap-3 px-3.5 py-2">
+          <span class="w-24 shrink-0 tabular-nums text-neutral-500">{{ t.due_date|date:"j M Y" }}</span>
+          <span class="min-w-0 flex-1 truncate text-neutral-800">{{ t.title }}</span>
+          {% if t.status == "done" %}<span class="badge badge-paid">Done</span>{% elif t.status == "skipped" %}<span class="badge badge-draft">N/A</span>{% elif t.due_date < today %}<span class="badge badge-overdue">Overdue</span>{% else %}<span class="badge badge-sent">Open</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
+
+  <footer class="flex items-center gap-3 border-t border-neutral-100 px-6 py-3.5">
+    <a href="{% url 'processes:index' %}" class="btn btn-secondary" data-panel-close>Close</a>
+    {% if p.built %}
+    <span class="min-w-0 flex-1 truncate text-xs text-neutral-500">Opens {{ p.start_label }}</span>
+    {% if row.start_url %}<a href="{{ row.start_url }}" class="btn btn-primary">Start {% icon 'arrow-right' 'size-4' %}</a>{% endif %}
+    {% else %}
+    <span class="min-w-0 flex-1 truncate text-xs text-neutral-500">Not in Ledgerax yet</span>
+    <a href="{% url 'modules:request_new' %}" class="btn btn-secondary">{% icon 'chat' 'size-4' %} Ask for it</a>
+    {% endif %}
+  </footer>
+</aside>
+{% endwith %}
