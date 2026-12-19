@@ -3,7 +3,7 @@ title: Attachments and documents
 summary: Attach PDFs, scans and photos as proof to any record, file them in folders with tags, and find every file of a company in one place.
 section: Bookkeeping
 order: 4
-screens: [attachments:archive, attachments:edit]
+screens: [attachments:archive, attachments:edit, processes:documents]
 keywords: [map, mappen, folder, tag, label, bijlage, bijlagen, bewijs, bonnetje, scan, pdf, documenten, archief, bewaarplicht, proof, attachment, upload, receipt]
 ---
 
@@ -80,6 +80,19 @@ the receipt straight away in the form, before you save.
   expense, bank line, finalised VAT return, closed year), its files are proof.
   You can still remove a wrong file **within 24 hours** of adding it; after
   that it shows a lock and is kept until the date in *Kept until*.
+
+### Documents by process
+
+Documents that Ledgerax makes itself, such as payslips and jaaropgaven, are
+also sorted by the process that made them.
+
+1. Go to *Bookkeeping → Documents* and click **By process** at the top right.
+2. Open a section, a process and a year on the left, and click a period, for
+   example *Mar 2026*.
+3. The right side lists the documents of that period with every version: the
+   newest is *Current*, older ones say *Replaced by v2*. Click the download
+   icon to open one. Check: no version is ever missing, as each is kept for
+   7 years.
 
 ### Folders and tags
 

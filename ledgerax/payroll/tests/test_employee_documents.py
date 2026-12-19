@@ -58,8 +58,9 @@ def test_booking_files_payslip_pdfs_and_undo_withdraws_them(books, staff):
     run = services.prepare(ops, 2026, 1)
     services.book(run, books["alice"])
     (slip_pdf,) = _generated(staff, doc_types.PAYSLIP)
-    assert slip_pdf.name == "payslip-2026-01-007.pdf"
+    assert slip_pdf.name == "loonstrook_acme-ops_007_2026-01_v1.pdf"
     assert slip_pdf.note == "Payslip January 2026" and slip_pdf.tags == ["2026"]
+    assert (slip_pdf.process, slip_pdf.period, slip_pdf.version) == ("pay-run", "2026-01", 1)
     assert slip_pdf.file.open("rb").read(5) == b"%PDF-"
     # A filed payslip can't be removed by hand.
     assert "undo the pay run" in att_services.lock_reason(slip_pdf, staff)
@@ -73,7 +74,10 @@ def test_booking_files_payslip_pdfs_and_undo_withdraws_them(books, staff):
 
     run.payslips.update(notes="Corrected")
     services.book(run, books["alice"])
-    assert _generated(staff, doc_types.PAYSLIP).count() == 1
+    (again,) = _generated(staff, doc_types.PAYSLIP)
+    # Never overwritten: the new file is version 2 and version 1 is kept.
+    assert again.version == 2 and again.name.endswith("_2026-01_v2.pdf")
+    assert [a.version for a in att_services.versions(again)] == [2, 1]
 
 
 def test_pdfs_are_reproducible(books, staff):
@@ -91,7 +95,8 @@ def test_december_and_last_month_file_the_jaaropgave(books, staff):
     for month in (1, 2):
         services.book(services.prepare(ops, 2026, month), books["alice"])
     (statement,) = _generated(staff, doc_types.JAAROPGAVE)
-    assert statement.name == "jaaropgave-2026-007.pdf" and statement.reference == "jaaropgave:2026"
+    assert statement.name == "jaaropgave_acme-ops_007_2026_v1.pdf"
+    assert statement.reference == "jaaropgave:2026" and statement.process == "jaaropgave"
     # Filing again with the same figures adds nothing.
     assert documents.file_jaaropgave(staff, 2026, books["alice"]) is None
     # Undoing the last month withdraws it.
@@ -255,7 +260,7 @@ def test_payroll_screens_render(client, books, staff):
     assert "January 2026" in html and ">PDF</a>" in html
     assert "State pension age (AOW)" in html
     docs = client.get(reverse("payroll:employee_documents", args=[staff.pk])).content.decode()
-    assert "payslip-2026-01" not in docs  # filed payslips live on their own tab
+    assert "loonstrook_" not in docs  # filed payslips live on their own tab
 
 
 def test_employee_tabs_render_with_real_figures(client, books, staff):
@@ -287,7 +292,7 @@ def test_payslips_zip(client, books, staff):
     r = client.get(reverse("payroll:employee_payslips_zip", args=[staff.pk, 2026]))
     assert r.status_code == 200 and r["Content-Type"] == "application/zip"
     names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
-    assert names == ["payslip-2026-01-007.pdf"]
+    assert names == ["loonstrook_acme-ops_007_2026-01_v1.pdf"]
     login(client, books["bob"], ops)
     assert (
         client.get(reverse("payroll:employee_payslips_zip", args=[staff.pk, 2026])).status_code

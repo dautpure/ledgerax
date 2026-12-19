@@ -1,0 +1,94 @@
+{% load ui %}{% with f=node.folder %}
+<nav class="mb-1 flex flex-wrap items-center gap-1 text-[13px] text-neutral-500" aria-label="Folder path">
+  <span class="text-amber-500">{% icon 'star' 'size-3.5' %}</span><span>{{ my.folder.name }}</span>
+  {% for c in crumbs %} › <a href="{% url 'processes:index' %}?folder={{ c.key }}" class="hover:text-neutral-800">{{ c.folder.name }}</a>{% endfor %}
+  › <span class="font-medium text-neutral-800">{{ f.name }}</span>
+</nav>
+<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+  <div class="min-w-0">
+    <h1 class="page-title">{{ f.name }}</h1>
+    <p class="page-subtitle">Your own list. Processes keep their status, dates and Start button; the standard folders are not changed.</p>
+  </div>
+  {% if may_edit_lists %}
+  <div class="flex flex-wrap gap-2">
+    <details class="relative">
+      <summary class="btn btn-secondary cursor-pointer list-none">{% icon 'pencil' 'size-4 text-neutral-500' %} Rename</summary>
+      <form method="post" action="{% url 'processes:folder_rename' f.pk %}" class="card absolute right-0 z-30 mt-2 w-72 space-y-2 p-3">{% csrf_token %}
+        <label class="label" for="rename-{{ f.pk }}">Folder name</label>
+        <input id="rename-{{ f.pk }}" name="name" value="{{ f.name }}" maxlength="80" required class="input">
+        <button class="btn btn-primary w-full">Rename</button>
+      </form>
+    </details>
+    {% if node.can_nest %}
+    <details class="relative">
+      <summary class="btn btn-secondary cursor-pointer list-none">{% icon 'plus' 'size-4 text-neutral-500' %} Subfolder</summary>
+      <form method="post" action="{% url 'processes:folder_new' %}" class="card absolute right-0 z-30 mt-2 w-72 space-y-2 p-3">{% csrf_token %}
+        <input type="hidden" name="parent" value="{{ f.pk }}">
+        <label class="label" for="sub-{{ f.pk }}">Name <span class="font-normal text-neutral-400">(inside {{ f.name }})</span></label>
+        <input id="sub-{{ f.pk }}" name="name" maxlength="80" required class="input" placeholder="e.g. Before the VAT return">
+        <button class="btn btn-primary w-full">Make subfolder</button>
+      </form>
+    </details>
+    {% endif %}
+    <a href="{% url 'processes:folder_add' f.pk %}" hx-get="{% url 'processes:folder_add' f.pk %}" hx-target="#process-panel" hx-swap="innerHTML" class="btn btn-primary">{% icon 'plus' 'size-4' %} Add processes</a>
+  </div>
+  {% endif %}
+</div>
+
+{% with strip_title="This list" %}{% include "processes/_year_strip.html" %}{% endwith %}
+
+<div class="card overflow-hidden">
+  <table class="table" id="my-folder-table">
+    <thead><tr><th class="w-16"><span class="sr-only">Order</span></th><th>Process</th><th>Section</th><th>How often</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for child in node.children %}
+      <tr>
+        <td>{% if may_edit_lists %}<div class="flex">
+          {% if not forloop.first %}<form method="post" action="{% url 'processes:folder_move' child.folder.pk %}">{% csrf_token %}<input type="hidden" name="step" value="up"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-icon size-6" aria-label="Move {{ child.folder.name }} up">{% icon 'arrow-up' 'size-3.5' %}</button></form>{% endif %}
+          {% if not forloop.last %}<form method="post" action="{% url 'processes:folder_move' child.folder.pk %}">{% csrf_token %}<input type="hidden" name="step" value="down"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-icon size-6" aria-label="Move {{ child.folder.name }} down">{% icon 'arrow-down' 'size-3.5' %}</button></form>{% endif %}
+        </div>{% endif %}</td>
+        <td><a href="{% url 'processes:index' %}?folder={{ child.key }}" class="flex items-center gap-2 font-medium text-neutral-900 hover:text-brand-700"><span class="text-brand-500">{% icon 'folder' 'size-4' %}</span>{{ child.folder.name }}</a></td>
+        <td class="text-neutral-500">Subfolder</td>
+        <td class="text-neutral-500">{{ child.count }} process{{ child.count|pluralize:"es" }}</td>
+        <td>{% if child.due %}<span class="badge badge-warning"><span class="dot"></span>{{ child.due }} due</span>{% endif %}</td>
+        <td class="text-right"><a href="{% url 'processes:index' %}?folder={{ child.key }}" class="btn btn-secondary btn-sm">Open</a></td>
+      </tr>
+      {% endfor %}
+      {% for item, row in node.entries %}{% with p=row.process %}
+      <tr>
+        <td>{% if may_edit_lists %}<div class="flex">
+          {% if not forloop.first %}<form method="post" action="{% url 'processes:item_move' item.pk %}">{% csrf_token %}<input type="hidden" name="step" value="up"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-icon size-6" aria-label="Move {{ p.title }} up">{% icon 'arrow-up' 'size-3.5' %}</button></form>{% endif %}
+          {% if not forloop.last %}<form method="post" action="{% url 'processes:item_move' item.pk %}">{% csrf_token %}<input type="hidden" name="step" value="down"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-icon size-6" aria-label="Move {{ p.title }} down">{% icon 'arrow-down' 'size-3.5' %}</button></form>{% endif %}
+        </div>{% endif %}</td>
+        <td>
+          <a href="{% url 'processes:detail' p.code %}?folder={{ node.key }}" hx-get="{% url 'processes:detail' p.code %}" hx-target="#process-panel" hx-swap="innerHTML" class="font-medium text-neutral-900 hover:text-brand-700">{{ p.title }}</a>
+          {% if p.document %}<p class="text-xs text-neutral-500">{{ p.document.official }}</p>{% endif %}
+        </td>
+        <td><span class="badge badge-draft">{{ p.section }}</span></td>
+        <td class="text-neutral-500">{{ p.frequency }}</td>
+        <td>{% include "processes/_status.html" with state=row.state label=row.label %}</td>
+        <td class="text-right"><div class="flex items-center justify-end gap-1.5">
+          {% if may_edit_lists %}<form method="post" action="{% url 'processes:item_remove' item.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-icon size-7 text-neutral-400 hover:text-danger-text" aria-label="Take {{ p.title }} out of this folder" title="Take out of this folder">{% icon 'x' 'size-3.5' %}</button></form>{% endif %}
+          {% if p.built and row.start_url %}<a href="{{ row.start_url }}" class="btn btn-sm {% if row.needs_action %}btn-primary{% else %}btn-secondary{% endif %}">Start {% icon 'arrow-right' 'size-3.5' %}</a>{% elif not p.built %}<span class="btn btn-sm btn-secondary pointer-events-none opacity-60">Coming soon</span>{% endif %}
+        </div></td>
+      </tr>
+      {% endwith %}{% endfor %}
+      {% if not node.children and not node.rows %}
+      <tr><td colspan="6" class="empty py-10 text-center text-sm text-neutral-500">This folder is empty. Use <strong>Add processes</strong>, or the ☆ on any process card.</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+<div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-500">
+  <p>A process can sit in several of your folders; taking it out here never removes the standard process.{% if node.hidden %} {{ node.hidden }} process{{ node.hidden|pluralize:"es" }} in this folder {{ node.hidden|pluralize:"does,do" }} not apply to {{ tenant.company.name }} and {{ node.hidden|pluralize:"is,are" }} not shown.{% endif %}</p>
+  {% if may_edit_lists %}
+  <details class="relative">
+    <summary class="cursor-pointer list-none font-medium text-danger-text hover:underline">{% icon 'trash' 'size-3.5 inline -mt-0.5' %} Delete this folder</summary>
+    <form method="post" action="{% url 'processes:folder_delete' f.pk %}" class="card absolute right-0 bottom-6 z-30 w-72 space-y-2 p-3 text-[13px] text-neutral-700">{% csrf_token %}
+      <p>Delete “{{ f.name }}”{% if node.children %} and its {{ node.children|length }} subfolder{{ node.children|length|pluralize }}{% endif %}? The processes stay in the standard folders.</p>
+      <button class="btn btn-sm btn-danger w-full">Yes, delete folder</button>
+    </form>
+  </details>
+  {% endif %}
+</div>
+{% endwith %}

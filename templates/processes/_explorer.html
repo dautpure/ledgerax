@@ -1,0 +1,78 @@
+{% load ui %}
+<nav class="card lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] flex flex-col overflow-hidden" aria-label="Process folders" data-proc-explorer id="process-explorer">
+  <div class="border-b border-neutral-100 p-3">
+    <label class="relative block">
+      <span class="sr-only">Find a process</span>
+      <span class="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-neutral-400">{% icon 'search' 'size-4' %}</span>
+      <input type="search" data-explorer-search placeholder="Find a process…" class="input h-8 pl-8 text-[13px]">
+    </label>
+  </div>
+  <div class="flex-1 space-y-4 overflow-y-auto p-2">
+    <a href="{% url 'processes:index' %}" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] font-medium {% if view == 'overview' %}bg-brand-50 text-brand-700{% else %}text-neutral-800 hover:bg-neutral-100{% endif %}">
+      {% icon 'list' 'size-4 text-neutral-400' %}<span class="flex-1">All processes</span>
+      {% if board.needs_action %}<span class="badge badge-overdue px-1.5 py-0 text-[10px]">{{ board.needs_action }}</span>{% else %}<span class="text-[11px] text-neutral-400 tabular-nums">{{ board.rows|length }}</span>{% endif %}
+    </a>
+
+    <section aria-labelledby="my-heading" data-explorer-group>
+      <div class="flex items-center gap-1.5 px-2 pb-1">
+        <span class="text-amber-500">{% icon 'star' 'size-3.5' %}</span>
+        <h2 id="my-heading" class="eyebrow min-w-0 flex-1 truncate">{{ my.folder.name }}</h2>
+        {% if may_edit_lists and my.folder.pk %}
+        <details class="relative">
+          <summary class="btn btn-ghost btn-icon size-6 cursor-pointer list-none" aria-label="Rename {{ my.folder.name }}" title="Rename">{% icon 'pencil' 'size-3.5' %}</summary>
+          <form method="post" action="{% url 'processes:folder_rename' my.folder.pk %}" class="card absolute right-0 z-30 mt-1 w-64 space-y-2 p-3">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <label class="label" for="root-name">Name of your list</label>
+            <input id="root-name" name="name" value="{{ my.folder.name }}" maxlength="80" required class="input h-8">
+            <button class="btn btn-primary btn-sm w-full">Rename</button>
+          </form>
+        </details>
+        {% endif %}
+      </div>
+      <ul>
+        {% for node in my.children %}{% include "processes/_my_node.html" %}{% endfor %}
+        {% for row in my.rows %}{% include "processes/_explorer_row.html" %}{% endfor %}
+      </ul>
+      {% if may_edit_lists %}
+      <details class="mt-0.5" data-new-folder>
+        <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-2 py-1 text-[13px] text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800">{% icon 'plus' 'size-3.5' %} New folder</summary>
+        <form method="post" action="{% url 'processes:folder_new' %}" class="mt-1 flex gap-1.5 px-2">{% csrf_token %}
+          <input name="name" maxlength="80" required placeholder="e.g. Month-end routine" class="input h-8 text-[13px]" aria-label="Folder name">
+          <button class="btn btn-primary btn-sm">Add</button>
+        </form>
+      </details>
+      {% endif %}
+      {% if not my.children and not my.rows %}<p class="px-2 pt-1 text-xs text-neutral-400">Make your own folders and put any process in them with ☆.</p>{% endif %}
+    </section>
+
+    <section aria-labelledby="std-heading" data-explorer-group>
+      <h2 id="std-heading" class="eyebrow px-2 pb-1">Standard processes</h2>
+      <ul>
+        {% for block in board.sections %}
+        <li data-explorer-folder>
+          <details {% if folder == block.key %}open{% endif %} class="group/f">
+            <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-md py-1 pr-1 pl-1 text-[13px] hover:bg-neutral-100 {% if folder == block.key %}bg-brand-50 text-brand-700{% else %}text-neutral-800{% endif %}">
+              <span class="text-neutral-400 transition group-open/f:rotate-90">{% icon 'chevron-right' 'size-3.5' %}</span>
+              <span class="text-amber-400">{% icon 'folder' 'size-4' %}</span>
+              <a href="{% url 'processes:index' %}?folder={{ block.key }}" class="min-w-0 flex-1 truncate font-medium">{{ block.title }}</a>
+              {% if block.action_count %}<span class="badge badge-warning px-1.5 py-0 text-[10px]">{{ block.action_count }} due</span>{% endif %}
+              <span class="w-5 text-right text-[11px] text-neutral-400 tabular-nums">{{ block.rows|length }}</span>
+            </summary>
+            <ul class="ml-3.5 border-l border-neutral-100 pl-1.5">
+              {% for row in block.rows %}{% include "processes/_explorer_row.html" %}{% endfor %}
+            </ul>
+          </details>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    <p data-explorer-empty hidden class="px-2 text-xs text-neutral-500">No process matches.</p>
+  </div>
+  <p class="flex flex-wrap gap-x-2.5 gap-y-1 border-t border-neutral-100 px-3 py-2 text-[11px] text-neutral-500">
+    <span class="flex items-center gap-1">{% include "processes/_dot.html" with state="overdue" %}Overdue</span>
+    <span class="flex items-center gap-1">{% include "processes/_dot.html" with state="due" %}Due</span>
+    <span class="flex items-center gap-1">{% include "processes/_dot.html" with state="todo" %}To do</span>
+    <span class="flex items-center gap-1">{% include "processes/_dot.html" with state="done" %}Done</span>
+    <span class="flex items-center gap-1">{% icon 'clock' 'size-3' %}dated</span>
+  </p>
+</nav>

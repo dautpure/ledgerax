@@ -150,6 +150,11 @@ class SectionBlock:
         """HTML id of the section."""
         return "section-" + section_slug(self.title)
 
+    @property
+    def key(self) -> str:
+        """Its folder key on the Processes page (``?folder=sec-sales``)."""
+        return "sec-" + section_slug(self.title)
+
 
 @dataclass
 class Board:
@@ -466,3 +471,64 @@ def parse_month(value: object, today: dt.date) -> dt.date:
         return dt.date(year, month, 1)
     except (TypeError, ValueError):
         return today.replace(day=1)
+
+
+@dataclass(frozen=True)
+class MonthDot:
+    """One month of a folder's year strip.
+
+    Attributes:
+        month: First day of the month.
+        state: ``done`` (all ticked off), ``overdue``, ``open`` or ``empty``.
+        count: Deadlines in the month.
+        open: Deadlines not yet done or skipped.
+        titles: The deadlines, for the tooltip.
+        current: True for this month.
+    """
+
+    month: dt.date
+    state: str
+    count: int
+    open: int
+    titles: str
+    current: bool
+
+
+def year_strip(rows: list[ProcessRow], today: dt.date) -> list[MonthDot]:
+    """The twelve months of this year for some processes: what fell due and whether it is done.
+
+    Args:
+        rows: The processes of a folder.
+        today: Local date.
+
+    Returns:
+        Twelve months, January first.
+    """
+    by_month: dict[int, dict[int, ComplianceTask]] = {}
+    for row in rows:
+        for t in row.tasks:
+            if t.due_date.year == today.year:
+                by_month.setdefault(t.due_date.month, {})[t.pk] = t
+    dots = []
+    for m in range(1, 13):
+        tasks = sorted(by_month.get(m, {}).values(), key=lambda t: t.due_date)
+        still = [t for t in tasks if t.status == ComplianceTask.Status.OPEN]
+        if not tasks:
+            state = "empty"
+        elif not still:
+            state = "done"
+        elif any(t.due_date < today for t in still):
+            state = "overdue"
+        else:
+            state = "open"
+        dots.append(
+            MonthDot(
+                dt.date(today.year, m, 1),
+                state,
+                len(tasks),
+                len(still),
+                "; ".join(f"{t.title} ({t.due_date:%d %b})" for t in tasks),
+                m == today.month,
+            )
+        )
+    return dots

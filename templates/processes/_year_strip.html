@@ -1,0 +1,19 @@
+{% load ui %}
+<section class="card mb-5 p-4" aria-label="{{ strip_title }}" id="year-strip">
+  <div class="mb-3 flex flex-wrap items-baseline gap-x-2">
+    <h2 class="text-sm font-semibold text-neutral-900">{{ strip_title }} · {{ today.year }}</h2>
+    <p class="text-xs text-neutral-500">Deadlines of the dated processes in this folder, per month</p>
+  </div>
+  <ol class="grid grid-cols-12 gap-1 text-center">
+    {% for m in strip %}
+    <li title="{% if m.count %}{{ m.titles }}{% else %}Nothing due{% endif %}">
+      <p class="text-[11px] font-medium {% if m.current %}text-brand-700{% else %}text-neutral-400{% endif %}">{{ m.month|date:"M"|slice:":1" }}<span class="sr-only">{{ m.month|date:"F" }}</span></p>
+      <span class="mx-auto mt-1 flex size-6 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums
+        {% if m.state == 'done' %}bg-emerald-500 text-white{% elif m.state == 'overdue' %}bg-red-500 text-white{% elif m.state == 'open' %}bg-brand-50 text-brand-700 ring-1 ring-brand-500{% else %}bg-neutral-100 text-neutral-300{% endif %}
+        {% if m.current %}ring-2 ring-brand-500 ring-offset-2{% endif %}">
+        {% if m.state == 'done' %}{% icon 'check' 'size-3.5' %}{% elif m.open %}{{ m.open }}{% else %}·{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>

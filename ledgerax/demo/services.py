@@ -263,6 +263,7 @@ def _seed_account() -> DemoSummary:
     for company in operating:
         seed_company_attachments(company, owner)  # type: ignore[arg-type]
     seed_company_owner(sole, owner, werk_bvs[0])  # type: ignore[arg-type]
+    seed_process_lists(owner, account)  # type: ignore[arg-type]
     # Ledgerax's own monthly plan invoices to this customer (paid, open, overdue).
     seed_account_billing(account)  # type: ignore[arg-type]
     account_id: int = holding.account_id  # type: ignore[attr-defined]
@@ -282,6 +283,46 @@ def _seed_account() -> DemoSummary:
         # Counted in the database: booking the payroll also files payslips.
         attachments=Attachment.objects.filter(account_id=account_id).count(),
     )
+
+
+#: The demo owner's own process lists: folder name -> process codes, with one subfolder.
+DEMO_LISTS = {
+    "Month-end routine": [
+        "import-bank",
+        "reconcile-bank",
+        "register-bill",
+        "chase-payments",
+        "wage-tax-return",
+    ],
+    "Year-end with Jasper": ["year-end", "annual-accounts", "kvk-filing", "vpb-return"],
+}
+
+
+def seed_process_lists(owner: User, account: Account) -> int:
+    """Give the demo owner a few folders under "My processes".
+
+    Args:
+        owner: The demo account's owner.
+        account: The demo account.
+
+    Returns:
+        Number of folders made.
+    """
+    from ledgerax.processes import lists
+
+    root = lists.root_for(owner, account)
+    made = 0
+    for name, codes in DEMO_LISTS.items():
+        folder = lists.create_folder(root, name)
+        made += 1
+        for code in codes:
+            lists.add_process(folder, code)
+        if name == "Month-end routine":
+            sub = lists.create_folder(folder, "Before the VAT return")
+            made += 1
+            for code in ("vat-return", "icp-listing"):
+                lists.add_process(sub, code)
+    return made
 
 
 def seed_demo(accounts: int = 3) -> DemoSummary:

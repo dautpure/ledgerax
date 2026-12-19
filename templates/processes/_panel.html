@@ -66,10 +66,31 @@
       </ul>
     </section>
     {% endif %}
+    {% if doc_periods %}
+    <section id="panel-documents">
+      <div class="flex items-baseline justify-between gap-3">
+        <h3 class="eyebrow">Documents it made</h3>
+        <a href="{% url 'processes:documents' %}?process={{ p.code }}" class="text-[13px] font-medium text-brand-600 hover:text-brand-700">All in Documents →</a>
+      </div>
+      <p class="mt-1 text-xs text-neutral-500">Each run files a new version; older versions are kept for 7 years and never overwritten.</p>
+      {% for per in doc_periods %}
+      <p class="mt-3 mb-1 text-[13px] font-semibold text-neutral-800">{{ per.label }}</p>
+      <ul class="divide-y divide-neutral-100 rounded-lg ring-1 ring-neutral-200">
+        {% for doc in per.docs %}{% include "processes/_versions.html" %}{% endfor %}
+      </ul>
+      {% endfor %}
+    </section>
+    {% elif p.document and p.built %}
+    <section id="panel-documents">
+      <h3 class="eyebrow">Documents it made</h3>
+      <p class="mt-1.5 text-[13px] text-neutral-500">Nothing filed yet. Documents this process makes are filed in <a href="{% url 'processes:documents' %}" class="font-medium text-brand-600 hover:text-brand-700">Documents → By process</a>, by year and period, as numbered versions.</p>
+    </section>
+    {% endif %}
   </div>
 
   <footer class="flex items-center gap-3 border-t border-neutral-100 px-6 py-3.5">
     <a href="{% url 'processes:index' %}" class="btn btn-secondary" data-panel-close>Close</a>
+    {% if may_edit_lists %}<a href="{% url 'processes:pick' p.code %}" hx-get="{% url 'processes:pick' p.code %}" hx-target="#process-panel" hx-swap="innerHTML" class="btn btn-secondary btn-icon text-neutral-400 hover:text-amber-500" aria-label="Add to my processes" title="Add to my processes">{% icon 'star' 'size-4' %}</a>{% endif %}
     {% if p.built %}
     <span class="min-w-0 flex-1 truncate text-xs text-neutral-500">Opens {{ p.start_label }}</span>
     {% if row.start_url %}<a href="{{ row.start_url }}" class="btn btn-primary">Start {% icon 'arrow-right' 'size-4' %}</a>{% endif %}

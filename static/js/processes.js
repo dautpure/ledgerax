@@ -76,6 +76,33 @@
     apply();
   }
 
+  // --- Folder side panel: find a process ------------------------------------
+  const explorer = document.querySelector("[data-proc-explorer]");
+  if (explorer) {
+    const box = explorer.querySelector("[data-explorer-search]");
+    const folders = [...explorer.querySelectorAll("details")];
+    const wasOpen = new Map(folders.map((d) => [d, d.open]));
+    box.addEventListener("input", () => {
+      const q = box.value.trim().toLowerCase();
+      let shown = 0;
+      explorer.querySelectorAll("[data-explorer-item]").forEach((li) => {
+        const ok = !q || li.dataset.search.includes(q);
+        li.hidden = !ok;
+        if (ok) shown += 1;
+      });
+      // Deepest folders first, so a parent sees whether a child still shows.
+      [...explorer.querySelectorAll("[data-explorer-folder]")].reverse().forEach((f) => {
+        const any = [...f.querySelectorAll("[data-explorer-item]")].some((li) => !li.hidden);
+        f.hidden = Boolean(q) && !any;
+        const d = f.querySelector("details");
+        if (d) d.open = q ? any : wasOpen.get(d);
+      });
+      explorer.querySelector("[data-explorer-empty]").hidden = !q || shown > 0;
+    });
+    // Remember folders the user opens or closes by hand while not searching.
+    folders.forEach((d) => d.addEventListener("toggle", () => { if (!box.value) wasOpen.set(d, d.open); }));
+  }
+
   // --- Detail panel ----------------------------------------------------------
   const panel = document.getElementById("process-panel");
   const closePanel = () => {
@@ -118,7 +145,11 @@
       centre();
     } else if (panel && target === panel) {
       const dialog = panel.querySelector("[role=dialog]");
-      if (dialog) dialog.focus();
+      if (dialog) {
+        dialog.focus();
+        const first = dialog.querySelector("input[type=checkbox]:not([disabled]), input[name=new_folder]");
+        if (first && dialog.tagName === "FORM") first.focus();
+      }
     }
   });
   // An outerHTML swap replaces the target; centre after any settle too.

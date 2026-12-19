@@ -3,8 +3,8 @@ title: Processes
 summary: Everything your company has to do, grouped like the sidebar, with when it is due and the screen where you do it.
 section: Getting started
 order: 4
-screens: [processes:index, processes:detail, processes:timeline, processes:section]
-keywords: [processen, wat moet ik doen, taken, to do, deadlines, termijnen, checklist, coming soon]
+screens: [processes:index, processes:detail, processes:timeline, processes:section, processes:pick, processes:folder_add]
+keywords: [processen, wat moet ik doen, taken, to do, deadlines, termijnen, checklist, coming soon, mappen, folders, my processes, mijn processen, eigen lijst, favorieten]
 ---
 
 # Processes
@@ -35,6 +35,13 @@ there also updates the process.
 | Weekly, When needed, … | The process has no fixed deadline |
 | Coming soon | Ledgerax cannot do this yet; ask for it with a service request |
 
+Not every process has a date: issuing a credit note or posting a journal
+entry happens whenever it is needed. That is why the page has two ways in:
+the **timeline** for dated processes, and the **folder panel** on the left,
+which lists every process by section, dated or not. You can also make your
+own folders under **My processes**, for example a *Month-end routine*, and
+put any standard process in them.
+
 ## How to do it in Ledgerax
 
 ### See what needs doing
@@ -46,6 +53,45 @@ there also updates the process.
    cards. Check: the tab below the timeline switches with it.
 3. Type in **Search processes** to find one by name or Dutch term, for
    example *dividend* or *btw*.
+
+### Find a process in the folder panel
+
+1. The panel on the left of the Processes page has three parts: **All
+   processes** (the overview), **My processes** (your own folders) and
+   **Standard processes**, one folder per section (Sales, Purchases,
+   Bookkeeping, Accounting, Team, Payroll, Company & group).
+2. Click the arrow next to a folder to see its processes. The coloured dot is
+   the status (red overdue, orange due, blue to do, green done) and a clock
+   means the process has dates on the timeline.
+3. Point at a process and click **Start →** to open its screen straight
+   away, or click its name to open its panel.
+4. Click a folder's name to open it on the right: its cards, a strip with
+   the twelve months of this year (green tick = all done, red = overdue, a
+   number = deadlines still open) and the **Two ways to start** note.
+5. Type in **Find a process…** at the top of the panel. Check: only folders
+   with a matching process stay visible, and they open by themselves.
+
+### Make your own process lists (My processes)
+
+1. Under **My processes**, click **+ New folder**, type a name such as
+   *Month-end routine* and click **Add**. Check: the folder opens on the right.
+2. Click **Add processes**, tick the processes you want and click **Add to
+   folder**. Processes already in the folder are greyed out.
+3. Or, on any process card or panel, click the ☆ button. Tick one or more of
+   your folders (or type a new folder name) and click **Save**. Untick a
+   folder to take the process out of it.
+4. In an open folder, click **Subfolder** to make a folder inside it (up to
+   four levels deep), **Rename** to rename it, the ↑ ↓ arrows to change the
+   order and × to take a process out. **Delete this folder** removes the
+   folder and its subfolders.
+5. To rename the top folder itself, click the pencil next to **My
+   processes**.
+
+Your folders are **yours alone**: colleagues do not see them, and you see
+them in every company of the account. A process in your folder keeps its
+status, dates and Start button; taking it out never changes the standard
+folders. A process that does not apply to the active company (for example
+payroll in a company without employees) is simply not shown there.
 
 ### Use the process timeline
 
@@ -68,6 +114,23 @@ there also updates the process.
    (or press Esc) to go back.
 3. For a *Coming soon* process, click **Ask for it** to send a service
    request.
+4. **Documents it made** lists the documents the process filed for the last
+   periods, each with its versions (see below). Click **All in Documents →**
+   to see every year.
+
+### Where generated documents are kept
+
+When a process makes a document (a payslip when you book a pay run, a
+jaaropgave), Ledgerax files it as a PDF on the record it belongs to, for
+example the employee, and labels it with the **process**, the **period** it
+covers and a **version number**. A document is never overwritten: when it is
+made again, for example after a pay run is corrected, the new file becomes
+**v2** and *Current*, and v1 stays, marked *Replaced by v2*. Every version is
+kept for 7 years. File names say what they are, for example
+`loonstrook_acme_007_2026-03_v2.pdf`.
+
+Find them in *Bookkeeping → Documents → By process*, sorted as Section ›
+Process › Year › Period, on the record itself, or in the process panel.
 
 ### From the sidebar
 

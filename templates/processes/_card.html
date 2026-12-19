@@ -14,10 +14,12 @@
   <div class="flex-1"></div>
   <div class="mt-3 flex items-center justify-between gap-3 border-t border-neutral-100 pt-3">
     {% if p.built %}
-    <span class="truncate text-xs text-neutral-500">Opens {{ p.start_label }}</span>
+    <span class="min-w-0 flex-1 truncate text-xs text-neutral-500">Opens {{ p.start_label }}</span>
+    {% include "processes/_star.html" %}
     {% if row.start_url %}<a href="{{ row.start_url }}" class="btn btn-sm relative z-10 {% if row.needs_action %}btn-primary{% else %}btn-secondary{% endif %}">Start {% icon 'arrow-right' 'size-3.5' %}</a>{% endif %}
     {% else %}
-    <span class="text-xs text-neutral-400">Not in Ledgerax yet</span>
+    <span class="min-w-0 flex-1 text-xs text-neutral-400">Not in Ledgerax yet</span>
+    {% include "processes/_star.html" %}
     <span class="btn btn-sm btn-secondary pointer-events-none opacity-60" aria-disabled="true">Coming soon</span>
     {% endif %}
   </div>

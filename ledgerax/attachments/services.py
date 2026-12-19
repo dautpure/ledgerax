@@ -224,6 +224,9 @@ def add(
     category: str = "",
     reference: str = "",
     generated: bool = False,
+    process: str = "",
+    period: str = "",
+    version: int | None = None,
 ) -> list[Attachment]:
     """Attach files to a record.
 
@@ -239,6 +242,9 @@ def add(
             :attr:`~ledgerax.attachments.registry.Target.categories`.
         reference: What a generated file was made from, e.g. ``payslip:42``.
         generated: The file was made by Ledgerax, not uploaded by a person.
+        process: Process that produced a generated file (see :func:`file_generated`).
+        period: Period a generated file covers, e.g. ``2026-12``.
+        version: Version number of a generated file.
 
     Returns:
         The new attachments.
@@ -283,6 +289,9 @@ def add(
                 category=category,
                 reference=reference[:60],
                 generated=generated,
+                process=process[:40],
+                period=period[:20],
+                version=version,
                 retain_until=keep,
                 uploaded_by=user if getattr(user, "pk", None) else None,  # type: ignore[misc]
             )
@@ -342,6 +351,115 @@ def extend_retention(obj: Model, today: dt.date | None = None) -> int:
             Attachment.objects.filter(pk=att.pk).update(retain_until=keep)
             moved += 1
     return moved
+
+
+def file_generated(
+    obj: Model,
+    content: bytes,
+    *,
+    document: str,
+    period: str,
+    reference: str,
+    process: str,
+    note: str,
+    user: object = None,
+    category: str = "",
+    tags: Iterable[str] = (),
+    company_slug: str = "",
+    subject: str = "",
+) -> Attachment | None:
+    """File a document Ledgerax generated, as a new version that never overwrites.
+
+    Each source (``reference``, e.g. ``payslip:42``) gets version 1, 2, 3...
+    The newest version is the one shown on the record; older versions are
+    withdrawn ("replaced by v3") but kept for the whole retention period.
+    When the content is the same as the current version, nothing is filed.
+
+    The file name is readable when downloaded or sent on:
+    ``<document>_<company>_<subject>_<period>_v<n>.pdf``.
+
+    Args:
+        obj: The record it belongs to (an employee, a VAT period...).
+        content: The PDF.
+        document: Short Dutch document name for the file name, e.g. ``loonstrook``.
+        period: Sortable period it covers: ``2026-12``, ``2026-Q4`` or ``2026``.
+        reference: What it was made from; versions are counted per reference.
+        process: Process code that produced it, e.g. ``pay-run``.
+        note: Note shown next to the file, e.g. "Payslip December 2026".
+        user: Who caused it.
+        category: Document type within the record, if the record has types.
+        tags: Extra tags.
+        company_slug: Short company name for the file name, e.g. ``mansvelt-holding``.
+        subject: Who or what it is about, e.g. the employee number.
+
+    Returns:
+        The new version, or None when the current version has the same content.
+
+    Raises:
+        ValidationError: If the file is refused (see :func:`add`).
+    """
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    every = for_record(obj, include_removed=True).filter(generated=True, reference=reference)
+    live = [a for a in every if not a.is_removed]
+    probe = SimpleUploadedFile("probe.pdf", content, "application/pdf")
+    digest = _sha256(probe)
+    if any(a.sha256 == digest for a in live):
+        return None
+    version = max([a.version or 0 for a in every] + [len(every)]) + 1
+    parts = [document, company_slug, subject, period, f"v{version}"]
+    name = "_".join(p for p in parts if p) + ".pdf"
+    with transaction.atomic():
+        for a in live:
+            withdraw(a, f"replaced by v{version}")
+        (att,) = add(
+            obj,
+            [SimpleUploadedFile(name, content, "application/pdf")],
+            user,
+            note,
+            tags=[*tags, period[:4]] if period else list(tags),
+            category=category,
+            reference=reference,
+            generated=True,
+            process=process,
+            period=period,
+            version=version,
+        )
+    return att
+
+
+def company_slug(company: object) -> str:
+    """Short company name for generated file names, e.g. ``mansvelt-holding``.
+
+    Args:
+        company: A :class:`~ledgerax.tenancy.models.Company`.
+
+    Returns:
+        The slug without the legal form, at most 30 characters.
+    """
+    from django.utils.text import slugify
+
+    slug = slugify(getattr(company, "name", ""))
+    for suffix in ("-b-v", "-bv", "-n-v"):
+        slug = slug.removesuffix(suffix)
+    return slug[:30].strip("-")
+
+
+def versions(att: Attachment) -> QuerySet[Attachment]:
+    """Every version of a generated file, newest first, including withdrawn ones.
+
+    Args:
+        att: One version.
+
+    Returns:
+        The versions made from the same source for the same record.
+    """
+    return Attachment.objects.filter(
+        content_type_id=att.content_type_id,
+        object_id=att.object_id,
+        generated=True,
+        reference=att.reference,
+    ).order_by("-version", "-uploaded_at")
 
 
 def withdraw(att: Attachment, why: str) -> None:

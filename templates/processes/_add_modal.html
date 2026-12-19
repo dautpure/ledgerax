@@ -1,0 +1,29 @@
+{% load ui %}
+<div class="fixed inset-0 z-40 bg-neutral-950/30" data-panel-close aria-hidden="true"></div>
+<div class="fixed inset-0 z-50 flex items-start justify-center pointer-events-none overflow-y-auto p-4 pt-[8vh]">
+<form method="post" action="{% url 'processes:folder_add' target.pk %}" role="dialog" aria-modal="true" aria-labelledby="add-title" tabindex="-1" class="card pointer-events-auto flex max-h-[84vh] w-full max-w-2xl flex-col p-0" id="add-dialog">{% csrf_token %}
+  <div class="px-5 pt-5 pb-3">
+    <h2 id="add-title" class="text-base font-semibold text-neutral-900">Add processes to “{{ target.name }}”</h2>
+    <p class="mt-1 text-[13px] text-neutral-500">Every standard process for {{ tenant.company.name }}. Ticked ones are added at the end of the folder.</p>
+  </div>
+  <div class="flex-1 space-y-4 overflow-y-auto border-y border-neutral-100 px-5 py-4">
+    {% for block in board.sections %}
+    <fieldset>
+      <legend class="eyebrow mb-1">{{ block.title }}</legend>
+      <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        {% for row in block.rows %}
+        <label class="flex items-center gap-2.5 rounded-md px-1 py-1 text-[13px] {% if row.process.code in present %}text-neutral-400{% else %}cursor-pointer text-neutral-800 hover:bg-neutral-50{% endif %}">
+          <input type="checkbox" name="code" value="{{ row.process.code }}" {% if row.process.code in present %}checked disabled{% endif %} class="size-4 rounded border-neutral-300 text-brand-600">
+          {% include "processes/_dot.html" with state=row.state %}<span class="min-w-0 truncate">{{ row.process.title }}</span>{% if row.process.code in present %}<span class="shrink-0 whitespace-nowrap text-[11px]">(in folder)</span>{% endif %}
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+  </div>
+  <div class="flex justify-end gap-2 px-5 py-3">
+    <a href="{% url 'processes:index' %}?folder=my-{{ target.pk }}" class="btn btn-secondary" data-panel-close>Cancel</a>
+    <button class="btn btn-primary">Add to folder</button>
+  </div>
+</form>
+</div>
