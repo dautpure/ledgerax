@@ -1,0 +1,24 @@
+{% load ui %}
+<div class="border-b border-neutral-100 px-4 pt-3.5 pb-3">
+  <p class="text-sm font-semibold text-neutral-900">Processes in {{ title }}</p>
+  {% if block %}<p class="mt-0.5 text-xs text-neutral-500">{{ block.rows|length }} process{{ block.rows|length|pluralize:"es" }} for this company{% if block.action_count %}, <span class="font-semibold text-warning-text">{{ block.action_count }} need{{ block.action_count|pluralize:"s," }} action</span>{% endif %}. Click one to open it.</p>{% endif %}
+</div>
+{% if block %}
+<ul class="max-h-80 overflow-y-auto py-1">
+  {% for row in block.rows %}
+  <li>
+    <a href="{% url 'processes:detail' row.process.code %}" class="flex items-center gap-2.5 px-4 py-1.5 text-[13px] hover:bg-neutral-50">
+      <span class="size-1.5 shrink-0 rounded-full {% if row.state == 'overdue' %}bg-red-600{% elif row.state == 'due' %}bg-amber-500{% elif row.state == 'done' %}bg-emerald-500{% elif row.state == 'todo' %}bg-brand-500{% else %}bg-neutral-300{% endif %}"></span>
+      <span class="min-w-0 flex-1 truncate {% if row.process.built %}text-neutral-800{% else %}text-neutral-400{% endif %}">{{ row.process.title }}</span>
+      <span class="shrink-0 text-xs {% if row.state == 'overdue' %}font-medium text-danger-text{% elif row.state == 'due' %}font-medium text-warning-text{% else %}text-neutral-500{% endif %}">{{ row.label }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="px-4 py-3 text-[13px] text-neutral-500">No processes in this section for this company.</p>
+{% endif %}
+<div class="flex items-center justify-between gap-3 border-t border-neutral-100 px-4 py-2.5">
+  <a href="{% url 'help:academy' %}" class="flex items-center gap-1.5 text-xs font-medium text-brand-600 hover:text-brand-700">{% icon 'academy' 'size-3.5' %} Academy</a>
+  <a href="{% url 'processes:index' %}#section-{{ title|slugify }}" class="btn btn-primary btn-sm">All processes</a>
+</div>

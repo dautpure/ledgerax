@@ -1,0 +1,87 @@
+{% load ui %}
+<section id="timeline" class="card mt-6" aria-labelledby="timeline-title" data-ptl>
+  <div class="card-header flex-wrap gap-3">
+    <div class="flex items-baseline gap-2.5">
+      <h2 id="timeline-title" class="card-title">Process timeline</h2>
+      <span class="text-xs text-neutral-500 tabular-nums">{{ timeline.first|date:"M Y" }} – {{ timeline.last|date:"M Y" }} · every dated process for this company</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5">
+      {% if timeline.can_go_back %}<a href="?back={{ timeline.back|add:1 }}&ahead={{ timeline.ahead }}&month={{ month|date:'Y-m' }}#timeline" hx-get="{% url 'processes:timeline' %}?back={{ timeline.back|add:1 }}&ahead={{ timeline.ahead }}&month={{ month|date:'Y-m' }}" hx-target="#timeline" hx-swap="outerHTML" class="btn btn-ghost btn-sm" title="Show one more year back (up to 10)">{% icon 'chevron-right' 'size-4 rotate-180' %} Earlier</a>{% endif %}
+      {% if timeline.can_go_ahead %}<a href="?back={{ timeline.back }}&ahead={{ timeline.ahead|add:1 }}&month={{ month|date:'Y-m' }}#timeline" hx-get="{% url 'processes:timeline' %}?back={{ timeline.back }}&ahead={{ timeline.ahead|add:1 }}&month={{ month|date:'Y-m' }}" hx-target="#timeline" hx-swap="outerHTML" class="btn btn-ghost btn-sm" title="Show one more year ahead (up to 3)">Later {% icon 'chevron-right' 'size-4' %}</a>{% endif %}
+      {% if not timeline.is_default %}<a href="?#timeline" hx-get="{% url 'processes:timeline' %}" hx-target="#timeline" hx-swap="outerHTML" class="btn btn-ghost btn-sm">Reset</a>{% endif %}
+      <a href="{% url 'compliance:calendar' %}" class="btn btn-secondary btn-sm">{% icon 'calendar' 'size-4' %} Open calendar</a>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto px-5 pt-2 pb-4" data-ptl-scroll>
+    <div class="relative pt-7" style="min-width: calc({{ timeline.month_count }} * 2.25rem)">
+      <div class="grid h-7" style="grid-template-columns: repeat({{ timeline.month_count }}, minmax(0, 1fr))">
+        {% for y in timeline.years %}<div class="col-span-12 border-l border-neutral-200 pl-1.5 text-xs font-medium tabular-nums first:border-l-0 first:pl-0 {% if y.year == today.year %}text-brand-700{% else %}text-neutral-500{% endif %}">{{ y.year }}</div>{% endfor %}
+      </div>
+      <div class="grid h-6" style="grid-template-columns: repeat({{ timeline.month_count }}, minmax(0, 1fr))">
+        {% for y in timeline.years %}{% for m in y.months %}<div class="text-center text-[11px] {% if m.start.month == 1 and not forloop.parentloop.first %}border-l border-neutral-200{% endif %} {% if m.is_current %}font-semibold text-brand-700{% else %}text-neutral-400{% endif %}">{{ m.start|date:"M"|slice:":1" }}</div>{% endfor %}{% endfor %}
+      </div>
+      <div class="relative h-9">
+        <div class="absolute inset-0 overflow-hidden rounded-full bg-neutral-100 ring-1 ring-neutral-200 ring-inset" aria-hidden="true">
+          {% if timeline.tracked_pct %}<div class="absolute inset-y-0 left-0 bg-[repeating-linear-gradient(135deg,var(--color-neutral-200)_0_3px,transparent_3px_7px)]" style="width: {{ timeline.tracked_pct|stringformat:'.3f' }}%"></div>{% endif %}
+          <div class="absolute inset-y-0 bg-brand-100/70" style="left: {{ timeline.tracked_pct|stringformat:'.3f' }}%; width: calc({{ timeline.today_pct|stringformat:'.3f' }}% - {{ timeline.tracked_pct|stringformat:'.3f' }}%)"></div>
+        </div>
+        <div class="relative grid h-full items-center" style="grid-template-columns: repeat({{ timeline.month_count }}, minmax(0, 1fr))">
+          {% for y in timeline.years %}{% for m in y.months %}
+          <div class="flex justify-center" {% if m.start == month %}data-ptl-selected{% endif %}>
+            {% if m.items %}
+            <a href="?back={{ timeline.back }}&ahead={{ timeline.ahead }}&month={{ m.start|date:'Y-m' }}#timeline" hx-get="{% url 'processes:timeline' %}?back={{ timeline.back }}&ahead={{ timeline.ahead }}&month={{ m.start|date:'Y-m' }}" hx-target="#timeline" hx-swap="outerHTML"
+              class="relative z-10 flex size-6 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums shadow-card transition hover:scale-110 focus-visible:scale-110
+              {% if m.start == month %}ring-2 ring-brand-600 ring-offset-2{% else %}ring-2 ring-white{% endif %}
+              {% if m.state == 'overdue' %}bg-red-600 text-white
+              {% elif m.state == 'open' %}bg-brand-600 text-white
+              {% elif m.state == 'planned' %}border border-dashed border-brand-400 bg-white text-brand-700
+              {% elif m.state == 'done' %}bg-emerald-500 text-white
+              {% else %}bg-neutral-300 text-neutral-700{% endif %}"
+              {% if m.start == month %}aria-current="true"{% endif %}
+              aria-label="{{ m.start|date:'F Y' }}: {{ m.items|length }} process date{{ m.items|length|pluralize }}" title="{{ m.start|date:'F Y' }}: {{ m.items|length }} process date{{ m.items|length|pluralize }}">{% if m.state == 'done' or m.state == 'skipped' %}{% icon 'check' 'size-3.5' %}{% else %}{{ m.open_count }}{% endif %}</a>
+            {% endif %}
+          </div>
+          {% endfor %}{% endfor %}
+        </div>
+      </div>
+      <div class="pointer-events-none absolute top-0 bottom-0 z-20" style="left: {{ timeline.today_pct|stringformat:'.3f' }}%" aria-hidden="true">
+        <span class="absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-md bg-neutral-900 px-1.5 py-0.5 text-[11px] font-medium text-white tabular-nums">Today · {{ today|date:"j M" }}</span>
+        <span class="absolute top-5 bottom-0 w-px -translate-x-1/2 bg-neutral-900/60"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-500">
+    <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-red-600"></span> Overdue</span>
+    <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-brand-600"></span> To do</span>
+    <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full border border-dashed border-brand-400"></span> Planned from your settings</span>
+    <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-emerald-500"></span> Done</span>
+    <span class="ml-auto">Click a month to see its processes</span>
+  </div>
+
+  <div class="border-t border-neutral-100">
+    <p class="px-5 pt-4 pb-2 text-sm"><span class="font-semibold text-neutral-900">{{ month|date:"F Y" }}</span> <span class="text-xs text-neutral-500">· {{ month_rows|length }} process date{{ month_rows|length|pluralize }}{% if overdue_before %}, including {{ overdue_before }} overdue from earlier months{% endif %}</span></p>
+    {% if month_rows %}
+    <table class="table" id="timeline-month">
+      <thead class="sr-only"><tr><th>Date</th><th>Process</th><th>Section</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for r in month_rows %}
+        <tr>
+          <td class="w-32 whitespace-nowrap tabular-nums {% if r.state == 'overdue' %}font-medium text-danger-text{% else %}text-neutral-600{% endif %}">{{ r.item.due_date|date:"j M Y" }}</td>
+          <td>
+            {% if r.process %}<a href="{% url 'processes:detail' r.process.code %}" hx-get="{% url 'processes:detail' r.process.code %}" hx-target="#process-panel" hx-swap="innerHTML" class="font-medium text-neutral-900 hover:text-brand-700">{{ r.title }}</a>{% else %}<span class="font-medium text-neutral-900">{{ r.title }}</span>{% endif %}
+            {% if r.detail %}<span class="ml-1.5 text-neutral-500">{{ r.detail }}</span>{% endif %}
+          </td>
+          <td class="w-40">{% if r.section %}<span class="badge badge-draft">{{ r.section }}</span>{% endif %}</td>
+          <td class="w-40">{% include "processes/_status.html" with state=r.state label=r.label %}</td>
+          <td class="w-28 text-right">{% if r.start_url %}<a href="{{ r.start_url }}" class="btn btn-sm {% if r.state == 'overdue' or r.state == 'due' %}btn-primary{% else %}btn-secondary{% endif %}">{% if r.state == 'done' or r.state == 'skipped' %}View{% else %}Start{% endif %} {% icon 'arrow-right' 'size-3.5' %}</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="px-5 pb-5 text-sm text-neutral-500">No dated processes in this month.</p>
+    {% endif %}
+  </div>
+</section>

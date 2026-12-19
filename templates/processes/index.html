@@ -1,0 +1,83 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Processes{% endblock %}
+{% block crumb %}Processes{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="page-title">Processes</h1>
+    <p class="page-subtitle">Everything {{ tenant.company.name }} has to do, when, and where to do it in Ledgerax.</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="{% url 'compliance:calendar' %}" class="btn btn-secondary">{% icon 'calendar' 'size-4 text-neutral-500' %} Compliance calendar</a>
+    <a href="{% url 'help:academy' %}" class="btn btn-secondary">{% icon 'academy' 'size-4 text-neutral-500' %} Academy</a>
+  </div>
+</div>
+
+<div data-processes data-show="{{ show }}">
+  {# The four counters double as tabs #}
+  <section aria-label="Process counts" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <button type="button" data-proc-tab="action" class="card p-5 text-left ring-brand-500 transition hover:shadow-menu data-[active]:ring-2" id="count-action">
+      <p class="kpi-label">Needs action</p>
+      <p class="kpi-value {% if board.needs_action %}text-danger-text{% else %}is-empty{% endif %}">{{ board.needs_action }}</p>
+      <p class="mt-1 text-xs text-neutral-500">{% if board.needs_action %}{{ board.overdue }} overdue, {{ board.due }} due in the next 6 weeks{% else %}Nothing overdue or due in the next 6 weeks{% endif %}</p>
+    </button>
+    <button type="button" data-proc-tab="all" class="card p-5 text-left ring-brand-500 transition hover:shadow-menu data-[active]:ring-2" id="count-all">
+      <p class="kpi-label">All processes</p>
+      <p class="kpi-value">{{ board.rows|length }}</p>
+      <p class="mt-1 text-xs text-neutral-500">For a {{ tenant.company.get_legal_form_display }}{% if "payroll" in tenant.modules.enabled %} with employees{% endif %}</p>
+    </button>
+    <button type="button" data-proc-tab="done" class="card p-5 text-left ring-brand-500 transition hover:shadow-menu data-[active]:ring-2" id="count-done">
+      <p class="kpi-label">Done this year</p>
+      <p class="kpi-value {% if board.done_this_year %}text-success-text{% else %}is-empty{% endif %}">{{ board.done_this_year }}</p>
+      <p class="mt-1 text-xs text-neutral-500">Ticked off in the compliance calendar</p>
+    </button>
+    <button type="button" data-proc-tab="soon" class="card p-5 text-left ring-brand-500 transition hover:shadow-menu data-[active]:ring-2" id="count-soon">
+      <p class="kpi-label">Coming soon</p>
+      <p class="kpi-value text-neutral-500">{{ board.coming_soon }}</p>
+      <p class="mt-1 text-xs text-neutral-500">Not built in Ledgerax yet</p>
+    </button>
+  </section>
+
+  {% include "processes/_timeline.html" %}
+
+  <div class="mt-8 mb-5 flex flex-wrap items-center gap-3">
+    <nav class="flex w-fit gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Show">
+      {% for key, label in tabs %}
+      <button type="button" data-proc-tab="{{ key }}" class="rounded-md px-3 py-1 text-[13px] font-medium text-neutral-600 hover:text-neutral-900 data-[active]:bg-white data-[active]:text-neutral-900 data-[active]:shadow-card">{{ label }}</button>
+      {% endfor %}
+    </nav>
+    <label class="relative block w-72">
+      <span class="sr-only">Search processes</span>
+      <span class="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-neutral-400">{% icon 'search' 'size-4' %}</span>
+      <input type="search" data-proc-search placeholder="Search processes, e.g. dividend" class="input h-9 pl-8">
+    </label>
+    <p class="ml-auto flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">Shown for
+      <span class="badge badge-draft">{{ tenant.company.get_legal_form_display }}</span>
+      {% if "payroll" in tenant.modules.enabled %}<span class="badge badge-draft">Has employees</span>{% endif %}
+      {% if "vat" in tenant.modules.enabled %}<span class="badge badge-draft">Charges VAT</span>{% endif %}
+      {% if "group" in tenant.modules.enabled %}<span class="badge badge-draft">Group</span>{% endif %}
+    </p>
+  </div>
+
+  {% for block in board.sections %}
+  <section id="{{ block.anchor }}" class="mb-8 scroll-mt-20" data-proc-section aria-labelledby="{{ block.anchor }}-title">
+    <div class="mb-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+      <h2 id="{{ block.anchor }}-title" class="text-base font-semibold text-neutral-900">{{ block.title }}</h2>
+      <p class="text-xs text-neutral-500">{{ block.description }} · {{ block.rows|length }} process{{ block.rows|length|pluralize:"es" }}{% if block.action_count %} · <span class="font-medium text-danger-text">{{ block.action_count }} need{{ block.action_count|pluralize:"s," }} action</span>{% endif %}</p>
+    </div>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4 xl:grid-cols-3">
+      {% for row in block.rows %}{% include "processes/_card.html" %}{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+  <p data-proc-empty hidden class="card empty text-sm text-neutral-500">No processes match. Try another word or tab.</p>
+
+  {% if tenant.modules.hidden %}
+  <p class="mt-2 text-xs text-neutral-500">{{ tenant.modules.hidden|length }} module{{ tenant.modules.hidden|length|pluralize }} {{ tenant.modules.hidden|length|pluralize:"is,are" }} switched off for this company, so {{ tenant.modules.hidden|length|pluralize:"its,their" }} processes are not listed. <a href="{% url 'web:company_view' tenant.company.pk %}#modules" class="font-medium text-brand-600 hover:text-brand-700">Manage modules</a></p>
+  {% endif %}
+</div>
+
+{# Detail panel: filled by HTMX when a card is opened #}
+<div id="process-panel" data-process-panel>{% if open_row %}{% include "processes/_panel.html" with row=open_row %}{% endif %}</div>
+{% endblock %}

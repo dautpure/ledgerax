@@ -50,6 +50,10 @@ ICONS: dict[str, str] = {
     "upload": '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',
     "download": '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',
     "chat": '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 11h7M8.5 14.5h4.5"/>',
+    "list": '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
+    "info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/>',
+    "repeat": '<path d="m17 2 3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="m7 22-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
+    "x": '<path d="M18 6 6 18M6 6l12 12"/>',
     "database": '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
 }
 
@@ -227,3 +231,17 @@ def legal_form_short(value: object) -> str:
         The short name, or the value itself when unknown.
     """
     return LEGAL_FORM_SHORT.get(str(value), str(value))
+
+
+@register.filter
+def get(mapping: object, key: object) -> object:
+    """Look up a key in a dict from a template: ``{{ counts|get:section.title }}``.
+
+    Args:
+        mapping: A dict (anything else gives None).
+        key: The key.
+
+    Returns:
+        The value, or None.
+    """
+    return mapping.get(key) if isinstance(mapping, dict) else None

@@ -50,6 +50,7 @@ urlpatterns = [
     path("", include("ledgerax.catalog.urls")),
     path("", include("ledgerax.corporate.urls")),
     path("", include("ledgerax.compliance.urls")),
+    path("", include("ledgerax.processes.urls")),
     path("", include("ledgerax.assettax.urls")),
     path("", include("ledgerax.fixedassets.urls")),
     path("", include("ledgerax.owner.urls")),

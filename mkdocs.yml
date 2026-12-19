@@ -48,6 +48,7 @@ nav:
           - Signing in: help/sign-in.md
           - Signing up: help/sign-up.md
           - Dashboard: help/dashboard.md
+          - Processes: help/processes.md
           - Switching company: help/switch-company.md
           - Companies: help/companies.md
           - Company details: help/company-details.md
@@ -107,6 +108,7 @@ nav:
           - 3. Invite your accountant and colleagues: academy/getting-started/03-invite-your-team.md
           - 4. Find help while you work: academy/getting-started/04-find-help.md
           - 5. Modules that fit your legal form: academy/getting-started/05-modules-for-your-legal-form.md
+          - 6. Know what to do and when: academy/getting-started/06-processes.md
       - Sell and get paid:
           - Overview: academy/invoicing/index.md
           - 1. What makes a Dutch invoice valid: academy/invoicing/01-what-makes-an-invoice-valid.md

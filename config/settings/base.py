@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "ledgerax.corporate",
     "ledgerax.payroll",
     "ledgerax.compliance",
+    "ledgerax.processes",
     "ledgerax.assettax",
     "ledgerax.fixedassets",
     "ledgerax.owner",
