@@ -172,11 +172,16 @@ def test_other_users_cannot_open_or_change_a_folder(client, two_tenants, root):
 # --- Screens -----------------------------------------------------------------------
 
 
-def test_side_panel_shows_standard_folders_and_my_processes(client, two_tenants):
+def test_folders_flyout_opens_from_the_sidebar(client, two_tenants):
     _login(client, two_tenants["alice"], two_tenants["acme_ops"])
-    html = client.get(reverse("processes:index")).content.decode()
+    page = client.get(reverse("processes:index")).content.decode()
+    assert 'id="process-explorer"' not in page  # not always on the page
+    assert "data-process-flyout-toggle" in page and 'id="process-flyout"' in page
+    url = reverse("processes:explorer")
+    html = client.get(url, HTTP_HX_REQUEST="true").content.decode()
     assert 'id="process-explorer"' in html and "My processes" in html
     assert "Standard processes" in html and "?folder=sec-accounting" in html
+    assert client.get(url).url == reverse("processes:index")
     section = client.get(reverse("processes:index") + "?folder=sec-accounting").content
     assert b"Two ways to start" in section and b"Accounting timeline" in section
     assert client.get(reverse("processes:index") + "?folder=sec-nope").status_code == 404

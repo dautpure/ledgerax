@@ -61,7 +61,7 @@
       <h2 id="{{ block.anchor }}-title" class="text-base font-semibold text-neutral-900">{{ block.title }}</h2>
       <p class="text-xs text-neutral-500">{{ block.description }} · {{ block.rows|length }} process{{ block.rows|length|pluralize:"es" }}{% if block.action_count %} · <span class="font-medium text-danger-text">{{ block.action_count }} need{{ block.action_count|pluralize:"s," }} action</span>{% endif %}</p>
     </div>
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3 lg:grid-cols-1 xl:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4 xl:grid-cols-3">
       {% for row in block.rows %}{% include "processes/_card.html" %}{% endfor %}
     </div>
   </section>
