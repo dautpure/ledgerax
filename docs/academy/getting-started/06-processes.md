@@ -16,7 +16,7 @@ document they produce and a Start button that opens the right screen.
 
 ## Do it in Ledgerax
 
-1. Open *Overview → Processes*. Only the processes that fit your company's
+1. Click *Processes* in the sidebar, then **All processes**. Only the processes that fit your company's
    legal form and modules are listed, grouped like the sidebar.
 2. Look at **Needs action** first: those are overdue or due within six
    weeks. Click the counter to see only them.
@@ -28,7 +28,7 @@ document they produce and a Start button that opens the right screen.
    shows *Done* and moves to **Done this year**.
 6. In the sidebar, click the ⓘ next to a section heading for a quick list of
    that section's processes.
-7. On the left of the Processes page, open a **standard folder** (such as
+7. Click *Processes* in the sidebar to open the folder panel, then open a **standard folder** (such as
    *Accounting*) to see all its processes, also those without a date, and
    start one with **Start →**. Make your own folders under **My processes**;
    the course [Your compliance routine](../compliance-routine/05-my-process-lists.md)

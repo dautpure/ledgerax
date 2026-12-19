@@ -20,8 +20,8 @@ not on the timeline. In a folder they are always one click away.
 
 ## Try it
 
-1. Open *Overview → Processes*. In the panel on the left, under **My
-   processes**, click **+ New folder** and call it *Month-end routine*.
+1. Click *Processes* in the sidebar. In the folder panel that opens, under
+   **My processes**, click **+ New folder** and call it *Month-end routine*.
 2. Click **Add processes** and tick *Import bank statements*, *Reconcile the
    bank*, *Register a purchase invoice* and *Chase overdue payments*. Click
    **Add to folder**.

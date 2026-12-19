@@ -98,7 +98,7 @@ def my_root(request: HttpRequest) -> ProcessFolder:
 
 
 def explorer_context(request: HttpRequest, board: Board) -> dict[str, Any]:
-    """The left-hand folder panel: My processes and the standard folders.
+    """The process folders flyout: My processes and the standard folders.
 
     Args:
         request: GET; ``folder`` is the open folder (``sec-<slug>`` or ``my-<id>``).
@@ -250,6 +250,29 @@ def detail(request: HttpRequest, code: str) -> HttpResponse:
         raise Http404("No such process for this company.")
     context = {"row": row, "today": today, **_panel_context(request, code, board)}
     return shell(request, "processes/_panel.html", context, "processes")
+
+
+@company_view("processes")
+def explorer(request: HttpRequest) -> HttpResponse:
+    """The process folders flyout, opened from "Processes" in the sidebar (HTMX).
+
+    Args:
+        request: GET; ``folder`` is the folder open on the page, if any.
+
+    Returns:
+        The flyout, or the Processes page for a normal page load.
+    """
+    if not request.headers.get("HX-Request"):
+        return redirect("processes:index")
+    board = _board(request, timezone.localdate())
+    context = {"board": board, **explorer_context(request, board)}
+    key = context["folder"]
+    if key.startswith("my-") and key[3:].isdigit():
+        context["open_ids"] = {n.folder.pk for n in context["my"].path(int(key[3:]))}
+    context["back"] = request.headers.get("HX-Current-URL") or reverse("processes:index")
+    on_page = context["back"].split("?")[0].endswith("/processes/")
+    context["view"] = "overview" if on_page and not context["folder"] else ""
+    return shell(request, "processes/_explorer.html", context, "processes")
 
 
 @company_view("processes")
