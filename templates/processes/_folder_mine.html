@@ -37,9 +37,9 @@
 
 {% with strip_title="This list" %}{% include "processes/_year_strip.html" %}{% endwith %}
 
-<div class="card overflow-hidden">
-  <table class="table" id="my-folder-table">
-    <thead><tr><th class="w-16"><span class="sr-only">Order</span></th><th>Process</th><th>Section</th><th>How often</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+<div class="card overflow-x-auto">
+  <table class="table min-w-[36rem]" id="my-folder-table">
+    <thead><tr><th class="w-16"><span class="sr-only">Order</span></th><th>Process</th><th class="hidden md:table-cell">Section</th><th class="hidden lg:table-cell">How often</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
     <tbody>
       {% for child in node.children %}
       <tr>
@@ -48,8 +48,8 @@
           {% if not forloop.last %}<form method="post" action="{% url 'processes:folder_move' child.folder.pk %}">{% csrf_token %}<input type="hidden" name="step" value="down"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-icon size-6" aria-label="Move {{ child.folder.name }} down">{% icon 'arrow-down' 'size-3.5' %}</button></form>{% endif %}
         </div>{% endif %}</td>
         <td><a href="{% url 'processes:index' %}?folder={{ child.key }}" class="flex items-center gap-2 font-medium text-neutral-900 hover:text-brand-700"><span class="text-brand-500">{% icon 'folder' 'size-4' %}</span>{{ child.folder.name }}</a></td>
-        <td class="text-neutral-500">Subfolder</td>
-        <td class="text-neutral-500">{{ child.count }} process{{ child.count|pluralize:"es" }}</td>
+        <td class="hidden text-neutral-500 md:table-cell">Subfolder</td>
+        <td class="hidden text-neutral-500 lg:table-cell">{{ child.count }} process{{ child.count|pluralize:"es" }}</td>
         <td>{% if child.due %}<span class="badge badge-warning"><span class="dot"></span>{{ child.due }} due</span>{% endif %}</td>
         <td class="text-right"><a href="{% url 'processes:index' %}?folder={{ child.key }}" class="btn btn-secondary btn-sm">Open</a></td>
       </tr>
@@ -64,8 +64,8 @@
           <a href="{% url 'processes:detail' p.code %}?folder={{ node.key }}" hx-get="{% url 'processes:detail' p.code %}" hx-target="#process-panel" hx-swap="innerHTML" class="font-medium text-neutral-900 hover:text-brand-700">{{ p.title }}</a>
           {% if p.document %}<p class="text-xs text-neutral-500">{{ p.document.official }}</p>{% endif %}
         </td>
-        <td><span class="badge badge-draft">{{ p.section }}</span></td>
-        <td class="text-neutral-500">{{ p.frequency }}</td>
+        <td class="hidden md:table-cell"><span class="badge badge-draft">{{ p.section }}</span></td>
+        <td class="hidden text-neutral-500 lg:table-cell">{{ p.frequency }}</td>
         <td>{% include "processes/_status.html" with state=row.state label=row.label %}</td>
         <td class="text-right"><div class="flex items-center justify-end gap-1.5">
           {% if may_edit_lists %}<form method="post" action="{% url 'processes:item_remove' item.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-icon size-7 text-neutral-400 hover:text-danger-text" aria-label="Take {{ p.title }} out of this folder" title="Take out of this folder">{% icon 'x' 'size-3.5' %}</button></form>{% endif %}

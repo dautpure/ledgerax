@@ -9,6 +9,7 @@ app_name = "processes"
 urlpatterns = [
     path("processes/", views.index, name="index"),
     path("processes/timeline/", views.timeline, name="timeline"),
+    path("processes/folders/", views.explorer, name="explorer"),
     path("processes/section/<slug:slug>/", views.section, name="section"),
     path("processes/my/new/", list_views.folder_new, name="folder_new"),
     path("processes/my/<int:pk>/rename/", list_views.folder_rename, name="folder_rename"),

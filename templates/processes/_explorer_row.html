@@ -1,6 +1,6 @@
 {% load ui %}{% with p=row.process %}
 <li class="group/row relative" data-explorer-item data-search="{{ p.search_text }}">
-  <a href="{% url 'processes:detail' p.code %}{% if folder %}?folder={{ folder }}{% endif %}" hx-get="{% url 'processes:detail' p.code %}" hx-target="#process-panel" hx-swap="innerHTML"
+  <a href="{% url 'processes:detail' p.code %}{% if folder %}?folder={{ folder }}{% endif %}" data-open-process="{% url 'processes:detail' p.code %}"
      class="flex items-center gap-2 rounded-md py-1 pr-14 pl-2 text-[13px] leading-5 hover:bg-neutral-100 {% if p.built %}text-neutral-700{% else %}text-neutral-400{% endif %}" title="{{ row.label }}">
     {% include "processes/_dot.html" with state=row.state %}
     <span class="min-w-0 flex-1 truncate">{{ p.title }}</span>

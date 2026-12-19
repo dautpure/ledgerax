@@ -37,8 +37,8 @@ there also updates the process.
 
 Not every process has a date: issuing a credit note or posting a journal
 entry happens whenever it is needed. That is why the page has two ways in:
-the **timeline** for dated processes, and the **folder panel** on the left,
-which lists every process by section, dated or not. You can also make your
+the **timeline** for dated processes, and the **folder panel** that opens
+when you click *Processes* in the sidebar, which lists every process by section, dated or not. You can also make your
 own folders under **My processes**, for example a *Month-end routine*, and
 put any standard process in them.
 
@@ -46,7 +46,8 @@ put any standard process in them.
 
 ### See what needs doing
 
-1. Click *Overview → Processes* in the sidebar. The red number next to it is
+1. Click *Overview → Processes* in the sidebar, then **All processes** in
+   the panel that opens. The red number next to it is
    how many processes need action (overdue or due within 6 weeks).
 2. The four counters at the top are also tabs: click **Needs action**,
    **All processes**, **Done this year** or **Coming soon** to filter the
@@ -56,8 +57,10 @@ put any standard process in them.
 
 ### Find a process in the folder panel
 
-1. The panel on the left of the Processes page has three parts: **All
-   processes** (the overview), **My processes** (your own folders) and
+1. Click *Processes* in the sidebar. A folder panel slides out next to the
+   sidebar, on any page. It closes when you click somewhere else, press Esc
+   or click *Processes* again. It has three parts: **All
+   processes** (opens the Processes page), **My processes** (your own folders) and
    **Standard processes**, one folder per section (Sales, Purchases,
    Bookkeeping, Accounting, Team, Payroll, Company & group).
 2. Click the arrow next to a folder to see its processes. The coloured dot is
@@ -65,7 +68,7 @@ put any standard process in them.
    means the process has dates on the timeline.
 3. Point at a process and click **Start →** to open its screen straight
    away, or click its name to open its panel.
-4. Click a folder's name to open it on the right: its cards, a strip with
+4. Click a folder's name to open it as a page: its cards, a strip with
    the twelve months of this year (green tick = all done, red = overdue, a
    number = deadlines still open) and the **Two ways to start** note.
 5. Type in **Find a process…** at the top of the panel. Check: only folders

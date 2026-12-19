@@ -76,9 +76,19 @@
     apply();
   }
 
-  // --- Folder side panel: find a process ------------------------------------
-  const explorer = document.querySelector("[data-proc-explorer]");
-  if (explorer) {
+  const panel = document.getElementById("process-panel");
+
+  // --- Process folders flyout (opened from "Processes" in the sidebar) -------
+  const flyout = document.getElementById("process-flyout");
+  const toggle = document.querySelector("[data-process-flyout-toggle]");
+  const closeFlyout = () => {
+    if (!flyout || flyout.classList.contains("hidden")) return false;
+    flyout.classList.add("hidden");
+    flyout.innerHTML = "";
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
+    return true;
+  };
+  const initExplorer = (explorer) => {
     const box = explorer.querySelector("[data-explorer-search]");
     const folders = [...explorer.querySelectorAll("details")];
     const wasOpen = new Map(folders.map((d) => [d, d.open]));
@@ -101,10 +111,36 @@
     });
     // Remember folders the user opens or closes by hand while not searching.
     folders.forEach((d) => d.addEventListener("toggle", () => { if (!box.value) wasOpen.set(d, d.open); }));
+    box.focus();
+  };
+  if (toggle && flyout) {
+    // A second click on "Processes" closes the flyout instead of reloading it.
+    toggle.addEventListener("htmx:beforeRequest", (e) => {
+      if (!flyout.classList.contains("hidden")) {
+        e.preventDefault();
+        closeFlyout();
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (flyout.classList.contains("hidden")) return;
+      if (e.target.closest("[data-flyout-close]")) { closeFlyout(); return; }
+      const open = e.target.closest("[data-open-process]");
+      if (open && flyout.contains(open) && panel && window.htmx) {
+        // On the Processes page: show the process in its panel instead of reloading.
+        e.preventDefault();
+        closeFlyout();
+        window.htmx.ajax("GET", open.dataset.openProcess, { target: panel, swap: "innerHTML" });
+        return;
+      }
+      if (!flyout.contains(e.target) && !toggle.contains(e.target)) closeFlyout();
+    });
+    // Focus moving out of the flyout (Tab) closes it too.
+    flyout.addEventListener("focusout", (e) => {
+      if (e.relatedTarget && !flyout.contains(e.relatedTarget) && !toggle.contains(e.relatedTarget)) closeFlyout();
+    });
   }
 
   // --- Detail panel ----------------------------------------------------------
-  const panel = document.getElementById("process-panel");
   const closePanel = () => {
     if (!panel || !panel.firstElementChild) return false;
     panel.innerHTML = "";
@@ -122,7 +158,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if (pop && !pop.classList.contains("hidden")) closePop();
-    else closePanel();
+    else if (!closeFlyout()) closePanel();
   });
 
   // --- Timeline: keep the chosen month in view ------------------------------
@@ -138,7 +174,12 @@
 
   document.body.addEventListener("htmx:afterSwap", (e) => {
     const target = e.detail.target;
-    if (pop && target === pop) {
+    if (flyout && target === flyout) {
+      flyout.classList.remove("hidden");
+      if (toggle) toggle.setAttribute("aria-expanded", "true");
+      const explorer = flyout.querySelector("[data-proc-explorer]");
+      if (explorer) initExplorer(explorer);
+    } else if (pop && target === pop) {
       pop.classList.remove("hidden");
       place();
     } else if (target && target.id === "timeline") {

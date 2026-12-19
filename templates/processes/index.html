@@ -3,14 +3,9 @@
 {% block title %}Processes{% endblock %}
 {% block crumb %}Processes{% endblock %}
 {% block content %}
-<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
-  {% include "processes/_explorer.html" %}
-  <div class="min-w-0">
-    {% if view == "section" %}{% include "processes/_folder_section.html" %}
-    {% elif view == "mine" %}{% include "processes/_folder_mine.html" %}
-    {% else %}{% include "processes/_overview.html" %}{% endif %}
-  </div>
-</div>
+{% if view == "section" %}{% include "processes/_folder_section.html" %}
+{% elif view == "mine" %}{% include "processes/_folder_mine.html" %}
+{% else %}{% include "processes/_overview.html" %}{% endif %}
 
 {# Detail panel: filled by HTMX when a card is opened #}
 <div id="process-panel" data-process-panel>{% if open_row %}{% include "processes/_panel.html" with row=open_row %}{% endif %}</div>

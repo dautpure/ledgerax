@@ -1,5 +1,9 @@
 {% load ui %}
-<nav class="card lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] flex flex-col overflow-hidden" aria-label="Process folders" data-proc-explorer id="process-explorer">
+<nav class="flex h-full flex-col overflow-hidden" aria-label="Process folders" data-proc-explorer id="process-explorer">
+  <div class="flex items-center justify-between gap-2 px-4 pt-4">
+    <h2 class="text-sm font-semibold text-neutral-900">Processes</h2>
+    <button type="button" class="btn btn-ghost btn-icon size-7" data-flyout-close aria-label="Close">{% icon 'x' 'size-4' %}</button>
+  </div>
   <div class="border-b border-neutral-100 p-3">
     <label class="relative block">
       <span class="sr-only">Find a process</span>
@@ -21,7 +25,7 @@
         <details class="relative">
           <summary class="btn btn-ghost btn-icon size-6 cursor-pointer list-none" aria-label="Rename {{ my.folder.name }}" title="Rename">{% icon 'pencil' 'size-3.5' %}</summary>
           <form method="post" action="{% url 'processes:folder_rename' my.folder.pk %}" class="card absolute right-0 z-30 mt-1 w-64 space-y-2 p-3">{% csrf_token %}
-            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="hidden" name="next" value="{{ back }}">
             <label class="label" for="root-name">Name of your list</label>
             <input id="root-name" name="name" value="{{ my.folder.name }}" maxlength="80" required class="input h-8">
             <button class="btn btn-primary btn-sm w-full">Rename</button>

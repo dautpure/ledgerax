@@ -63,6 +63,7 @@
         {% for item in section.items %}{% if not item.payroll_only or tenant.sees_payroll %}{% if not item.admin_only or tenant.is_account_admin %}
         <li>
           <a class="nav-link" href="{% if item.url_name %}{% url item.url_name %}{% else %}{% url 'web:coming_soon' item.slug %}{% endif %}"
+             {% if item.slug == "processes" and tenant.company %}hx-get="{% url 'processes:explorer' %}{% if request.GET.folder %}?folder={{ request.GET.folder|urlencode }}{% endif %}" hx-target="#process-flyout" hx-swap="innerHTML" data-process-flyout-toggle aria-haspopup="dialog" aria-controls="process-flyout"{% endif %}
              {% if active_nav == item.slug %}aria-current="page"{% endif %}>
             {% icon item.icon 'size-4' %}
             <span class="flex-1">{{ item.label }}</span>
@@ -76,6 +77,7 @@
     </nav>
 
     <div id="section-pop" class="popover hidden max-h-[70vh] overflow-y-auto" role="dialog" aria-label="Processes in this section"></div>
+    <div id="process-flyout" class="fixed inset-y-0 left-64 z-40 hidden w-80 max-w-[calc(100vw-16rem)] border-r border-neutral-200 bg-white shadow-menu" role="dialog" aria-label="Process folders"></div>
     {% if tenant.company and tenant.modules.hidden %}
     <a href="{% url 'web:company_view' tenant.company.pk %}#modules" class="flex items-center gap-2 border-t border-white/[0.06] px-5 py-2.5 text-[11px] text-neutral-500 transition-colors hover:text-white" id="hidden-modules-link">
       {% icon 'settings' 'size-3.5' %}<span>{{ tenant.modules.hidden|length }} module{{ tenant.modules.hidden|length|pluralize }} hidden</span><span class="ml-auto font-medium text-brand-300">Manage</span>
