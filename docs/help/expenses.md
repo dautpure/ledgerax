@@ -56,5 +56,6 @@ expense shows as void. Then enter it again correctly.
 
 ## Good to know
 
-Keep the receipt (photo or PDF) with your records for 7 years. Uploading
-receipt photos to Ledgerax comes in a later phase.
+Keep the receipt (photo or PDF) with your records for 7 years. Faster: take
+a photo in the [Receipt inbox](receipts.md) and Ledgerax fills in the expense
+for you.

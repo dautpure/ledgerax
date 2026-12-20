@@ -22,11 +22,18 @@ from ledgerax.books.models import VatPeriod
 from ledgerax.books.posting import PostingError
 from ledgerax.books.reports import balance_of
 from ledgerax.purchases.models import Bill, Expense
+from ledgerax.receipts.models import Receipt
 from ledgerax.sales.models import Invoice
 from ledgerax.web.access import company_view, shell
 
 #: Document kinds that can be linked, with their model.
-KINDS = {"invoice": Invoice, "bill": Bill, "expense": Expense, "vat": VatPeriod}
+KINDS = {
+    "invoice": Invoice,
+    "bill": Bill,
+    "expense": Expense,
+    "vat": VatPeriod,
+    "receipt": Receipt,
+}
 #: Status filter tabs on the bank lines screen.
 TABS = [("todo", "To match"), ("matched", "Matched"), ("all", "All")]
 
@@ -158,7 +165,7 @@ def transaction_detail(request: HttpRequest, pk: int) -> HttpResponse:
     )
     company = request.company  # type: ignore[attr-defined]
     kind = request.GET.get("kind", "invoice" if tx.amount > 0 else "bill")
-    kind = kind if kind in KINDS else "invoice"
+    kind = kind if kind in KINDS and kind != "receipt" else "invoice"
     q = request.GET.get("q", "")
     remaining = tx.remaining
     context = {
@@ -262,6 +269,8 @@ def link(request: HttpRequest, pk: int) -> HttpResponse:
             m = services.link_bill(tx, doc, amount, user)  # type: ignore[arg-type]
         elif kind == "expense":
             m = services.link_expense(tx, doc, user)  # type: ignore[arg-type]
+        elif kind == "receipt":
+            m = services.link_receipt(tx, doc, user)[-1]  # type: ignore[arg-type]
         else:
             m = services.link_vat(tx, doc, amount, user)  # type: ignore[arg-type]
     except (services.BankError, PostingError) as exc:

@@ -88,6 +88,7 @@ NAVIGATION: tuple[NavSection, ...] = (
     NavSection(
         "Purchases",
         (
+            NavItem("Receipt inbox", "receipts", "receipt", url_name="receipts:inbox"),
             NavItem("Suppliers", "suppliers", "building", url_name="crm:suppliers"),
             NavItem("Bills", "bills", "inbox", url_name="purchases:bills"),
             NavItem("Expenses", "expenses", "card", url_name="purchases:expenses"),

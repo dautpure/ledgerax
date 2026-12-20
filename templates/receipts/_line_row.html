@@ -1,0 +1,8 @@
+<tr class="align-top">
+  <td>{% for h in f.hidden_fields %}{{ h }}{% endfor %}{{ f.description }}</td>
+  <td>{{ f.account }}{% for e in f.account.errors %}<p class="mt-1 text-xs text-danger-text">{{ e }}</p>{% endfor %}</td>
+  <td>{{ f.tax_rate }}{% for e in f.tax_rate.errors %}<p class="mt-1 text-xs text-danger-text">{{ e }}</p>{% endfor %}</td>
+  <td>{{ f.net }}{% for e in f.net.errors %}<p class="mt-1 text-xs text-danger-text">{{ e }}</p>{% endfor %}</td>
+  <td>{{ f.vat }}{% for e in f.vat.errors %}<p class="mt-1 text-xs text-danger-text">{{ e }}</p>{% endfor %}</td>
+  <td class="pt-5 text-center">{% if f.DELETE %}<label class="text-neutral-400 hover:text-danger-text" title="Remove line">{{ f.DELETE }}<span class="sr-only">Remove</span></label>{% endif %}</td>
+</tr>

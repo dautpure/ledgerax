@@ -62,6 +62,7 @@ nav:
           - Timesheets: help/timesheets.md
           - Hours criterion (urencriterium): help/hours-criterion.md
       - Purchases:
+          - Receipt inbox: help/receipts.md
           - Bills: help/bills.md
           - Expenses: help/expenses.md
       - Bookkeeping:
@@ -127,6 +128,7 @@ nav:
           - 2. Book a supplier bill: academy/purchases/02-book-a-supplier-bill.md
           - 3. Receipts and costs paid privately: academy/purchases/03-receipts-and-private-payments.md
           - 4. Buying from abroad (reverse charge): academy/purchases/04-foreign-suppliers.md
+          - 5. Scan receipts instead of typing: academy/purchases/05-scan-receipts.md
       - Bank reconciliation:
           - Overview: academy/bank-reconciliation/index.md
           - 1. Why reconcile: academy/bank-reconciliation/01-why-reconcile.md

@@ -1,0 +1,14 @@
+{% load ui %}
+{% for r in receipts %}
+<tr{% if forloop.first and reading %} hx-get="{% url 'receipts:inbox' %}?tab={{ tab }}" hx-trigger="every 3s" hx-target="#receipt-rows" hx-swap="innerHTML"{% endif %}>
+  <td class="whitespace-nowrap text-neutral-600 tabular-nums">{{ r.created_at|date:"d-m H:i" }}</td>
+  <td><a href="{% url 'receipts:review' r.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{% if r.supplier_name %}{{ r.supplier_name }}{% else %}{{ r.file_name|truncatechars:40 }}{% endif %}</a>{% if r.source == "camera" %} <span class="text-xs text-neutral-400">photo</span>{% endif %}</td>
+  <td class="whitespace-nowrap text-neutral-600 tabular-nums">{{ r.receipt_date|date:"d-m-Y" }}</td>
+  <td class="text-neutral-600">{% if r.status == "reading" %}…{% else %}{{ r.get_read_method_display }}{% endif %}</td>
+  <td>{% if r.status == "reading" %}<span class="badge badge-sent">Reading…</span>{% elif r.status == "to_review" %}{% if r.read_note %}<span class="badge badge-warning">Type in</span>{% else %}<span class="badge badge-warning">To review</span>{% endif %}{% elif r.status == "booked" %}<span class="badge badge-paid">Booked as {{ r.get_booked_as_display|lower }}</span>{% else %}<span class="badge badge-draft">Rejected</span> <span class="text-xs text-neutral-500">{{ r.reject_reason }}</span>{% endif %}</td>
+  <td class="num text-neutral-600">{% if r.lines %}{{ r.vat_total|eur }}{% endif %}</td>
+  <td class="num font-medium">{% if r.total is not None %}{{ r.total|eur }}{% endif %}</td>
+</tr>
+{% empty %}
+<tr><td colspan="7"><div class="empty"><span class="empty-icon">{% icon 'receipt' 'size-5' %}</span><p class="mt-4 text-sm font-semibold text-neutral-900">{% if tab == "open" %}Nothing to review{% else %}Nothing here yet{% endif %}</p><p class="mt-1 text-sm text-neutral-500">{% if tab == "open" %}Add a receipt above; it shows here once it is read.{% endif %}</p></div></td></tr>
+{% endfor %}
