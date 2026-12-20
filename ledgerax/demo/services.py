@@ -38,6 +38,7 @@ from ledgerax.demo.factories import (
 )
 from ledgerax.demo.owner_demo import seed_company_owner
 from ledgerax.demo.payroll_demo import seed_company_payroll
+from ledgerax.demo.receipts_demo import seed_company_receipts
 from ledgerax.payroll.models import Employee
 from ledgerax.plans.models import Plan
 from ledgerax.purchases.models import Bill, Expense
@@ -263,6 +264,8 @@ def _seed_account() -> DemoSummary:
     for company in operating:
         seed_company_attachments(company, owner)  # type: ignore[arg-type]
     seed_company_owner(sole, owner, werk_bvs[0])  # type: ignore[arg-type]
+    # The receipt inbox: one to review, an e-invoice and a ticket booked, one rejected.
+    seed_company_receipts(sole, owner)  # type: ignore[arg-type]
     seed_process_lists(owner, account)  # type: ignore[arg-type]
     # Ledgerax's own monthly plan invoices to this customer (paid, open, overdue).
     seed_account_billing(account)  # type: ignore[arg-type]
@@ -276,7 +279,7 @@ def _seed_account() -> DemoSummary:
         time_entries=books.time_entries,
         invoices=Invoice.objects.filter(account_id=account_id).count(),
         bills=Bill.objects.filter(account_id=account_id).count(),
-        expenses=books.expenses,
+        expenses=Expense.objects.filter(account_id=account_id).count(),
         items=books.items,
         bank_lines=bank_lines,
         employees=employees,

@@ -1,0 +1,128 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Review receipt{% endblock %}
+{% block crumb %}Receipt inbox{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <a href="{% url 'receipts:inbox' %}" class="text-[13px] font-medium text-neutral-500 hover:text-brand-700">← Receipt inbox</a>
+    <h1 class="page-title mt-1">{% if receipt.supplier_name %}{{ receipt.supplier_name }}{% else %}{{ receipt.file_name }}{% endif %}</h1>
+    <p class="page-subtitle">
+      {% if receipt.status == "reading" %}Being read…{% elif receipt.status == "booked" %}Booked as {{ receipt.get_booked_as_display|lower }} on {{ receipt.booked_at|date:"d-m-Y" }}.{% elif receipt.status == "rejected" %}Rejected: {{ receipt.reject_reason }}. The file is kept.{% else %}Check what was read against the receipt, correct anything that's wrong, then book it.{% endif %}
+      {% if receipt.read_method == "einvoice" %}Read from the e-invoice (exact).{% elif receipt.read_method == "ai" %}Read by AI: check it.{% endif %}
+    </p>
+  </div>
+  {% if next_open and receipt.status != "to_review" %}<a href="{% url 'receipts:review' next_open.pk %}" class="btn btn-secondary">Next to review {% icon 'arrow-right' 'size-4' %}</a>{% endif %}
+</div>
+
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-5">
+  <section class="card overflow-hidden xl:col-span-2 xl:sticky xl:top-20 xl:self-start">
+    <div class="card-header"><h2 class="card-title">{{ file.name|default:"No file" }}</h2>{% if file %}<a href="{% url 'attachments:download' file.pk %}" target="_blank" rel="noopener" class="text-xs font-medium text-brand-700">Open {% icon 'arrow-right' 'size-3.5 inline' %}</a>{% endif %}</div>
+    <div class="bg-neutral-50">
+      {% if file.is_image %}<img src="{% url 'attachments:download' file.pk %}" alt="The receipt" class="mx-auto max-h-[75vh] w-auto">
+      {% elif file.is_pdf %}<iframe src="{% url 'attachments:download' file.pk %}" title="The receipt" class="h-[75vh] w-full"></iframe>
+      {% elif file %}<p class="p-6 text-sm text-neutral-600">{{ file.extension }} file. <a class="font-medium text-brand-700" href="{% url 'attachments:download' file.pk %}?download=1">Download</a> to view it.</p>{% endif %}
+    </div>
+  </section>
+
+  <div class="space-y-6 xl:col-span-3">
+    {% if receipt.read_note and receipt.is_open %}<p class="alert-warning">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<span>{{ receipt.read_note }}</span></p>{% endif %}
+
+    {% if checks %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Checks</h2></div>
+      <ul class="divide-y divide-neutral-100">
+        {% for c in checks %}
+        <li class="flex items-start gap-2.5 px-5 py-2.5 text-sm {% if c.level == 'error' %}text-danger-text{% elif c.level == 'warn' %}text-warning-text{% else %}text-neutral-700{% endif %}">
+          {% if c.level == 'ok' %}{% icon 'check' 'size-4 mt-0.5 shrink-0 text-success-text' %}{% else %}{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}{% endif %}
+          <span>{{ c.message }}{% if c.link %} <a class="font-medium underline" href="{{ c.link }}">Open</a>{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if has_duplicate and editable %}<div class="border-t border-neutral-100 px-5 py-3"><form method="post" action="{% url 'receipts:not_duplicate' receipt.pk %}">{% csrf_token %}<button class="btn btn-secondary btn-sm">Not a duplicate</button></form></div>{% endif %}
+    </section>
+    {% endif %}
+
+    {% if receipt.status == "booked" %}
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Booked</h2></div>
+      {% if receipt.bill %}
+        <p class="card-body text-sm"><a class="font-medium text-brand-700" href="{% url 'purchases:bill_detail' receipt.bill.pk %}">Bill {{ receipt.bill.supplier_reference }} · {{ receipt.bill.contact.name }}</a> · <span class="tabular-nums">{{ receipt.bill.total|eur }}</span></p>
+      {% else %}
+      <table class="table"><thead><tr><th>Expense</th><th>Account</th><th class="num">VAT</th><th class="num">Amount</th></tr></thead><tbody>
+        {% for e in expenses %}<tr><td><a class="font-medium text-brand-700" href="{% url 'purchases:expense_detail' e.pk %}">{{ e.description }}</a></td><td class="text-neutral-600">{{ e.expense_account.code }} {{ e.expense_account.name }}</td><td class="num">{{ e.vat_amount|eur }}</td><td class="num font-medium">{{ e.gross_amount|eur }}</td></tr>{% endfor %}
+      </tbody></table>
+      {% endif %}
+      <p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">Paid from the bank? The bank line shows this as a suggestion once the statement is uploaded.</p>
+    </section>
+    {% endif %}
+
+    {% if receipt.status == "to_review" or receipt.status == "reading" %}
+    <form method="post" class="space-y-6">{% csrf_token %}
+      <fieldset {% if not editable %}disabled{% endif %} class="space-y-6">
+      <section class="card">
+        <div class="card-header"><h2 class="card-title">Details</h2>{% if receipt.contact %}<span class="text-xs text-neutral-500">Known supplier: {{ receipt.contact.name }}</span>{% elif receipt.supplier_name %}<span class="text-xs text-neutral-500">New supplier</span>{% endif %}</div>
+        <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="sm:col-span-2">{% include "web/_form_errors.html" %}</div>
+          {% include "web/_field.html" with field=form.supplier_name %}
+          {% include "web/_field.html" with field=form.receipt_date %}
+          {% include "web/_field.html" with field=form.total %}
+          {% include "web/_field.html" with field=form.number %}
+          {% include "web/_field.html" with field=form.supplier_vat %}
+          {% include "web/_field.html" with field=form.supplier_kvk %}
+          {% include "web/_field.html" with field=form.due_date %}
+          {% if receipt.card_last4 %}<div><p class="label">Paid with card</p><p class="text-sm tabular-nums text-neutral-700">•••• {{ receipt.card_last4 }}</p></div>{% endif %}
+        </div>
+      </section>
+
+      <section class="card overflow-hidden" data-formset="{{ formset.prefix }}">
+        <div class="card-header"><h2 class="card-title">VAT lines</h2><span class="text-xs text-neutral-500">One line per VAT rate on the receipt. Each becomes its own expense.</span></div>
+        {{ formset.management_form }}
+        {% for e in formset.non_form_errors %}<p class="alert-error m-4">{{ e }}</p>{% endfor %}
+        <table class="table table-fixed">
+          <thead><tr><th class="w-[18%]">Description</th><th>Cost account</th><th class="w-36">VAT rate</th><th class="w-32 text-right">Excl. VAT</th><th class="w-28 text-right">VAT</th><th class="w-8"><span class="sr-only">Remove</span></th></tr></thead>
+          <tbody data-formset-body>{% for f in formset %}{% include "receipts/_line_row.html" with f=f %}{% endfor %}</tbody>
+        </table>
+        <template>{% include "receipts/_line_row.html" with f=formset.empty_form %}</template>
+        {% if editable %}<div class="border-t border-neutral-100 px-4 py-3"><button type="button" class="btn btn-ghost btn-sm" data-formset-add>{% icon 'plus' 'size-4' %} Add line</button></div>{% endif %}
+      </section>
+
+      {% if editable %}
+      <section class="card">
+        <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {% include "web/_field.html" with field=book_form.kind %}
+          {% include "web/_field.html" with field=book_form.paid_from %}
+          {% if low %}<div class="sm:col-span-2 rounded-lg bg-warning-bg px-3.5 py-3">{% include "web/_field.html" with field=book_form.confirmed %}</div>{% endif %}
+        </div>
+        <div class="flex flex-wrap justify-end gap-2 border-t border-neutral-100 px-5 py-3.5">
+          <button class="btn btn-secondary" name="action" value="save">Save</button>
+          <button class="btn btn-primary" name="action" value="book">{% icon 'check' 'size-4' %} Book</button>
+        </div>
+      </section>
+      {% endif %}
+      </fieldset>
+    </form>
+
+    {% if editable %}
+    <section class="card card-body flex flex-wrap items-end justify-between gap-4">
+      <form method="post" action="{% url 'receipts:reject' receipt.pk %}" class="flex items-end gap-2">{% csrf_token %}
+        {% include "web/_field.html" with field=reject_form.reason %}
+        <button class="btn btn-danger">Reject</button>
+      </form>
+      <form method="post" action="{% url 'receipts:read_again' receipt.pk %}">{% csrf_token %}<button class="btn btn-ghost btn-sm">{% icon 'repeat' 'size-4' %} Read again</button></form>
+    </section>
+    {% endif %}
+    {% endif %}
+
+  </div>
+</div>
+{% include "sales/_lines_script.html" %}
+<script>
+  // "Book as" bill doesn't need "paid from".
+  const kind = document.getElementById("id_kind"), paid = document.getElementById("id_paid_from");
+  if (kind && paid) {
+    const sync = () => { paid.closest("div").style.display = kind.value === "bill" ? "none" : ""; };
+    kind.addEventListener("change", sync); sync();
+  }
+</script>
+{% endblock %}

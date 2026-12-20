@@ -199,6 +199,11 @@ class AppStack(Stack):
             runtime_platform=ecs.RuntimePlatform(cpu_architecture=ecs.CpuArchitecture.X86_64),
         )
         data.documents_bucket.grant_read_write(task.task_role)
+        # Receipt inbox: photos and PDFs are read by Claude on Amazon Bedrock in
+        # this account and region (the model must be enabled in the Bedrock console).
+        task.task_role.add_to_principal_policy(
+            iam.PolicyStatement(actions=["bedrock-mantle:CreateInference"], resources=["*"])
+        )
 
         base_env = {
             "DJANGO_SETTINGS_MODULE": f"config.settings.{'prod' if prod else 'staging'}",
@@ -210,6 +215,8 @@ class AppStack(Stack):
             "DB_NAME": DB_NAME,
             "DOCUMENTS_BUCKET": data.documents_bucket.bucket_name,
             "AWS_REGION": env_cfg.region,
+            "LEDGERAX_RECEIPT_AI": "bedrock",
+            "LEDGERAX_RECEIPT_AI_REGION": env_cfg.region,
         }
         common_secrets = {"DJANGO_SECRET_KEY": ecs.Secret.from_secrets_manager(django_secret)}
         assert data.master_secret is not None

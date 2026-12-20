@@ -1,0 +1,71 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Receipt inbox{% endblock %}
+{% block crumb %}Receipt inbox{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Receipt inbox</h1>
+    <p class="page-subtitle">Snap or upload receipts and supplier invoices. Ledgerax reads them; you check and book. Nothing is booked until you press Book.</p>
+  </div>
+</div>
+
+{% if can_write %}
+<div class="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+  <form method="post" action="{% url 'receipts:upload' %}" enctype="multipart/form-data" class="card card-body lg:col-span-2" id="drop-form">{% csrf_token %}
+    <input type="hidden" name="source" value="upload" id="id_source">
+    <label for="id_files" id="drop-zone" class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-neutral-200 px-6 py-8 text-center hover:border-brand-300 hover:bg-brand-50/40">
+      <span class="empty-icon">{% icon 'upload' 'size-5' %}</span>
+      <span class="text-sm font-semibold text-neutral-900">Drop receipts here or click to choose</span>
+      <span class="text-xs text-neutral-500">Photos (JPG, PNG, WebP), PDFs and e-invoices (UBL XML). Up to 10 files at once, 20 MB each.</span>
+    </label>
+    <input id="id_files" type="file" name="files" multiple accept="{{ accept }}" class="sr-only">
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+      <label for="id_camera" class="btn btn-primary">{% icon 'receipt' 'size-4' %} Take photo</label>
+      <input id="id_camera" type="file" name="files" accept="image/*" capture="environment" class="sr-only">
+      <span class="text-xs text-neutral-500">On a phone this opens the camera. Lay the receipt flat, in good light.</span>
+    </div>
+  </form>
+  <div class="card card-body">
+    <h2 class="card-title">AI scans this month</h2>
+    {% if usage.limit is None %}
+      <p class="mt-2 text-2xl font-semibold tabular-nums text-neutral-900">{{ usage.used }}</p>
+      <p class="text-xs text-neutral-500">Your plan has no scan limit.</p>
+    {% else %}
+      <p class="mt-2 text-2xl font-semibold tabular-nums text-neutral-900">{{ usage.used }} <span class="text-base font-normal text-neutral-500">of {{ usage.limit }}</span></p>
+      <div class="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100"><div class="h-2 rounded-full {% if usage.reached %}bg-danger-text{% elif usage.near %}bg-warning-text{% else %}bg-brand-500{% endif %}" style="width: {{ usage.share }}%"></div></div>
+      {% if usage.reached %}<p class="mt-2 text-xs text-neutral-600">{% if usage.enforced %}All scans used: new photos are kept but not read until next month.{% else %}All included scans used. Receipts are still read this month.{% endif %} <a class="font-medium text-brand-700" href="{% url 'web:plan' %}">See plans</a></p>{% endif %}
+    {% endif %}
+    <p class="mt-3 text-xs text-neutral-500">E-invoices are read exactly and never count as a scan.{% if not ai_on %} AI reading is off here: type the details of photos in yourself.{% endif %}</p>
+    <p class="mt-3 border-t border-neutral-100 pt-3 text-xs text-neutral-500">{% icon 'inbox' 'size-3.5 inline' %} E-mailing receipts to your own inbox address is coming next.</p>
+  </div>
+</div>
+{% endif %}
+
+<div class="mb-4 flex items-center justify-between">
+  <nav class="flex gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Filter">
+    {% for key, label, count in tabs %}<a href="?tab={{ key }}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == key %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">{{ label }} <span class="tabular-nums text-neutral-400">{{ count }}</span></a>{% endfor %}
+  </nav>
+</div>
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Received</th><th>Supplier or shop</th><th>Date</th><th>Read by</th><th>Status</th><th class="num">VAT</th><th class="num">Total</th></tr></thead>
+    <tbody id="receipt-rows">{% include "receipts/_rows.html" %}</tbody>
+  </table>
+</div>
+<script>
+  // Choosing files (or taking a photo) sends them straight away.
+  const form = document.getElementById("drop-form");
+  if (form) {
+    const files = document.getElementById("id_files");
+    const camera = document.getElementById("id_camera");
+    files.addEventListener("change", () => { camera.disabled = true; form.submit(); });
+    camera.addEventListener("change", () => { files.disabled = true; document.getElementById("id_source").value = "camera"; form.submit(); });
+    const zone = document.getElementById("drop-zone");
+    zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("border-brand-400"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("border-brand-400"));
+    zone.addEventListener("drop", (e) => { e.preventDefault(); files.files = e.dataTransfer.files; camera.disabled = true; form.submit(); });
+  }
+</script>
+{% endblock %}

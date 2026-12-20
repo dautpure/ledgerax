@@ -53,6 +53,8 @@ class Plan(models.Model):
         max_companies: Companies an account on this plan may have; empty for
             no limit.
         max_users: Users an account on this plan may have; empty for no limit.
+        max_receipt_scans: Receipts the AI may read per account per month;
+            empty for no limit.
         features: Features included in the plan.
         is_active: Inactive plans stay on existing accounts but are not offered.
         is_default: The plan every new self sign-up starts on; only one plan
@@ -65,6 +67,13 @@ class Plan(models.Model):
     monthly_price = models.DecimalField(max_digits=18, decimal_places=2, default=0)
     max_companies = models.PositiveIntegerField(null=True, blank=True)
     max_users = models.PositiveIntegerField(null=True, blank=True)
+    max_receipt_scans = models.PositiveIntegerField(
+        "AI receipt scans per month",
+        null=True,
+        blank=True,
+        help_text="Receipts read by AI per account per calendar month; empty for no limit. "
+        "E-invoices don't count.",
+    )
     features = models.ManyToManyField(Feature, blank=True, related_name="plans")
     is_active = models.BooleanField(default=True)
     is_default = models.BooleanField(

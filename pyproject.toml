@@ -5,6 +5,8 @@ description = "Bookkeeping, invoicing, VAT and compliance for Dutch freelancers 
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "anthropic[bedrock]>=2.23.0",
+    "defusedxml>=0.7.1",
     "django>=6.1,<6.2",
     "django-environ>=0.14.0",
     "django-htmx>=1.29.0",
@@ -14,6 +16,7 @@ dependencies = [
     "gunicorn>=27.0.1",
     "markdown>=3.10",
     "mozilla-django-oidc>=5.0.2",
+    "pillow>=13.0.0",
     "psycopg[binary]>=3.3.9",
     "pyyaml>=6.0",
     "reportlab>=4.4",
@@ -34,6 +37,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
     "ruff>=0.17.6",
+    "types-defusedxml>=0.7.0.20260504",
     "types-markdown>=3.11.4.20261206",
     "types-pyyaml>=6.0.12.20261122",
 ]

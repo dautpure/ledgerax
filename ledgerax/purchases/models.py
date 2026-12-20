@@ -183,6 +183,8 @@ class Expense(TaxedLineMixin, TenantModel):
         journal_entry: Posting made when saved.
         reversal_entry: Posting that cancelled it, if voided.
         vat_period: VAT quarter of the date.
+        receipt: Receipt inbox item it was booked from, if any. A receipt
+            with two VAT rates becomes two expenses.
         created_at: When entered.
     """
 
@@ -219,6 +221,13 @@ class Expense(TaxedLineMixin, TenantModel):
     )
     vat_period = models.ForeignKey(
         VatPeriod, null=True, blank=True, on_delete=models.RESTRICT, related_name="expenses"
+    )
+    receipt = models.ForeignKey(
+        "receipts.Receipt",
+        null=True,
+        blank=True,
+        on_delete=models.RESTRICT,
+        related_name="expenses",
     )
     created_at = models.DateTimeField(auto_now_add=True)
 

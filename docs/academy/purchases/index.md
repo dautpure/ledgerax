@@ -4,7 +4,7 @@ summary: Book supplier bills and receipts correctly, reclaim the VAT, and handle
 order: 4
 level: Basics
 audience: Anyone who books the company's costs.
-help_pages: [bills, expenses, customers-and-suppliers, tax-rates, bank]
+help_pages: [receipts, bills, expenses, customers-and-suppliers, tax-rates, bank]
 keywords: [kosten, inkoop, bonnen, voorbelasting]
 ---
 
