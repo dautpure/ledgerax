@@ -27,6 +27,7 @@ class PlanAdmin(admin.ModelAdmin):
         "monthly_price",
         "max_companies",
         "max_users",
+        "max_receipt_scans",
         "is_active",
         "is_default",
         "customer_count",

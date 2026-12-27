@@ -49,7 +49,10 @@ amount plus the invoice number or the customer's name) and applies your
 Open a line under **To match** and choose one of:
 
 * **Link** next to a **suggestion** (open invoices, bills, expenses and VAT
-  returns that fit by amount, number and name);
+  returns that fit by amount, number and name). A receipt from the
+  [Receipt inbox](receipts.md) with two VAT rates is two expenses but one card
+  payment: it is suggested as one **Receipt** match for the total and links
+  both expenses;
 * **find a document** yourself: pick Invoices, Bills, Expenses or VAT
   returns, search, and click **Link**. Type an amount to link only part;
 * **book to an account** for anything without a document: bank charges,
@@ -72,6 +75,7 @@ loan statement or bank advice that explains the line. See [Attachments and docum
 | Credit note (refund) | Accounts receivable against bank |
 | Bill | Accounts payable against bank |
 | Expense paid from the bank | Nothing new: the expense already booked it |
+| Receipt (several expenses) | Nothing new: each expense is linked for its own amount |
 | VAT return | VAT settlement account (1530) against bank |
 | Account | That account against bank |
 

@@ -22,8 +22,9 @@ How it is read:
 * **E-invoices** (UBL XML, also when embedded in a PDF) are read exactly,
   field by field. They never count as an AI scan.
 * **Photos and PDFs** are read by AI (Claude, running in Ledgerax's own AWS
-  account in the EU). Your plan includes a number of AI scans per month; see
-  *Settings → Plan*.
+  account in the EU). Your plan includes a number of AI scans per month
+  (Core 50, Advanced and Enterprise unlimited); the inbox shows how many you
+  used. See [Plan](plan.md).
 
 ## How to do it in Ledgerax
 

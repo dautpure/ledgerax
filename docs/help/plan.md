@@ -5,7 +5,7 @@ section: Settings and access
 order: 3
 screens: [web:plan]
 audience: customer admins
-keywords: [abonnement, subscription, pricing, prijs, core, advanced, enterprise, upgrade, limits, factuur, invoice, betaling]
+keywords: [scans, bonnetjes, receipt scans, abonnement, subscription, pricing, prijs, core, advanced, enterprise, upgrade, limits, factuur, invoice, betaling]
 ---
 
 # Plan
@@ -17,11 +17,11 @@ users you can have and which features are included. A freelancer with one
 company needs less than an entrepreneur with a holding, two BVs and an
 accountant.
 
-| Plan | Companies | Users |
-|---|---|---|
-| Core | 1 | 2 |
-| Advanced | up to 5 | 10 |
-| Enterprise | unlimited | unlimited |
+| Plan | Companies | Users | AI receipt scans a month |
+|---|---|---|---|
+| Core | 1 | 2 | 50 |
+| Advanced | up to 5 | 10 | unlimited |
+| Enterprise | unlimited | unlimited | unlimited |
 
 Each plan includes everything in the one before it. Features marked *Coming
 soon* are planned but not built yet.
@@ -54,3 +54,7 @@ invoice number (`LXB-…`).
   21% VAT.
 * Limits are shown but not enforced: on a plan that is too small you see a
   warning and keep working.
+* **AI receipt scans** count photos and PDFs read by AI in the
+  [Receipt inbox](receipts.md), per account per calendar month. E-invoices
+  are read without AI and never count. The inbox shows how many you used
+  this month; past the limit you get a warning and receipts are still read.

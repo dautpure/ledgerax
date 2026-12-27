@@ -4,7 +4,7 @@ summary: Upload statements, link every bank line to what it pays, and make the b
 order: 5
 level: Basics
 audience: Anyone who does the weekly or monthly bookkeeping.
-help_pages: [bank, invoices, bills, expenses, vat-returns, chart-of-accounts]
+help_pages: [bank, invoices, bills, expenses, receipts, vat-returns, chart-of-accounts]
 keywords: [bank, afletteren, reconciliation, matchen]
 ---
 

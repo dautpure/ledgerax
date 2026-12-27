@@ -123,6 +123,9 @@ or `plan`. The tree shows only what matches; **Enter** opens the first match,
   plans (price, limits, included features). Untick *Available now* for
   features not built yet; plans show them as "coming soon". The plan ticked
   *Default for new sign-ups* is where self sign-ups start.
+  *AI receipt scans per month* is the receipt inbox limit per account (empty
+  = no limit; Core starts at 50). Going over only warns, unless the
+  installation sets `LEDGERAX_RECEIPT_SCAN_LIMIT_MODE=enforce`.
 * **Sign-ups → Sign-ups and Join requests**: read-only lists. The customer's
   own admin decides on a request.
 * **Users**: everyone who can sign in. Open a user and use the *password* link
