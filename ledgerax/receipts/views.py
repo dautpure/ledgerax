@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 from ledgerax.attachments import services as attachments
 from ledgerax.books.chart import ensure_chart
 from ledgerax.purchases.models import Bill, Expense
-from ledgerax.receipts import checks, inbound, services
+from ledgerax.receipts import ai_access, checks, inbound, services
 from ledgerax.receipts.email_views import shown_address
 from ledgerax.receipts.forms import (
     BookForm,
@@ -80,10 +80,13 @@ def inbox(request: HttpRequest) -> HttpResponse:
     if request.headers.get("HX-Request"):
         return render(request, "receipts/_rows.html", context)
     base = _receipts(request)
+    account = request.company.account  # type: ignore[attr-defined]
     context |= {
         "tabs": [(k, label, base.filter(status__in=s).count()) for k, label, s in TABS],
-        "usage": services.scan_usage(request.company.account),  # type: ignore[attr-defined]
-        "ai_on": services.ai_enabled(),
+        "usage": services.scan_usage(account),
+        "ai_on": ai_access.model_for(account) is not None,
+        "ai_available": ai_access.available(),
+        "ai_request": ai_access.open_request(account),
         "accept": attachments.ACCEPT,
         "address": shown_address(request.company) if can_write(request) else "",  # type: ignore[attr-defined]
         "email_connected": inbound.connected(),
@@ -114,12 +117,16 @@ def upload(request: HttpRequest) -> HttpResponse:
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
         return redirect("receipts:inbox")
-    usage = services.scan_usage(request.company.account)  # type: ignore[attr-defined]
+    account = request.company.account  # type: ignore[attr-defined]
+    ai_on = ai_access.model_for(account) is not None
+    usage = services.scan_usage(account)
     n = len(added)
     messages.success(
-        request, f"{n} receipt{'s' if n != 1 else ''} added. Reading takes a few seconds."
+        request,
+        f"{n} receipt{'s' if n != 1 else ''} added."
+        + (" Reading takes a few seconds." if ai_on else ""),
     )
-    if usage.reached and services.ai_enabled():
+    if usage.reached and ai_on:
         if usage.enforced:
             messages.warning(
                 request,
@@ -132,6 +139,26 @@ def upload(request: HttpRequest) -> HttpResponse:
                 f"You have used {usage.used} of the {usage.limit} AI scans in your plan "
                 "this month.",
             )
+    return redirect("receipts:inbox")
+
+
+@company_view("receipts")
+@require_POST
+def ask_ai(request: HttpRequest) -> HttpResponse:
+    """Ask support to switch on AI reading for the account.
+
+    Args:
+        request: POST.
+
+    Returns:
+        A redirect to the inbox.
+    """
+    company = request.company  # type: ignore[attr-defined]
+    if ai_access.available() and ai_access.model_for(company.account) is None:
+        req = ai_access.ask(company, request.user)  # type: ignore[arg-type]
+        messages.success(
+            request, f"Request {req.number} sent. You see the answer under Help, Service requests."
+        )
     return redirect("receipts:inbox")
 
 

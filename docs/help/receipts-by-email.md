@@ -84,6 +84,7 @@ supplier's details under *Suppliers*.
   the attachments used.
 * At most 30 files per mail and 200 receipts by e-mail per company per day.
   Files up to 20 MB each.
-* Photos and PDFs count as AI scans, like uploaded ones. E-invoices don't.
+* Photos and PDFs are read by AI only when that is on for your account, and
+  then count as AI scans, like uploaded ones. E-invoices are always read.
 * Accountants with read-only access see the received mails but can't change the
   address.

@@ -56,6 +56,8 @@ invoice number (`LXB-…`).
   21% VAT.
 * Limits are shown but not enforced: on a plan that is too small you see a
   warning and keep working.
+* **AI reading of receipts** is off until you ask for it in the
+  [Receipt inbox](receipts.md). The number of scans applies once it is on.
 * **AI receipt scans** count photos and PDFs read by AI in the
   [Receipt inbox](receipts.md), per account per calendar month. E-invoices
   are read without AI and never count. The inbox shows how many you used

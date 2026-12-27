@@ -6,7 +6,9 @@ The customer admin is one of the account's users, ticked under *Users*
 (``is_admin``) or chosen on the platform's "Log in as" account page.
 """
 
-from django.contrib import admin
+from typing import Any
+
+from django.contrib import admin, messages
 from django.db.models import Count, IntegerField, OuterRef, QuerySet, Subquery
 from django.http import HttpRequest
 from django.urls import reverse
@@ -61,12 +63,13 @@ class AccountAdmin(admin.ModelAdmin):
         "name",
         "plan",
         "companies_and_users",
+        "ai_reading",
         "status",
         "created_at",
         "open_link",
     )
     list_display_links = ("name",)
-    list_filter = ("is_demo", "plan")
+    list_filter = ("is_demo", "plan", "receipt_ai_model")
     search_fields = ("name", "slug")
     readonly_fields = ("created_at",)
     inlines = (CompanyInline, AccountUserInline)
@@ -115,6 +118,38 @@ class AccountAdmin(admin.ModelAdmin):
         c = getattr(obj, "n_companies", 0) or 0
         u = getattr(obj, "n_users", 0) or 0
         return f"{c} compan{'y' if c == 1 else 'ies'} · {u} user{'' if u == 1 else 's'}"
+
+    @admin.display(description="AI receipts", ordering="receipt_ai_model")
+    def ai_reading(self, obj: Account) -> str:
+        """Show which AI model reads the account's receipts.
+
+        Args:
+            obj: The account row.
+
+        Returns:
+            The model's name, or "Off".
+        """
+        from ledgerax.receipts.ai_models import BY_CODE
+
+        model = BY_CODE.get(obj.receipt_ai_model)
+        return model.name if model else "Off"
+
+    def save_model(self, request: HttpRequest, obj: Account, form: Any, change: bool) -> None:
+        """Answer the customer's open requests when AI receipt reading is switched on.
+
+        Args:
+            request: The current request.
+            obj: The account.
+            form: The admin form.
+            change: True when editing.
+        """
+        from ledgerax.receipts.ai_access import answer_requests
+
+        super().save_model(request, obj, form, change)
+        if change and obj.receipt_ai_model and "receipt_ai_model" in form.changed_data:
+            done = answer_requests(obj, request.user)  # type: ignore[arg-type]
+            if done:
+                messages.success(request, f"Answered {done} open request(s) for AI reading.")
 
     @admin.display(description="Status", ordering="is_demo")
     def status(self, obj: Account) -> str:

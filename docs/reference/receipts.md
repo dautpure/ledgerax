@@ -4,6 +4,10 @@
 
 ::: ledgerax.receipts.services
 
+::: ledgerax.receipts.ai_access
+
+::: ledgerax.receipts.ai_models
+
 ::: ledgerax.receipts.checks
 
 ::: ledgerax.receipts.inbound

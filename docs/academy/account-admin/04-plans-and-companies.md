@@ -14,7 +14,8 @@ minutes: 4
 2. Give people a role in it under *Settings → Users & access*.
 3. Go to *Settings → Plan*. Check how many companies and users you use against
    your plan (Core 1/2, Advanced 5/10, Enterprise unlimited). Core also includes
-   50 AI receipt scans a month; the others have no scan limit.
+   50 AI receipt scans a month; the others have no scan limit. AI reading is
+   off until you ask for it in the receipt inbox.
 4. Over a limit? Click **Upgrade to …**.
 5. Scroll to **Your invoices from Ledgerax**: one invoice a month for your
    plan, due in 14 days. Pay by bank transfer with the invoice number, and

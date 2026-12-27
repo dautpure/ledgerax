@@ -20,7 +20,7 @@ from ledgerax.core.rls import tenant_context
 from ledgerax.demo.receipts_demo import receipt_png, ubl_invoice
 from ledgerax.plans.models import Plan
 from ledgerax.purchases.models import Bill, Expense
-from ledgerax.receipts import checks, reader, services, ubl
+from ledgerax.receipts import ai_models, checks, reader, services, ubl
 from ledgerax.receipts.extraction import Extraction, ReadLine, to_decimal
 from ledgerax.receipts.models import Receipt
 
@@ -90,6 +90,8 @@ def receipt(books, settings, django_capture_on_commit_callbacks):
         r = services.add_files(company, [png()], books["alice"], Receipt.Source.CAMERA)[0]
     r.refresh_from_db()
     settings.LEDGERAX_RECEIPT_AI = "bedrock"
+    company.account.receipt_ai_model = "haiku-4-5"
+    company.account.save()
     services.read_receipt(r, client=FakeClient(AH_ANSWER))
     return r
 
@@ -252,15 +254,15 @@ def bedrock(monkeypatch, status, body):
 
 
 @pytest.mark.parametrize(
-    ("model", "effort", "version"),
+    ("code", "effort", "version"),
     [
-        ("eu.anthropic.claude-haiku-4-5-20251001-v1:0", None, "bedrock-2023-05-31"),
-        ("eu.anthropic.claude-haiku-5-5", "medium", "2026-10-21"),
-        ("eu.anthropic.claude-sonnet-5", "medium", "2026-10-21"),
+        ("haiku-4-5", None, "bedrock-2023-05-31"),
+        ("haiku-5-5", "medium", "2026-10-21"),
+        ("sonnet-5-5", "medium", "2026-10-21"),
     ],
 )
-def test_ai_request_fits_the_model(monkeypatch, settings, model, effort, version):
-    settings.LEDGERAX_RECEIPT_AI_MODEL = model
+def test_ai_request_fits_the_model(monkeypatch, code, effort, version):
+    model = ai_models.BY_CODE[code]
     message = {
         "id": "m",
         "type": "message",
@@ -272,18 +274,19 @@ def test_ai_request_fits_the_model(monkeypatch, settings, model, effort, version
         "usage": {"input_tokens": 1, "output_tokens": 1},
     }
     seen = bedrock(monkeypatch, 200, message)
-    found = reader.read_with_ai(b"%PDF-1.4", "receipt.pdf")
+    found = reader.read_with_ai(b"%PDF-1.4", "receipt.pdf", model=model)
     assert found.supplier_name == "Albert Heijn"
     assert seen[0].url.host == "bedrock-runtime.eu-central-1.amazonaws.com"
-    assert unquote(seen[0].url.path) == f"/model/{model}/invoke"
+    assert unquote(seen[0].url.path) == f"/model/{model.profile}/invoke"
     body = json.loads(seen[0].content)
     assert body["anthropic_version"] == version
     assert body["output_config"].get("effort") == effort
     assert body["output_config"]["format"]["schema"] == reader.SCHEMA
 
 
-def test_default_model_stays_in_the_eu(settings):
-    assert settings.LEDGERAX_RECEIPT_AI_MODEL == "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
+def test_default_model_stays_in_the_eu():
+    assert ai_models.DEFAULT.profile == "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
+    assert all(m.profile.startswith("eu.") for m in ai_models.MODELS)
 
 
 @pytest.mark.parametrize(

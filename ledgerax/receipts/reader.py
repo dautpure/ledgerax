@@ -2,9 +2,10 @@
 
 The AI reader sends the photo or PDF to Claude on Amazon Bedrock, in the
 app's own AWS account and region, and asks for the details as JSON that
-follows a fixed schema. Nothing is booked from what it returns: people check
-it on the review screen first. Which reader runs is set with
-``LEDGERAX_RECEIPT_AI`` (``off`` or ``bedrock``).
+follows a fixed schema. The caller says which model reads it, because that is
+set per account (:mod:`ledgerax.receipts.ai_access`). Nothing is booked from
+what it returns: people check it on the review screen first. Which reader runs
+is set with ``LEDGERAX_RECEIPT_AI`` (``off`` or ``bedrock``).
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from typing import Any, Protocol
 from django.conf import settings
 
 from ledgerax.receipts import ubl
+from ledgerax.receipts.ai_models import DEFAULT, AiModel
 from ledgerax.receipts.extraction import Extraction, ReadLine, to_date, to_decimal
 
 logger = logging.getLogger(__name__)
@@ -150,7 +152,8 @@ def model_options(model: str) -> dict[str, Any]:
     """Request settings that differ per Claude model.
 
     Models before Claude 4.7 only take Bedrock's older API version, and Haiku
-    4.5 has no effort setting. So the model can be changed with a setting alone.
+    4.5 has no effort setting. So the platform admin can
+    pick another model without a code change.
 
     Args:
         model: Bedrock model or inference profile id.
@@ -266,13 +269,16 @@ def _parse(answer: dict[str, Any]) -> Extraction:
     )
 
 
-def read_with_ai(data: bytes, name: str, client: AiClient | None = None) -> Extraction:
+def read_with_ai(
+    data: bytes, name: str, client: AiClient | None = None, *, model: AiModel = DEFAULT
+) -> Extraction:
     """Ask Claude to read a photo or PDF.
 
     Args:
         data: File bytes.
         name: File name.
         client: Anthropic client; Bedrock by default.
+        model: The model that reads it.
 
     Returns:
         What was read.
@@ -300,13 +306,12 @@ def read_with_ai(data: bytes, name: str, client: AiClient | None = None) -> Extr
     import anthropic
 
     client = client or _client()
-    model = settings.LEDGERAX_RECEIPT_AI_MODEL
     try:
         response = client.messages.create(
-            model=model,
+            model=model.profile,
             max_tokens=16000,  # Includes the model's thinking.
             messages=[{"role": "user", "content": [block, {"type": "text", "text": PROMPT}]}],
-            **model_options(model),
+            **model_options(model.profile),
         )
     except (
         anthropic.BadRequestError,
@@ -336,14 +341,15 @@ def read_with_ai(data: bytes, name: str, client: AiClient | None = None) -> Extr
 
 
 def read_file(
-    data: bytes, name: str, *, use_ai: bool, client: AiClient | None = None
+    data: bytes, name: str, *, model: AiModel | None, client: AiClient | None = None
 ) -> Extraction:
     """Read a receipt: as an e-invoice if it is one, else with AI if allowed.
 
     Args:
         data: File bytes.
         name: File name.
-        use_ai: Whether the AI may be used (setting on and scans left).
+        model: The AI model to use, or None when the AI may not read it (off
+            for the account, or no scans left).
         client: Anthropic client for tests.
 
     Returns:
@@ -356,6 +362,6 @@ def read_file(
     found = ubl.read(data, name)
     if found is not None:
         return found
-    if not use_ai:
+    if model is None:
         raise ReadError("Not read automatically; type the details in.")
-    return read_with_ai(data, name, client)
+    return read_with_ai(data, name, client, model=model)
