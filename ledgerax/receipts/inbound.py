@@ -460,3 +460,17 @@ def _file(company: Company, mail: ParsedMail, *, is_test: bool) -> InboundEmail 
             f"{len(files)} receipt(s) added",
         )
     return record
+
+
+def read_now(records: Iterable[InboundEmail]) -> None:
+    """Read the receipts of ingested mails before returning.
+
+    For commands, which end before the background reader has finished.
+
+    Args:
+        records: Result of :func:`ingest`.
+    """
+    for record in records:
+        with tenant_context(record.account_id):
+            for receipt in record.receipts.filter(status=Receipt.Status.READING):  # type: ignore[attr-defined]
+                services.read_receipt(receipt)

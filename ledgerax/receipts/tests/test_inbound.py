@@ -411,5 +411,7 @@ def test_command_files_a_saved_mail(books, to, tmp_path, capsys):
     path.write_bytes(sample_mail("alice@example.com", to, "KP-1"))
     call_command("ingest_email", str(path), to=to)
     assert "1 receipt(s), 1 skipped" in capsys.readouterr().out
+    # Read before the command ends, without the background reader.
+    assert Receipt.objects.get().status == Receipt.Status.TO_REVIEW
     with pytest.raises(CommandError):
         call_command("ingest_email", str(path), to=to)

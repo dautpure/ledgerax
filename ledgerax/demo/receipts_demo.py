@@ -274,6 +274,6 @@ def seed_company_receipts(company: Company, owner: User) -> int:
         to = inbound.full_address(inbound.address_for(company))
         sender = "Kantoorplus <facturen@kantoorplus.test>"
         mail = sample_mail(sender, to, "KP-104417", today - dt.timedelta(days=1))
-        inbound.ingest(mail, [to], is_test=True)
+        inbound.read_now(inbound.ingest(mail, [to], is_test=True))
         return 5
     return 4

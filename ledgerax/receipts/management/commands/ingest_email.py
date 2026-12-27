@@ -40,5 +40,6 @@ class Command(BaseCommand):
         records = inbound.ingest(options["file"].read_bytes(), [options["to"]], is_test=True)
         if not records:
             raise CommandError("Nothing filed: unknown address, or this mail came in before.")
+        inbound.read_now(records)
         for r in records:
             self.stdout.write(f"{r}: {r.files_added} receipt(s), {len(r.skipped)} skipped.")
