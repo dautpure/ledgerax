@@ -7,6 +7,8 @@ and VAT number decide the default VAT treatment of invoices and bills.
 
 from __future__ import annotations
 
+import calendar
+import datetime as dt
 from decimal import Decimal
 from typing import ClassVar
 
@@ -35,11 +37,29 @@ class Contact(TenantModel):
         city: City.
         country: ISO country code, ``NL`` by default.
         payment_terms_days: Days until an invoice is due.
+        payment_terms_basis: Whether the term ends exactly after those days or
+            on the last day of that month.
+        invoice_language: Language of their invoices; empty means automatic
+            (Dutch for customers in the Netherlands, English for the rest).
+        credit_limit: Most they may owe you at one time, including VAT; empty
+            for no limit. Going over it warns, it never blocks.
         hourly_rate: Default rate for timesheet entries.
         notes: Free text.
         is_active: Archived contacts are hidden from pickers.
         created_at: When the contact was added.
     """
+
+    class TermsBasis(models.TextChoices):
+        """When the payment term ends."""
+
+        INVOICE_DATE = "invoice_date", "That many days after the invoice date"
+        END_OF_MONTH = "end_of_month", "Then at the end of that month"
+
+    class Language(models.TextChoices):
+        """Languages an invoice can be printed in."""
+
+        DUTCH = "nl", "Dutch"
+        ENGLISH = "en", "English"
 
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="contacts")
     name = models.CharField(max_length=200)
@@ -54,6 +74,17 @@ class Contact(TenantModel):
     city = models.CharField(max_length=100, blank=True)
     country = models.CharField(max_length=2, default="NL")
     payment_terms_days = models.PositiveSmallIntegerField("Payment terms (days)", default=30)
+    payment_terms_basis = models.CharField(
+        "Payment is due",
+        max_length=12,
+        choices=TermsBasis.choices,
+        default=TermsBasis.INVOICE_DATE,
+        db_default=TermsBasis.INVOICE_DATE,
+    )
+    invoice_language = models.CharField(
+        max_length=2, choices=Language.choices, blank=True, default="", db_default=""
+    )
+    credit_limit = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
     hourly_rate = models.DecimalField(
         "Default hourly rate", max_digits=18, decimal_places=2, null=True, blank=True
     )
@@ -71,6 +102,10 @@ class Contact(TenantModel):
             models.CheckConstraint(
                 condition=Q(hourly_rate__isnull=True) | Q(hourly_rate__gte=0),
                 name="contact_rate_not_negative",
+            ),
+            models.CheckConstraint(
+                condition=Q(credit_limit__isnull=True) | Q(credit_limit__gte=0),
+                name="contact_credit_limit_not_negative",
             ),
         ]
 
@@ -110,6 +145,35 @@ class Contact(TenantModel):
         city = " ".join(p for p in (self.postal_code, self.city) if p)
         country = "" if self.country == "NL" else self.country
         return [p for p in (self.address_line, city, country) if p]
+
+    @property
+    def document_language(self) -> str:
+        """Language of new invoices: the one set, else Dutch at home and English abroad."""
+        if self.invoice_language:
+            return self.invoice_language
+        return self.Language.DUTCH if self.country == "NL" else self.Language.ENGLISH
+
+    @property
+    def payment_terms_label(self) -> str:
+        """The payment terms in a few words, e.g. ``30 days, end of month``."""
+        days = f"{self.payment_terms_days} day{'' if self.payment_terms_days == 1 else 's'}"
+        end = self.payment_terms_basis == self.TermsBasis.END_OF_MONTH
+        return f"{days}, end of month" if end else days
+
+    def due_date_for(self, date: dt.date) -> dt.date:
+        """Work out when an invoice or bill is due under these payment terms.
+
+        Args:
+            date: The invoice or bill date.
+
+        Returns:
+            The date plus the term, moved to the end of that month when the
+            terms say so. 30 days, end of month, from 10 January is 28 February.
+        """
+        due = date + dt.timedelta(days=self.payment_terms_days)
+        if self.payment_terms_basis == self.TermsBasis.END_OF_MONTH:
+            due = due.replace(day=calendar.monthrange(due.year, due.month)[1])
+        return due
 
     @property
     def default_rate(self) -> Decimal:

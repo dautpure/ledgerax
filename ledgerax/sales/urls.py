@@ -2,11 +2,13 @@
 
 from django.urls import path
 
-from ledgerax.sales import views
+from ledgerax.sales import settings_views, views
 
 app_name = "sales"
 
 urlpatterns = [
+    path("settings/invoices/", settings_views.invoice_settings, name="settings"),
+    path("settings/invoices/preview/", settings_views.preview, name="settings_preview"),
     path("invoices/", views.invoices, name="invoices"),
     path("credit-notes/", views.credit_notes, name="credit_notes"),
     path("invoices/new/", views.create, name="create"),

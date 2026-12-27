@@ -1,0 +1,12 @@
+<header class="sheet-rule flex items-end justify-between gap-8 border-b-2 pb-3">
+  <p class="sheet-heading text-xl font-semibold tracking-tight">{{ doc.title }} <span class="font-mono text-base font-normal">{{ doc.number }}</span></p>
+  {% if design.logo_uri %}<img src="{{ design.logo_uri }}" alt="{{ doc.company.name }}" class="max-h-[13mm] max-w-[50mm]">{% else %}<p class="text-base font-semibold text-neutral-900">{{ doc.company.name }}</p>{% endif %}
+</header>
+<section class="mt-4 grid grid-cols-3 gap-6">
+  <div>{% include "sales/print/_customer.html" %}</div>
+  <div>
+    <p class="font-medium text-neutral-900">{{ doc.company.name }}</p>
+    {% include "sales/print/_seller.html" %}
+  </div>
+  {% include "sales/print/_details.html" %}
+</section>
