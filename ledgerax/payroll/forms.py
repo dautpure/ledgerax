@@ -49,6 +49,7 @@ class PayrollProfileForm(StyledFormMixin, forms.ModelForm):
             "whk_rate",
             "holiday_pay_month",
             "pay_day",
+            "km_rate",
         )
 
     def clean_holiday_pay_month(self) -> int:

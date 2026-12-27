@@ -144,8 +144,8 @@ def payslip_year(employee: Employee, year: int) -> PayslipYear:
     out = PayslipYear(year)
     slips = Payslip.objects.filter(employee=employee, run__year=year).select_related("run")
     for s in slips.order_by("run__month"):
-        gross = s.salary + s.bonus + s.holiday_paid
-        tax_free = s.travel_allowance + s.home_allowance + s.other_allowance + s.wkr_perks
+        gross = s.gross_total
+        tax_free = s.tax_free_total
         pdf = filed.get(f"payslip:{s.pk}")
         name = f"{MONTHS[s.run.month - 1]} {year}"
         out.rows.append(

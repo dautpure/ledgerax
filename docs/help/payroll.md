@@ -35,7 +35,12 @@ software or the Belastingdienst's portal.
 2. Enter the **payroll tax number** (loonheffingennummer), whether you are a
    large employer, your **Whk premium** from the Belastingdienst's yearly
    notice, the pay day and the holiday allowance month (May by default).
-3. Click **Save**.
+3. Under **Travel allowance per km (€)**, enter what your company pays its
+   employees per kilometre, for example 0.19 or 0.23. A new company starts at
+   0.23.
+4. Click **Save**. If a month is still a draft, open it and click
+   **Recalculate** so its payslips use the new settings. Check: the payslip
+   shows the kilometres at your rate. Booked months stay as they are.
 
 ### Every month
 
@@ -87,6 +92,10 @@ payment proof. See [Attachments and documents](documents.md).
   no WW and WIA premiums.
 * **Company car**: the yearly addition (22%, or 18% up to € 30.000 for a
   zero-emission car in 2026) less the employee's own contribution.
+* **Travel allowance**: kilometres × your company's rate. You may pay up to
+  **€ 0,25** per km tax-free (2026, for the whole year). You are free to pay
+  less. If you pay more, the part above € 0,25 is taxed as wage and shown on
+  its own line of the payslip.
 * **30% ruling**: up to 30% of the pay tax-free, as long as the taxable
   salary stays above the year's norm.
 

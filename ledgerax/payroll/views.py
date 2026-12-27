@@ -278,15 +278,17 @@ def employee_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
             messages.success(request, f"{employee.name} saved.")
             return redirect("payroll:employee", employee.pk)
     rates, _ = rates_for(dt.date.today().year)
+    km_rate = services.profile_for(company).km_rate
     iban = employee.iban if employee.pk else ""
     context = {
         "form": form,
         "employee": employee,
         "rates": rates,
+        "km_rate": km_rate,
         "tab": "details",
         "iban_ok": bool(iban) and iban_is_valid(iban),
         "allowance_month": (
-            employee.travel_km * rates.km_allowance + employee.home_days * rates.home_allowance
+            employee.travel_km * km_rate + employee.home_days * rates.home_allowance
         ),
     }
     if employee.pk:

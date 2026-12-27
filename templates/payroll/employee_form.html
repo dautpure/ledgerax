@@ -31,13 +31,13 @@
         </div>
       </section>
       <section class="card">
-        <div class="card-header"><h2 class="card-title">Tax-free allowances per month</h2>{% if allowance_month %}<span class="badge badge-sent tabular-nums">{{ allowance_month|eur }} / month</span>{% endif %}</div>
+        <div class="card-header"><h2 class="card-title">Travel and home allowances per month</h2>{% if allowance_month %}<span class="badge badge-sent tabular-nums">{{ allowance_month|eur }} / month</span>{% endif %}</div>
         <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
           {% include "payroll/_field.html" with field=form.travel_km post="km" %}
           {% include "payroll/_field.html" with field=form.home_days post="days" %}
           {% include "payroll/_field.html" with field=form.notes wrap="sm:col-span-2" %}
         </div>
-        <p class="border-t border-neutral-100 bg-neutral-50/60 px-5 py-3 text-xs text-neutral-500">{{ rates.year }}: {{ rates.km_allowance|eur }} per km and {{ rates.home_allowance|eur }} per working-from-home day are tax-free. You can change them per payslip.</p>
+        <p class="border-t border-neutral-100 bg-neutral-50/60 px-5 py-3 text-xs text-neutral-500">This company pays {{ km_rate|eur }} per km (change it in <a href="{% url 'payroll:settings' %}" class="text-brand-600 hover:text-brand-700">Payroll settings</a>); up to {{ rates.km_allowance|eur }} is tax-free in {{ rates.year }}. A working-from-home day pays {{ rates.home_allowance|eur }}, tax-free. You can change the kilometres and days per payslip.</p>
       </section>
       <section class="card">
         <div class="card-header"><h2 class="card-title">Director and group</h2></div>
