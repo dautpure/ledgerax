@@ -1,0 +1,24 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Missing receipts {{ fy.year }}{% endblock %}
+{% block crumb %}Year-end {{ fy }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <a href="{% url 'books:year' fy.year %}" class="text-[13px] font-medium text-neutral-500 hover:text-brand-700">← Year-end {{ fy.year }}</a>
+    <h1 class="page-title mt-1">Missing receipts and invoices {{ fy.year }}</h1>
+    <p class="page-subtitle">Bills and expenses in the books without a file. Open one and add the receipt or invoice in its Attachments card. Without proof the VAT and the cost can be refused.</p>
+  </div>
+  <a href="{% url 'receipts:inbox' %}" class="btn btn-secondary">Receipt inbox</a>
+</div>
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Date</th><th>Supplier or shop</th><th>What</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+      {% for b in bills %}<tr><td class="whitespace-nowrap tabular-nums text-neutral-600">{{ b.bill_date|date:"d-m-Y" }}</td><td><a class="font-medium text-brand-700" href="{% url 'purchases:bill_detail' b.pk %}">{{ b.contact.name }}</a></td><td class="text-neutral-600">Bill {{ b.supplier_reference }}</td><td class="num">{{ b.total|eur }}</td></tr>{% endfor %}
+      {% for e in expenses %}<tr><td class="whitespace-nowrap tabular-nums text-neutral-600">{{ e.date|date:"d-m-Y" }}</td><td><a class="font-medium text-brand-700" href="{% url 'purchases:expense_detail' e.pk %}">{{ e.merchant }}</a></td><td class="text-neutral-600">Expense: {{ e.description }}</td><td class="num">{{ e.gross_amount|eur }}</td></tr>{% endfor %}
+      {% if not bills and not expenses %}<tr><td colspan="4"><div class="empty"><span class="empty-icon">{% icon 'check' 'size-5' %}</span><p class="mt-4 text-sm font-semibold text-neutral-900">Nothing is missing</p><p class="mt-1 text-sm text-neutral-500">Every bill and expense of {{ fy.year }} has its proof.</p></div></td></tr>{% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

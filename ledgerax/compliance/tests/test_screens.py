@@ -11,6 +11,7 @@ from ledgerax.books.models import FiscalYear, LedgerAccount
 from ledgerax.books.posting import Line, post_entry
 from ledgerax.compliance.models import ComplianceProfile, ComplianceTask
 from ledgerax.corporate.models import Dividend, FiscalUnity, Shareholder, VpbEstimate
+from ledgerax.readiness.services import check_year
 
 D = Decimal
 
@@ -126,7 +127,11 @@ def test_year_vpb_and_dividend_flow_through_the_web(owner, books):
     est.refresh_from_db()
     assert est.provision_entry is None
     owner.post(reverse("corporate:vpb_book", args=[2025]))
-    owner.post(reverse("books:year_close", args=[2025]))
+    fy = FiscalYear.objects.get(company=company, year=2025)
+    owner.post(
+        reverse("books:year_close", args=[2025]),
+        {"accept": "1", "seen": check_year(fy).fingerprint},  # no statement was uploaded
+    )
     fy = FiscalYear.objects.get(company=company, year=2025)
     assert fy.is_closed
     owner.post(

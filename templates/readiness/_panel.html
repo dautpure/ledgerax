@@ -1,0 +1,28 @@
+{% load ui %}
+{# Needs: readiness (ReadinessCheck), can_write, readiness_back ("move" on Move to a BV). #}
+<section class="card" id="readiness">
+  <div class="card-header">
+    <h2 class="card-title">Is {{ readiness.fy.year }} complete?</h2>
+    <span class="badge {% if readiness.is_complete %}badge-paid{% else %}badge-warning{% endif %} tabular-nums">{{ readiness.ready }} / {{ readiness.total }} ready</span>
+  </div>
+  <div class="px-5 pt-4"><div class="h-2 overflow-hidden rounded-full bg-neutral-100" role="img" aria-label="{{ readiness.ready }} of {{ readiness.total }} checks ready"><div class="h-2 rounded-full {% if readiness.is_complete %}bg-success-text{% else %}bg-brand-500{% endif %}" style="width: {{ readiness.percent }}%"></div></div></div>
+  <ul class="mt-2 divide-y divide-neutral-100 text-sm">
+    {% for i in readiness.items %}
+    <li class="flex items-start gap-3 px-5 py-3">
+      {% if i.ready %}{% icon 'check' 'size-4 mt-0.5 shrink-0 text-success-text' %}{% else %}{% icon 'alert' 'size-4 mt-0.5 shrink-0 text-warning-text' %}{% endif %}
+      <div class="min-w-0 flex-1">
+        <p class="font-medium text-neutral-900">{{ i.title }}</p>
+        <p class="text-neutral-600">{{ i.detail }} <a class="whitespace-nowrap text-brand-600 hover:text-brand-700" href="{{ i.url }}">{{ i.action }}</a></p>
+        {% if can_write and i.can_mark and not readiness.fy.is_closed %}
+        <form method="post" action="{% url 'readiness:mark' readiness.fy.year %}" class="mt-2 flex flex-wrap gap-2">{% csrf_token %}
+          <input type="hidden" name="item" value="{{ i.code }}">
+          {% if readiness_back %}<input type="hidden" name="back" value="{{ readiness_back }}">{% endif %}
+          {% if i.mark %}<button class="btn btn-ghost btn-sm" name="state" value="">Undo</button>
+          {% else %}{% for value, label in i.can_mark %}<button class="btn btn-secondary btn-sm" name="state" value="{{ value }}">{{ label }}</button>{% endfor %}{% endif %}
+        </form>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>

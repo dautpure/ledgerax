@@ -26,6 +26,7 @@ from ledgerax.owner.forms import (
 from ledgerax.owner.hours import progress
 from ledgerax.owner.income_tax import calculate, estimate_for
 from ledgerax.owner.models import BvConversion, HoursEntry, IncomeTaxYear
+from ledgerax.readiness.services import before_move
 from ledgerax.tenancy.impersonation import system_setup
 from ledgerax.tenancy.models import Company
 from ledgerax.web.access import company_view, may_write_in, shell
@@ -423,6 +424,7 @@ def conversion(request: HttpRequest) -> HttpResponse:
     rows = conv_service.opening_balance(conv) if conv.conversion_date else []
     net = conv_service.net_assets(rows)
     context = {
+        "readiness": before_move(company, conv.conversion_date) if conv.conversion_date else None,
         "conv": conv,
         "form": form,
         "steps": conv_service.steps(conv) if conv.conversion_date else [],
