@@ -56,8 +56,9 @@ watch the figures grow.
 
 ### ICP, OSS and KOR
 
-The tabs above the quarters lead to three related screens:
+The tabs above the quarters lead to related screens:
 
+* [Suppletie helper](vat-corrections.md): correct a return you already filed.
 * [ICP listing](icp-listing.md): sales to businesses in other EU countries.
   The return page shows whether the quarter needs one; click **Open listing**.
 * [One-stop shop](oss.md): goods and digital services to EU consumers. That
@@ -78,6 +79,7 @@ from Mijn Belastingdienst Zakelijk, the assessment and the payment proof. See
 * Before marking it filed you can **Reopen** a return to fix something; the
   settlement posting is reversed.
 * A document with VAT dated in a locked quarter is reported in the next open
-  quarter. Up to € 1.000 VAT that is allowed; above that the return page tells
-  you to file a supplementary return (suppletie) for the old quarter.
+  quarter. Up to € 1.000 VAT that is allowed; above that you need a separate
+  suppletie. The [Suppletie helper](vat-corrections.md) shows which applies and
+  what changes per box.
 * In a [VAT unity](vat-unity.md) the members file one combined return.

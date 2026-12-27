@@ -1,0 +1,69 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Suppletie helper{% endblock %}
+{% block crumb %}Suppletie helper{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+  <h1 class="page-title mt-1">Suppletie helper</h1>
+  <p class="page-subtitle">Something changed in a quarter whose VAT return is already final? See which boxes change, and whether the correction may go in your next return (up to € 1.000 VAT) or needs a separate suppletie.</p>
+</div>
+{% include "books/_vat_tabs.html" with tab="corrections" %}
+{% if unity %}
+<div class="alert-info mb-6">{% icon 'network' 'size-4 mt-0.5 shrink-0' %}<div>{{ tenant.company.name }} is part of the VAT unity <strong>{{ unity }}</strong>. Corrections are made on the unity's combined return, so this helper doesn't work them out. The <a class="font-medium underline" href="{% url 'books:vat_unities' %}">combined return</a> warns when late postings are above € 1.000 VAT.</div></div>
+{% endif %}
+<section class="card mb-6 overflow-hidden">
+  <div class="card-header"><h2 class="card-title">Corrections to declare</h2>{% if cases|length > 1 %}<span class="text-xs text-neutral-500">Together {{ total|eur }} VAT</span>{% endif %}</div>
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Corrected quarter</th><th>Postings</th><th class="num">Net VAT</th><th>How to declare it</th><th>File suppletie by</th></tr></thead>
+    <tbody>
+      {% for case in cases %}
+      <tr>
+        <td><a href="{% url 'books:vat_correction' case.period.year case.period.quarter %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ case.period }}</a></td>
+        <td class="text-neutral-600">{{ case.entries|length }}</td>
+        <td class="num font-medium">{{ case.net|eur }}</td>
+        <td>{% include "books/_vat_correction_verdict.html" %}</td>
+        <td class="tabular-nums {% if case.needs_action and case.deadline < today %}font-medium text-danger-text{% else %}text-neutral-600{% endif %}">{% if case.needs_action %}{{ case.deadline|date:"d-m-Y" }}{% else %}—{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="px-5 py-8 text-center text-neutral-500">No corrections of earlier returns. A posting with VAT dated in a final quarter shows up here by itself.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% if filed %}
+<section class="card mb-6 overflow-hidden">
+  <div class="card-header"><h2 class="card-title">Suppleties filed</h2></div>
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Corrected quarter</th><th>Filed on</th><th>Reference</th><th class="num">To pay / reclaim</th></tr></thead>
+    <tbody>
+      {% for case in filed %}
+      <tr>
+        <td><a href="{% url 'books:vat_correction' case.period.year case.period.quarter %}?id={{ case.row.pk }}" class="font-medium text-neutral-900 hover:text-brand-700">{{ case.period }}</a></td>
+        <td class="tabular-nums text-neutral-600">{{ case.row.filed_on|date:"d-m-Y" }}</td>
+        <td class="text-neutral-600">{{ case.row.reference|default:"—" }}</td>
+        <td class="num font-medium">{{ case.row.payable|eur }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% if can_write and not unity %}
+<section class="card max-w-3xl">
+  <div class="card-header"><h2 class="card-title">Add a posting with a later date</h2></div>
+  <form method="post" action="{% url 'books:vat_correction_assign' %}" class="card-body space-y-4">{% csrf_token %}
+    <p class="text-sm text-neutral-600">Did you fix an error of a closed year with a posting dated in this year? Tell Ledgerax which quarter it corrects.</p>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {% include "web/_field.html" with field=form.number %}
+      {% include "web/_field.html" with field=form.period %}
+    </div>
+    <button class="btn btn-secondary">Add to that quarter</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

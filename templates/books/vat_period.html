@@ -15,7 +15,13 @@
 
 {% if status == "kor" %}<div class="alert-info mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>{{ tenant.company.name }} uses the small business scheme (KOR) in this quarter: normally there is no VAT return. File one only for what the <a class="font-medium underline" href="{% url 'vatschemes:kor' %}">KOR page</a> lists.</div></div>{% endif %}
 {% if unity %}<div class="alert-info mb-6">{% icon 'network' 'size-4 mt-0.5 shrink-0' %}<div>{{ tenant.company.name }} is part of the VAT unity <strong>{{ unity }}</strong>: this is its share. Finalise and file on the <a class="font-medium underline" href="{% url 'books:vat_unity_return' unity.pk period.year period.quarter %}">combined return</a>.</div></div>{% endif %}
-{% if ret.late_entries %}
+{% for case in corrections %}
+<div class="{% if case.needs_action %}alert-error{% else %}alert-info{% endif %} mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>
+  <p>{{ case.entries|length }} posting{{ case.entries|length|pluralize }} with <strong class="tabular-nums">{{ case.net|eur }}</strong> VAT {{ case.entries|length|pluralize:"corrects,correct" }} the final return {{ case.period }}. {% if case.route == "suppletie" %}You declare {{ case.entries|length|pluralize:"it,them" }} in a separate suppletie, not in this return.{% elif case.route == "next_return" %}You chose to include {{ case.entries|length|pluralize:"it,them" }} in this return.{% elif case.required %}Separate BTW suppletie return required: corrections above € 1.000 VAT don't belong in this return.{% else %}Can generally be corrected in your next regular VAT return, so {{ case.entries|length|pluralize:"it is,they are" }} included here.{% endif %}</p>
+  <p class="mt-1"><a class="font-medium underline" href="{% url 'books:vat_correction' case.period.year case.period.quarter %}">Open the Suppletie helper</a></p>
+</div></div>
+{% endfor %}
+{% if ret.late_entries and not corrections %}
 <div class="{% if ret.needs_suppletie %}alert-error{% else %}alert-info{% endif %} mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>
   <p>{{ ret.late_entries|length }} posting{{ ret.late_entries|length|pluralize }} dated in an earlier, already finalised quarter {{ ret.late_entries|length|pluralize:"is,are" }} reported here, with <strong class="tabular-nums">{{ ret.late_vat|eur }}</strong> VAT.{% if ret.needs_suppletie %} That is more than € 1.000: file a supplementary return (suppletie) for the earlier quarter instead of including it here.{% else %} Corrections up to € 1.000 VAT may be included in this return.{% endif %}</p>
   <p class="mt-1 text-xs">{% for e in ret.late_entries %}<a class="font-mono underline" href="{% url 'books:entry' e.pk %}">{{ e.number }}</a> ({{ e.date|date:"d-m-Y" }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>
@@ -70,7 +76,7 @@
           </form>
           <form method="post" action="{% url 'books:vat_reopen' period.year period.quarter %}" onsubmit="return confirm('Reopen VAT return {{ period }}? The settlement posting is reversed.')">{% csrf_token %}<button class="btn btn-ghost btn-sm w-full">Reopen to make changes</button></form>
         {% else %}
-          <p>Filed. Corrections to this quarter are reported in the next open return; above € 1.000 VAT, file a supplementary return.</p>
+          <p>Filed. Corrections to this quarter are reported in the next open return; above € 1.000 VAT they need a separate suppletie. The <a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'books:vat_corrections' %}">Suppletie helper</a> tells you which.</p>
         {% endif %}
       </div>
     </section>

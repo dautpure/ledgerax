@@ -42,6 +42,7 @@ from ledgerax.demo.owner_demo import seed_company_owner
 from ledgerax.demo.payroll_demo import seed_company_payroll
 from ledgerax.demo.quotes_demo import seed_company_quotes
 from ledgerax.demo.receipts_demo import seed_company_receipts
+from ledgerax.demo.vat_correction_demo import seed_vat_correction
 from ledgerax.demo.vatschemes_demo import seed_kor_company, seed_oss_company
 from ledgerax.payroll.models import Employee
 from ledgerax.plans.models import Plan
@@ -291,6 +292,8 @@ def _seed_account() -> DemoSummary:
     bank_lines = 0
     for company in operating:
         bank_lines += seed_company_bank(company, owner)  # type: ignore[arg-type]
+    # An invoice found after its quarter was filed, for the Suppletie helper.
+    seed_vat_correction(sole, owner)  # type: ignore[arg-type]
     seed_company_compliance(holding, companies, operating, owner)  # type: ignore[arg-type]
     employees = seed_company_payroll(holding, werk_bvs[0], owner)  # type: ignore[arg-type]
     seed_handled_history(companies, owner)  # type: ignore[arg-type]

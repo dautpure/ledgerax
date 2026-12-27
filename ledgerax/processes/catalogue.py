@@ -752,8 +752,25 @@ ACCOUNTING: tuple[Process, ...] = (
         "Supplementary return when an error in an earlier period is found.",
         "Within 8 weeks of finding the error",
         document=Document("Suppletie omzetbelasting", "VAT correction"),
+        steps=(
+            Step(
+                "See what changes",
+                "Accounting → VAT returns → Suppletie helper: old, corrected, difference.",
+                "books:vat_corrections",
+                "Suppletie helper",
+            ),
+            Step(
+                "Choose how to declare it",
+                "Up to € 1.000 VAT in the next return; above that a separate suppletie.",
+            ),
+            Step(
+                "File and record it",
+                "Copy the figures into Mijn Belastingdienst Zakelijk, then mark it filed.",
+            ),
+        ),
+        url_name="books:vat_corrections",
+        start_label="Suppletie helper",
         module="vat",
-        built=False,
         keywords=("suppletie",),
     ),
     Process(

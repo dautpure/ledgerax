@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST
 from ledgerax.books import vat_return
 from ledgerax.books.models import VatPeriod, VatUnity, VatUnityMember
 from ledgerax.books.posting import PostingError, period_for
+from ledgerax.books.vat_correction import open_cases
 from ledgerax.tenancy.impersonation import system_setup
 from ledgerax.tenancy.models import Company
 from ledgerax.vatschemes.icp import listings_for
@@ -87,7 +88,12 @@ def vat_returns(request: HttpRequest) -> HttpResponse:
             amount, open_amount = None, None
         rows.append({"period": period, "amount": amount, "open": open_amount})
         day = _quarter_start(day - dt.timedelta(days=1))
-    context = {"rows": rows, "unity": vat_return.unity_of(company), "today": today}
+    context = {
+        "rows": rows,
+        "unity": vat_return.unity_of(company),
+        "today": today,
+        "corrections": [c for c in open_cases(company) if c.needs_action],
+    }
     return shell(request, "books/vat_returns.html", context, "vat")
 
 
@@ -121,6 +127,7 @@ def vat_period(request: HttpRequest, year: int, quarter: int) -> HttpResponse:
         "period": period,
         "ret": ret,
         "blocker": blocker,
+        "corrections": [c for c in open_cases(company) if period in c.reported_in],
         "unity": unity,
         "icp": listings_for(company, [(year, period.quarter)])[(year, period.quarter)],
         "status": status_on(company, period.end),

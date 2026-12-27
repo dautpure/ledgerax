@@ -12,6 +12,9 @@
 {% if unity %}
 <div class="alert-info mb-6">{% icon 'network' 'size-4 mt-0.5 shrink-0' %}<div>{{ tenant.company.name }} is part of the VAT unity <strong>{{ unity }}</strong>. Its quarters are finalised together on the <a class="font-medium underline" href="{% url 'books:vat_unities' %}">combined return</a>.</div></div>
 {% endif %}
+{% if corrections %}
+<div class="alert-error mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div><strong>Suppletie needed</strong> for {% for c in corrections %}<a class="font-medium underline" href="{% url 'books:vat_correction' c.period.year c.period.quarter %}">{{ c.period }}</a> (file by {{ c.deadline|date:"j M Y" }}){% if not forloop.last %}, {% endif %}{% endfor %}.</div></div>
+{% endif %}
 <section class="card overflow-hidden">
   <table class="table">
     <thead><tr><th>Quarter</th><th>Period</th><th>Due</th><th>Status</th><th class="num">To pay / reclaim</th><th>Payment</th></tr></thead>

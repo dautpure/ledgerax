@@ -27,8 +27,8 @@ minutes: 6
 * **Ledgerax never files for you.** You stay in control of what is sent.
 * Need to fix something before filing? Click **Reopen**.
 * A late document with VAT dated in a locked quarter lands in the next open
-  quarter. Above € 1.000 VAT, Ledgerax tells you to file a suppletie for the
-  old quarter instead.
+  quarter. Above € 1.000 VAT you file a suppletie for the old quarter
+  instead: see [Correct a filed return](06-correct-a-filed-return.md).
 
 ## Check yourself
 

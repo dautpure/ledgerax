@@ -23,7 +23,14 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from ledgerax.books.chart import system_account
-from ledgerax.books.models import FiscalYear, JournalEntry, JournalLine, LedgerAccount, VatPeriod
+from ledgerax.books.models import (
+    FiscalYear,
+    JournalEntry,
+    JournalLine,
+    LedgerAccount,
+    VatCorrection,
+    VatPeriod,
+)
 from ledgerax.books.posting import Line, PostingError, post_entry, reverse_entry
 from ledgerax.core import audit
 from ledgerax.core.money import ZERO
@@ -224,22 +231,24 @@ def net_result(company: Company, start: dt.date, end: dt.date) -> Decimal:
 def open_vat_quarters(fy: FiscalYear) -> list[VatPeriod]:
     """VAT quarters inside a year that have VAT postings but no final return yet.
 
+    Postings that go into a suppletie don't wait for a quarterly return.
+
     Args:
         fy: The financial year.
 
     Returns:
         The quarters, oldest first.
     """
+    entries = JournalEntry.objects.filter(
+        company=fy.company,
+        date__gte=fy.start,
+        date__lte=fy.end,
+        lines__vat_code__gt="",
+    ).exclude(vat_correction_link__correction__route=VatCorrection.Route.SUPPLETIE)
     return list(
         VatPeriod.objects.filter(
-            company=fy.company,
-            status=VatPeriod.Status.OPEN,
-            entries__date__gte=fy.start,
-            entries__date__lte=fy.end,
-            entries__lines__vat_code__gt="",
-        )
-        .distinct()
-        .order_by("year", "quarter")
+            company=fy.company, status=VatPeriod.Status.OPEN, pk__in=entries.values("vat_period")
+        ).order_by("year", "quarter")
     )
 
 

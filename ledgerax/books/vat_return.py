@@ -22,13 +22,13 @@ from decimal import ROUND_DOWN, ROUND_UP, Decimal
 from typing import TYPE_CHECKING
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from ledgerax.books.chart import system_account
-from ledgerax.books.models import JournalEntry, JournalLine, VatPeriod, VatUnity
+from ledgerax.books.models import JournalEntry, JournalLine, VatCorrection, VatPeriod, VatUnity
 from ledgerax.books.posting import Line, PostingError, period_for, post_entry, reverse_entry
-from ledgerax.books.reports import _SUM_ZERO, BOX_LABELS, vat_summary
+from ledgerax.books.reports import _SUM_ZERO, BOX_LABELS, vat_lines, vat_summary
 from ledgerax.core import audit
 from ledgerax.core.money import ZERO
 from ledgerax.tenancy.models import Company
@@ -123,7 +123,9 @@ class VatReturn:
         return not any((r.turnover or r.vat) for r in self.rows)
 
 
-def _build(turnover: dict[str, Decimal], vat: dict[str, Decimal], input_vat: Decimal) -> VatReturn:
+def build_form(
+    turnover: dict[str, Decimal], vat: dict[str, Decimal], input_vat: Decimal
+) -> VatReturn:
     """Turn box totals into form rows with whole-euro figures.
 
     Args:
@@ -165,7 +167,26 @@ def _build(turnover: dict[str, Decimal], vat: dict[str, Decimal], input_vat: Dec
     return VatReturn(rows, payable, form_payable)
 
 
-def _totals(period: VatPeriod) -> tuple[dict[str, Decimal], dict[str, Decimal], Decimal]:
+def form_figures(ret: VatReturn) -> list[dict[str, str | None]]:
+    """The form's whole-euro figures per box, as stored when a return is final.
+
+    Args:
+        ret: The return.
+
+    Returns:
+        One ``{"box", "turnover", "vat"}`` per form row, amounts as strings.
+    """
+    return [
+        {
+            "box": r.box,
+            "turnover": None if r.form_turnover is None else str(r.form_turnover),
+            "vat": None if r.form_vat is None else str(r.form_vat),
+        }
+        for r in ret.rows
+    ]
+
+
+def box_totals(period: VatPeriod) -> tuple[dict[str, Decimal], dict[str, Decimal], Decimal]:
     """Turnover and VAT per box of one company's quarter, from the ledger.
 
     Args:
@@ -193,6 +214,7 @@ def _late(period: VatPeriod) -> tuple[list[JournalEntry], Decimal]:
     entries = list(
         JournalEntry.objects.filter(vat_period=period, date__lt=period.start)
         .filter(lines__vat_code__gt="")
+        .exclude(vat_correction_link__correction__route=VatCorrection.Route.SUPPLETIE)
         .distinct()
         .order_by("date", "id")
     )
@@ -213,25 +235,22 @@ def build_return(period: VatPeriod) -> VatReturn:
     Returns:
         The return with whole-euro form figures and any late corrections.
     """
-    ret = _build(*_totals(period))
+    ret = build_form(*box_totals(period))
     ret.late_entries, ret.late_vat = _late(period)
     return ret
 
 
-def _vat_balances(period: VatPeriod) -> dict[str, Decimal]:
-    """Debit-minus-credit balance of each VAT account within the quarter's VAT lines.
+def vat_balances(lines: QuerySet[JournalLine]) -> dict[str, Decimal]:
+    """Debit-minus-credit balance of each VAT account within VAT-coded lines.
 
     Args:
-        period: The VAT quarter.
+        lines: Journal lines with a VAT code.
 
     Returns:
         ``{system key: balance}`` for VAT accounts with a balance.
     """
     rows = (
-        JournalLine.objects.filter(
-            entry__vat_period=period, ledger_account__system_key__in=VAT_ACCOUNTS
-        )
-        .exclude(vat_code="")
+        lines.filter(ledger_account__system_key__in=VAT_ACCOUNTS)
         .values("ledger_account__system_key")
         .annotate(d=_SUM_ZERO[0], c=_SUM_ZERO[1])
     )
@@ -282,7 +301,8 @@ def check_can_finalise(period: VatPeriod) -> None:
 
     Raises:
         PostingError: If it is already final, hasn't ended yet, or an
-            earlier quarter with VAT postings is still open.
+            earlier quarter with VAT postings is still open, or large
+            corrections of earlier quarters have no route yet.
     """
     if not period.is_open:
         raise PostingError(f"{period} is already {period.get_status_display().lower()}.")
@@ -291,6 +311,66 @@ def check_can_finalise(period: VatPeriod) -> None:
     earlier = open_earlier_periods(period)
     if earlier:
         raise PostingError(f"Finalise {earlier[0]} first: returns are finalised in order.")
+    from ledgerax.books.vat_correction import undecided_for
+
+    undecided = undecided_for(period)
+    if undecided:
+        raise PostingError(
+            f"The VAT corrections of {', '.join(str(c.period) for c in undecided)} are above "
+            "€ 1.000. Choose how to declare them in the Suppletie helper first."
+        )
+
+
+def settle_vat(
+    company: Company,
+    date: dt.date,
+    balances: dict[str, Decimal],
+    settle: Decimal,
+    *,
+    label: str,
+    reference: str,
+    user: User | None = None,
+) -> JournalEntry | None:
+    """Move VAT balances to the VAT settlement account.
+
+    Args:
+        company: Whose books.
+        date: Booking date.
+        balances: Debit-minus-credit per VAT account, from :func:`vat_balances`.
+        settle: Whole-euro amount to pay (negative for a refund). The
+            difference with the balances goes to the rounding account.
+        label: What is settled, e.g. "VAT return Q3 2026".
+        reference: Reference of the entry.
+        user: Who posts it.
+
+    Returns:
+        The entry, or None when there is nothing to move.
+    """
+    if not balances and not settle:
+        return None
+    lines = [
+        Line(system_account(company, key), debit=-bal, description=label)
+        for key, bal in balances.items()
+    ]
+    cents = -sum(balances.values(), ZERO)  # credit-positive: VAT owed
+    lines.append(Line(system_account(company, "vat_settlement"), credit=settle, description=label))
+    if cents != settle:
+        lines.append(
+            Line(
+                system_account(company, "rounding"),
+                credit=cents - settle,
+                description=f"Rounding {label}",
+            )
+        )
+    return post_entry(
+        company,
+        date,
+        f"{label}: to settlement account",
+        lines,
+        source=JournalEntry.Source.VAT,
+        reference=reference,
+        user=user,
+    )
 
 
 def _finalise(period: VatPeriod, ret: VatReturn, settle: Decimal, user: User | None) -> VatPeriod:
@@ -307,47 +387,20 @@ def _finalise(period: VatPeriod, ret: VatReturn, settle: Decimal, user: User | N
     Returns:
         The locked quarter.
     """
-    company = period.company
-    balances = _vat_balances(period)
-    entry = None
-    if balances or settle:
-        lines = [
-            Line(system_account(company, key), debit=-bal, description=f"VAT {period}")
-            for key, bal in balances.items()
-        ]
-        cents = -sum(balances.values(), ZERO)  # credit-positive: VAT owed
-        lines.append(
-            Line(system_account(company, "vat_settlement"), credit=settle, description=str(period))
-        )
-        if cents != settle:
-            lines.append(
-                Line(
-                    system_account(company, "rounding"),
-                    credit=cents - settle,
-                    description=f"Rounding VAT return {period}",
-                )
-            )
-        entry = post_entry(
-            company,
-            period.end,
-            f"VAT return {period}: to settlement account",
-            lines,
-            source=JournalEntry.Source.VAT,
-            reference=f"VAT {period}",
-            user=user,
-        )
+    entry = settle_vat(
+        period.company,
+        period.end,
+        vat_balances(vat_lines(period)),
+        settle,
+        label=f"VAT return {period}",
+        reference=f"VAT {period}",
+        user=user,
+    )
     period.status = VatPeriod.Status.LOCKED
     period.settlement_entry = entry
     period.payable = settle
     period.figures = {
-        "boxes": [
-            {
-                "box": r.box,
-                "turnover": None if r.form_turnover is None else str(r.form_turnover),
-                "vat": None if r.form_vat is None else str(r.form_vat),
-            }
-            for r in ret.rows
-        ],
+        "boxes": form_figures(ret),
         "payable": str(ret.form_payable),
         "payable_cents": str(ret.payable),
         "late_vat": str(ret.late_vat),
@@ -367,7 +420,7 @@ def _finalise(period: VatPeriod, ret: VatReturn, settle: Decimal, user: User | N
     audit.record(
         "vat.finalise",
         obj=period,
-        summary=f"Finalised VAT return {period} of {company}: {settle} to pay",
+        summary=f"Finalised VAT return {period} of {period.company}: {settle} to pay",
         changes={"payable": str(settle)},
     )
     return period
@@ -564,8 +617,8 @@ def unity_return(unity: VatUnity, year: int, quarter: int) -> UnityReturn:
     late_vat = ZERO
     for company in unity_companies(unity):
         period = period_for(company, day)
-        t, v, i = _totals(period)
-        ret = _build(t, v, i)
+        t, v, i = box_totals(period)
+        ret = build_form(t, v, i)
         ret.late_entries, ret.late_vat = _late(period)
         members.append((company, period, ret))
         for k, a in t.items():
@@ -575,7 +628,7 @@ def unity_return(unity: VatUnity, year: int, quarter: int) -> UnityReturn:
         input_vat += i
         late += ret.late_entries
         late_vat += ret.late_vat
-    combined = _build(turnover, vat, input_vat)
+    combined = build_form(turnover, vat, input_vat)
     combined.late_entries, combined.late_vat = late, late_vat
     return UnityReturn(unity, year, quarter, members, combined)
 

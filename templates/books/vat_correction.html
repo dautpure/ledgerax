@@ -1,0 +1,118 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}VAT correction {{ period }}{% endblock %}
+{% block crumb %}VAT correction {{ period }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="flex items-center gap-2">{% include "books/_vat_correction_verdict.html" %}<a href="{% url 'books:vat_corrections' %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">All corrections</a></p>
+    <h1 class="page-title mt-2">VAT correction {{ period }}</h1>
+    <p class="page-subtitle">{{ tenant.company.name }} · {{ case.entries|length }} posting{{ case.entries|length|pluralize }} · {{ case.net|eur }} net VAT · <a class="text-brand-600 hover:text-brand-700" href="{% url 'books:vat_period' period.year period.quarter %}">original return</a></p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a class="btn btn-secondary" href="{% url 'books:vat_correction_csv' period.year period.quarter %}{{ query }}">{% icon 'download' 'size-4' %} CSV</a>
+    <a class="btn btn-secondary" href="{% url 'books:vat_correction_pdf' period.year period.quarter %}{{ query }}">{% icon 'download' 'size-4' %} PDF</a>
+  </div>
+</div>
+
+{% if case.is_filed %}
+<div class="alert-info mb-6">{% icon 'check' 'size-4 mt-0.5 shrink-0' %}<div>
+  <p class="font-medium">Suppletie filed on {{ case.row.filed_on|date:"j F Y" }}{% if case.row.reference %} (ref. {{ case.row.reference }}){% endif %}{% if case.row.filed_by %} by {{ case.row.filed_by }}{% endif %}</p>
+  <p class="mt-1">{% if case.row.payable < 0 %}Refund to receive{% else %}To pay{% endif %}: <strong class="tabular-nums">{{ case.row.payable|eur }}</strong>, booked on VAT settlement (1530). When the assessment is paid, link the bank line to ledger account 1530.</p>
+</div></div>
+{% elif case.required and case.route != "next_return" or case.route == "suppletie" %}
+<div class="{% if case.required %}alert-error{% else %}alert-warning{% endif %} mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>
+  <p class="font-medium">{% if case.required %}Separate BTW suppletie return required{% else %}You chose a separate BTW suppletie return{% endif %}</p>
+  <p class="mt-1">{% if case.required %}Your corrections are above € 1.000 VAT{% if case.net <= 1000 and case.net >= -1000 %} together with the other open quarters{% endif %}. {% endif %}File by <strong>{{ case.deadline|date:"j F Y" }}</strong>, 8 weeks after the error was found{% if case.deadline < today %}: <strong>that date has passed, so file as soon as you can</strong>{% endif %}. A late suppletie can lead to a fine.</p>
+  {% if case.to_pay > 0 %}<p class="mt-1">{% if today <= case.interest_free_until %}File by {{ case.interest_free_until|date:"j F Y" }} to avoid tax interest (belastingrente).{% else %}The interest-free period ended on {{ case.interest_free_until|date:"j F Y" }}: expect tax interest (belastingrente) on the amount to pay.{% endif %}</p>{% endif %}
+</div></div>
+{% else %}
+<div class="{% if case.required %}alert-warning{% else %}alert-info{% endif %} mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>
+  {% if case.required %}<p class="font-medium">You chose the next regular VAT return, but the correction is above € 1.000 VAT</p>
+  <p class="mt-1">Above that limit the Belastingdienst asks for a separate suppletie. Change the choice below unless your tax adviser told you otherwise.</p>
+  {% else %}<p class="font-medium">Can generally be corrected in your next regular VAT return</p>{% endif %}
+  <p class="mt-1">{% if case.changed_boxes %}Box{{ case.changed_boxes|length|pluralize:"es" }} to adjust: {% for r in case.changed_boxes %}<strong>{{ r.box }}</strong> ({% if r.turnover_diff %}turnover {{ r.turnover_diff|whole }}{% if r.vat_diff %}, {% endif %}{% endif %}{% if r.vat_diff %}VAT {{ r.vat_diff|whole }}{% endif %}){% if not forloop.last %}, {% endif %}{% endfor %}. {% endif %}Ledgerax already counts it in {% for p in case.reported_in %}<a class="font-medium underline" href="{% url 'books:vat_period' p.year p.quarter %}">return {{ p }}</a>{% if not forloop.last %} and {% endif %}{% endfor %}, so don't add it again.</p>
+</div></div>
+{% endif %}
+
+<section class="card mb-6 overflow-hidden">
+  <div class="card-header"><h2 class="card-title">Box by box</h2><span class="text-xs text-neutral-500">Whole euros, rounded as on the return form</span></div>
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead>
+      <tr><th rowspan="2" class="w-12">Box</th><th rowspan="2">Description</th><th colspan="3" class="num border-l border-neutral-200">Turnover</th><th colspan="3" class="num border-l border-neutral-200">VAT</th></tr>
+      <tr><th class="num border-l border-neutral-200">Previously filed</th><th class="num">Corrected</th><th class="num">Difference</th><th class="num border-l border-neutral-200">Previously filed</th><th class="num">Corrected</th><th class="num">Difference</th></tr>
+    </thead>
+    <tbody>
+      {% for r in case.rows %}
+      <tr class="{% if r.is_total %}bg-neutral-50 font-semibold{% elif r.changed %}bg-warning-bg{% endif %}">
+        <td class="font-mono text-[13px] text-neutral-600">{{ r.box }}</td>
+        <td class="{% if r.is_total %}text-neutral-900{% else %}text-neutral-800{% endif %}">{{ r.label }}</td>
+        <td class="num border-l border-neutral-100">{{ r.turnover_before|whole }}</td>
+        <td class="num">{{ r.turnover_after|whole }}</td>
+        <td class="num {% if r.turnover_diff %}font-semibold{% else %}text-neutral-400{% endif %}">{{ r.turnover_diff|whole }}</td>
+        <td class="num border-l border-neutral-100">{{ r.vat_before|whole }}</td>
+        <td class="num">{{ r.vat_after|whole }}</td>
+        <td class="num {% if r.vat_diff %}font-semibold{% else %}text-neutral-400{% endif %}">{{ r.vat_diff|whole }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+  <div class="space-y-6">
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Postings in this correction</h2></div>
+      <ul class="divide-y divide-neutral-100 text-sm">
+        {% for e in case.entries %}<li class="flex items-center justify-between gap-3 px-5 py-2.5"><a class="shrink-0 font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' e.pk %}">{{ e.number }}</a><span class="min-w-0 flex-1 truncate text-neutral-700">{{ e.description }}</span><span class="tabular-nums text-neutral-500">{{ e.date|date:"d-m-Y" }}</span></li>{% endfor %}
+      </ul>
+    </section>
+    {% if can_write %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">{% if case.is_filed %}Filed by mistake?{% elif case.route == "suppletie" %}After you filed it{% else %}How will you declare it?{% endif %}</h2></div>
+      <div class="card-body space-y-4 text-sm text-neutral-700">
+        {% if case.is_filed %}
+        <p>Undo the filing to change the figures. The posting on the settlement account is reversed.</p>
+        <form method="post" action="{% url 'books:vat_correction_undo' period.year period.quarter %}{{ query }}" onsubmit="return confirm('Undo the filing of this suppletie?')">{% csrf_token %}<button class="btn btn-secondary">Undo filing</button></form>
+        {% elif case.route == "suppletie" %}
+        <p>Ledgerax doesn't send it. File the suppletie in Mijn Belastingdienst Zakelijk, then record it here.</p>
+        <form method="post" action="{% url 'books:vat_correction_filed' period.year period.quarter %}" class="space-y-4">{% csrf_token %}
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">{% include "web/_field.html" with field=filed_form.filed_on %}{% include "web/_field.html" with field=filed_form.reference %}</div>
+          <button class="btn btn-primary w-full">{% icon 'check' 'size-4' %} Mark suppletie filed</button>
+        </form>
+        {% else %}
+        {% if not sent %}<p>Return {{ period }} is final but not marked filed. Not sent yet? <a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'books:vat_period' period.year period.quarter %}">Reopen it</a>, and reverse and rebook the postings so they land in it. Already sent? Mark it filed there before you choose a suppletie.</p>{% endif %}
+        <form method="post" action="{% url 'books:vat_correction_route' period.year period.quarter %}" class="space-y-4">{% csrf_token %}
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">{% include "web/_field.html" with field=route_form.route %}{% include "web/_field.html" with field=route_form.found_on %}</div>
+          <button class="btn btn-primary w-full">Save choice</button>
+        </form>
+        {% endif %}
+        {% if case.row and not case.is_filed %}
+        <form method="post" action="{% url 'books:vat_correction_undo' period.year period.quarter %}">{% csrf_token %}<button class="btn btn-ghost btn-sm w-full">Undo this choice</button></form>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+  <section class="card self-start">
+    <div class="card-header flex-wrap gap-2"><h2 class="card-title">For the suppletie form</h2><button type="button" class="btn btn-secondary btn-sm" data-copy="correction-figures">Copy figures for Mijn Belastingdienst Zakelijk</button></div>
+    <div class="card-body space-y-3">
+      <p class="text-sm text-neutral-600">{% if case.route == "suppletie" or case.required or case.is_filed %}The form asks for the full corrected amount of every box and the VAT you declared before, not for the differences.{% else %}Only needed if you file a separate suppletie. The form asks for the full corrected amounts, not for the differences.{% endif %}</p>
+      <textarea id="correction-figures" class="input h-auto py-2 font-mono text-[13px]" rows="22" readonly aria-label="Figures for the suppletie form">{{ copy_text }}</textarea>
+      <p class="text-xs text-neutral-500">{{ period }} can be corrected until {{ case.last_year|date:"j F Y" }}.</p>
+    </div>
+  </section>
+</div>
+<script>
+  document.querySelectorAll("[data-copy]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const field = document.getElementById(button.dataset.copy);
+      field.select();
+      try { await navigator.clipboard.writeText(field.value); } catch { document.execCommand("copy"); }
+      button.textContent = "Copied";
+    });
+  });
+</script>
+{% endblock %}

@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from ledgerax.books import audit_file_views, vat_views, views, year_views
+from ledgerax.books import audit_file_views, vat_correction_views, vat_views, views, year_views
 
 app_name = "books"
 
@@ -23,6 +23,44 @@ urlpatterns = [
     path("vat/<int:year>/q<int:quarter>/finalise/", vat_views.vat_finalise, name="vat_finalise"),
     path("vat/<int:year>/q<int:quarter>/reopen/", vat_views.vat_reopen, name="vat_reopen"),
     path("vat/<int:year>/q<int:quarter>/filed/", vat_views.vat_file, name="vat_file"),
+    path("vat/corrections/", vat_correction_views.vat_corrections, name="vat_corrections"),
+    path(
+        "vat/corrections/assign/",
+        vat_correction_views.vat_correction_assign,
+        name="vat_correction_assign",
+    ),
+    path(
+        "vat/corrections/<int:year>/q<int:quarter>/",
+        vat_correction_views.vat_correction_detail,
+        name="vat_correction",
+    ),
+    path(
+        "vat/corrections/<int:year>/q<int:quarter>/route/",
+        vat_correction_views.vat_correction_route,
+        name="vat_correction_route",
+    ),
+    path(
+        "vat/corrections/<int:year>/q<int:quarter>/filed/",
+        vat_correction_views.vat_correction_filed,
+        name="vat_correction_filed",
+    ),
+    path(
+        "vat/corrections/<int:year>/q<int:quarter>/undo/",
+        vat_correction_views.vat_correction_undo,
+        name="vat_correction_undo",
+    ),
+    path(
+        "vat/corrections/<int:year>/q<int:quarter>/export.csv",
+        vat_correction_views.vat_correction_export_file,
+        {"extension": "csv"},
+        name="vat_correction_csv",
+    ),
+    path(
+        "vat/corrections/<int:year>/q<int:quarter>/export.pdf",
+        vat_correction_views.vat_correction_export_file,
+        {"extension": "pdf"},
+        name="vat_correction_pdf",
+    ),
     path("vat/unity/", vat_views.vat_unities, name="vat_unities"),
     path("vat/unity/new/", vat_views.vat_unity_create, name="vat_unity_create"),
     path("vat/unity/<int:pk>/edit/", vat_views.vat_unity_edit, name="vat_unity_edit"),
