@@ -200,7 +200,7 @@ def recalculate(slip: Payslip) -> Payslip:
     if run.is_booked:
         raise PostingError("Undo the booking before changing a payslip.")
     profile = profile_for(run.company)
-    calculate(slip, profile, holiday_reserved=holiday_reserved(slip.employee, run.year, run.month))
+    calculate(slip, profile, **_earlier(slip.employee, run.year, run.month))
     slip.save()
     return slip
 
