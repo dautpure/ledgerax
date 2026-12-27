@@ -20,6 +20,7 @@ from ledgerax.crm.models import Contact
 from ledgerax.sales import services
 from ledgerax.sales.forms import InvoiceForm, InvoiceLineFormSet, PaymentForm
 from ledgerax.sales.models import Invoice
+from ledgerax.sales.payment_qr import awaits_payment, is_valid_iban, payment_qr
 from ledgerax.web.access import company_view, shell
 
 #: Status filter tabs on the list pages.
@@ -41,7 +42,9 @@ def _invoices(request: HttpRequest) -> QuerySet[Invoice]:
     Returns:
         A queryset limited to ``request.company``.
     """
-    return Invoice.objects.filter(company=request.company).select_related("contact")  # type: ignore[attr-defined]
+    return Invoice.objects.filter(company=request.company).select_related(  # type: ignore[attr-defined]
+        "contact", "company"
+    )
 
 
 def _list(request: HttpRequest, kind: str, active: str) -> HttpResponse:
@@ -208,6 +211,7 @@ def detail(request: HttpRequest, pk: int) -> HttpResponse:
         "payment_form": PaymentForm(initial={"date": dt.date.today()}),
         "credit_notes": invoice.credit_notes.all(),
         "bank": None if invoice.is_draft else document_box(invoice),
+        "qr_needs_iban": awaits_payment(invoice) and not is_valid_iban(invoice.company.iban),
     }
     active = "credit-notes" if invoice.is_credit_note else "invoices"
     return shell(request, "sales/detail.html", context, active)
@@ -234,6 +238,7 @@ def print_view(request: HttpRequest, pk: int) -> HttpResponse:
             "lines": lines,
             "vat_rows": services.vat_breakdown(lines),
             "company": request.company,  # type: ignore[attr-defined]
+            "qr": payment_qr(invoice),
         },
     )
 

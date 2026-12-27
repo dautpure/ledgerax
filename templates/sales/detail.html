@@ -53,6 +53,12 @@
 
   <div class="space-y-6">
     {% attachments_card invoice %}
+    {% if qr_needs_iban %}
+    <section class="card card-body text-sm text-neutral-700">
+      <p>The printed invoice has no payment QR code, because the company has no valid IBAN.</p>
+      <a href="{% url 'web:company' %}" class="mt-1 inline-block font-medium text-brand-600 hover:text-brand-700">Check company details</a>
+    </section>
+    {% endif %}
     {% if bank %}{% include "bank/_doc_bank.html" %}{% endif %}
     {% if invoice.status == "open" and can_write and not bank.links %}
     <details class="card group">
