@@ -1,5 +1,5 @@
 {% extends "layouts/app.html" %}
-{% load ui %}
+{% load static ui %}
 {% block title %}Review receipt{% endblock %}
 {% block crumb %}Receipt inbox{% endblock %}
 {% block content %}
@@ -78,16 +78,17 @@
         </div>
       </section>
 
-      <section class="card overflow-hidden" data-formset="{{ formset.prefix }}">
-        <div class="card-header"><h2 class="card-title">VAT lines</h2><span class="text-xs text-neutral-500">One line per VAT rate on the receipt. Each becomes its own expense.</span></div>
+      <section class="card overflow-hidden" data-formset="{{ formset.prefix }}" data-vat-lines data-deducts-vat="{{ deducts_vat|yesno:'yes,no' }}">
+        <div class="card-header"><h2 class="card-title">Cost and VAT</h2><span class="text-xs text-neutral-500">Pick the rate; the VAT is worked out from the total.</span></div>
         {{ formset.management_form }}
         {% for e in formset.non_form_errors %}<p class="alert-error m-4">{{ e }}</p>{% endfor %}
-        <table class="table table-fixed">
-          <thead><tr><th class="w-[18%]">Description</th><th>Cost account</th><th class="w-36">VAT rate</th><th class="w-32 text-right">Excl. VAT</th><th class="w-28 text-right">VAT</th><th class="w-8"><span class="sr-only">Remove</span></th></tr></thead>
-          <tbody data-formset-body>{% for f in formset %}{% include "receipts/_line_row.html" with f=f %}{% endfor %}</tbody>
+        <table class="table table-fixed" data-formset-body>
+          <thead><tr><th class="w-[22%]">Description</th><th>Cost account</th><th class="w-56">VAT rate</th><th class="w-32 text-right" data-many>Incl. VAT</th><th class="w-10" data-many><span class="sr-only">Remove</span></th></tr></thead>
+          {% for f in formset %}{% include "receipts/_line_row.html" with f=f %}{% endfor %}
         </table>
+        <p class="hidden border-t border-neutral-100 px-5 py-3 text-sm text-danger-text" data-mismatch role="status"></p>
         <template>{% include "receipts/_line_row.html" with f=formset.empty_form %}</template>
-        {% if editable %}<div class="border-t border-neutral-100 px-4 py-3"><button type="button" class="btn btn-ghost btn-sm" data-formset-add>{% icon 'plus' 'size-4' %} Add line</button></div>{% endif %}
+        {% if editable %}<div class="flex flex-wrap items-center gap-x-3 border-t border-neutral-100 px-4 py-3"><button type="button" class="btn btn-ghost btn-sm" data-formset-add>{% icon 'plus' 'size-4' %} Add another VAT rate</button><span class="text-xs text-neutral-500">Only for a receipt with, for example, both 21% and 9%.</span></div>{% endif %}
       </section>
 
       {% if editable %}
@@ -119,7 +120,9 @@
 
   </div>
 </div>
+{{ rate_data|json_script:"rate-data" }}
 {% include "sales/_lines_script.html" %}
+<script src="{% static 'js/receipt.js' %}" defer></script>
 <script>
   // "Book as" bill doesn't need "paid from".
   const kind = document.getElementById("id_kind"), paid = document.getElementById("id_paid_from");

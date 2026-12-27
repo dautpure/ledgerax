@@ -208,7 +208,7 @@ def run(receipt: Receipt) -> list[Check]:
         )
     lines = receipt.lines or []
     if not lines:
-        out.append(Check("error", "lines", "Add at least one VAT line."))
+        out.append(Check("error", "lines", "Pick the cost account and the VAT rate."))
     for i, line in enumerate(lines, 1):
         if not line.get("account"):
             out.append(Check("error", "account", f"Line {i}: pick a cost account."))

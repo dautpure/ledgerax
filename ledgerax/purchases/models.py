@@ -140,6 +140,10 @@ class BillLine(TaxedLineMixin, TenantModel):
     net_amount = models.DecimalField(max_digits=18, decimal_places=2)
     vat_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
 
+    #: VAT printed on the supplier's invoice. Set it before saving to keep that
+    #: amount instead of the calculated one; not stored separately.
+    printed_vat: Decimal | None = None
+
     class Meta:
         ordering = ["position", "id"]
 
@@ -155,12 +159,17 @@ class BillLine(TaxedLineMixin, TenantModel):
             **kwargs: Passed to ``Model.save``.
         """
         from ledgerax.books.tax import apply_tax_rate, line_rate
+        from ledgerax.books.vat import rule
         from ledgerax.core.money import money, vat_on_net
 
         self.account_id = self.bill.account_id
         apply_tax_rate(self)
         self.net_amount = money(self.net_amount)
-        self.vat_amount = vat_on_net(self.net_amount, line_rate(self))
+        rate = line_rate(self)
+        if self.printed_vat is not None and rate and not rule(self.vat_code).reverse_charge:
+            self.vat_amount = money(self.printed_vat)
+        else:
+            self.vat_amount = vat_on_net(self.net_amount, rate)
         super().save(*args, **kwargs)  # type: ignore[arg-type]
 
 
