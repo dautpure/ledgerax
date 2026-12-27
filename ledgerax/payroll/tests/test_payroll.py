@@ -15,6 +15,7 @@ from ledgerax.core.rls import tenant_context
 from ledgerax.payroll import dga, fees, services
 from ledgerax.payroll.forms import EmployeeForm
 from ledgerax.payroll.models import Employee, ManagementAgreement, PayRun, Payslip
+from ledgerax.payroll.rates import rates_for
 
 D = Decimal
 
@@ -377,3 +378,25 @@ def test_company_km_rate_setting(client, group):
     assert slip.travel_rate == D("0.30")
     later = services.prepare(ops, 2026, 2).payslips.all()[0]
     assert later.travel_allowance == D("76.00") and later.travel_taxed == 0
+
+
+def test_saving_one_payslip_keeps_the_yearly_premium_maximum(client, group):
+    ops = group["ops"]
+    c = _login(client, group["alice"], ops)
+    Employee.objects.filter(company=ops).update(monthly_salary=D("10000.00"))
+    services.prepare(ops, 2026, 1)
+    slip = services.prepare(ops, 2026, 2).payslips.all()[0]
+    figures = ("zvw_wage", "sv_wage", "awf", "aof", "whk", "zvw")
+    before = {f: getattr(slip, f) for f in figures}
+    # January used its twelfth of the maximum, so February has one twelfth left.
+    twelfth = (rates_for(2026)[0].max_premium_wage / 12).quantize(D("0.01"))
+    assert abs(slip.zvw_wage - twelfth) <= D("0.01")
+
+    r = c.post(reverse("payroll:payslip", args=[slip.pk]), {
+        "bonus": "0", "travel_km": "0", "home_days": "0", "other_allowance": "0",
+        "wkr_perks": "0", "notes": "Checked",
+    })  # fmt: skip
+    assert r.status_code == 302
+    slip.refresh_from_db()
+    assert slip.notes == "Checked"
+    assert {f: getattr(slip, f) for f in figures} == before
