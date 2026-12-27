@@ -13,6 +13,7 @@ from django.http import FileResponse, Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
 from ledgerax.attachments import folders, services
@@ -227,11 +228,14 @@ def remove(request: HttpRequest, pk: int) -> HttpResponse:
     return _back(request, fallback)
 
 
+@xframe_options_sameorigin
 @company_view("documents")
 def download(request: HttpRequest, pk: int) -> HttpResponse:
     """Open or download an attachment.
 
     PDFs and common images open in the browser; other types are downloaded.
+    Pages of Ledgerax itself may show the file in a frame (the receipt
+    review screen previews the PDF next to the form).
 
     Args:
         request: GET, ``?download=1`` forces a download.

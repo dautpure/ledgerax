@@ -169,6 +169,13 @@ TARGETS: dict[str, Target] = {
             hint="The receipt: photo, scan or PDF.",
         ),
         Target(
+            "receipts.receipt",
+            "Receipt",
+            lambda r: reverse("receipts:review", args=[r.pk]),
+            is_final=lambda r: r.status == "booked",
+            hint="A photo, PDF or e-invoice in the receipt inbox.",
+        ),
+        Target(
             "sales.invoice",
             "Invoice",
             lambda i: reverse("sales:detail", args=[i.pk]),

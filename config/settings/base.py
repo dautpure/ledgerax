@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "ledgerax.sales",
     "ledgerax.timesheets",
     "ledgerax.purchases",
+    "ledgerax.receipts",
     "ledgerax.bank",
     "ledgerax.corporate",
     "ledgerax.payroll",
@@ -200,6 +201,22 @@ LEDGERAX_DEMO_TOOLS_ENABLED = env.bool("LEDGERAX_DEMO_TOOLS_ENABLED", default=Fa
 #: Run the admin console's Generate / Delete buttons in a background thread,
 #: because they take longer than a web request may (gunicorn: 30 seconds).
 LEDGERAX_DEMO_IN_BACKGROUND = env.bool("LEDGERAX_DEMO_IN_BACKGROUND", default=True)
+
+# --- Receipt inbox ---------------------------------------------------------
+#: Who reads receipt photos and PDFs: "off" (people type the details in) or
+#: "bedrock" (Claude on Amazon Bedrock, in the app's own AWS account and
+#: region). E-invoices (UBL XML) are always read without AI.
+LEDGERAX_RECEIPT_AI = env("LEDGERAX_RECEIPT_AI", default="off")
+#: Bedrock model id for reading receipts.
+LEDGERAX_RECEIPT_AI_MODEL = env("LEDGERAX_RECEIPT_AI_MODEL", default="anthropic.claude-opus-5-5")
+#: AWS region of the Bedrock endpoint.
+LEDGERAX_RECEIPT_AI_REGION = env("LEDGERAX_RECEIPT_AI_REGION", default="eu-central-1")
+#: What happens when an account used all AI scans of its plan this month:
+#: "warn" (read anyway, show a warning) or "enforce" (keep the file, don't
+#: read it). Plan limits only warn until the owner decides otherwise.
+LEDGERAX_RECEIPT_SCAN_LIMIT_MODE = env("LEDGERAX_RECEIPT_SCAN_LIMIT_MODE", default="warn")
+#: Read uploaded receipts in a background thread so the upload returns at once.
+LEDGERAX_RECEIPTS_IN_BACKGROUND = env.bool("LEDGERAX_RECEIPTS_IN_BACKGROUND", default=True)
 
 #: S3 bucket for documents (Object Lock, 7-year retention). Used from phase 2.
 DOCUMENTS_BUCKET = env("DOCUMENTS_BUCKET", default="")

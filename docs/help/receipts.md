@@ -1,0 +1,82 @@
+---
+title: Receipt inbox
+summary: Snap or upload receipts and supplier invoices; Ledgerax reads them, checks them and books them as expenses or bills after you confirm.
+section: Purchases
+order: 0
+screens: [receipts:inbox, receipts:review]
+keywords: [bonnetje, kassabon, scannen, foto, receipt scanning, e-factuur, UBL, inbox, AI]
+---
+
+# Receipt inbox
+
+## What it is for
+
+Typing receipts in is slow and easy to get wrong. The **receipt inbox** lets
+you take a photo of a receipt (or upload a PDF or e-invoice) the moment you
+get it. Ledgerax reads the supplier, date, total and VAT per rate, suggests
+the cost account, checks the sums, and waits for you to confirm. **Nothing is
+booked until you press Book.**
+
+How it is read:
+
+* **E-invoices** (UBL XML, also when embedded in a PDF) are read exactly,
+  field by field. They never count as an AI scan.
+* **Photos and PDFs** are read by AI (Claude, running in Ledgerax's own AWS
+  account in the EU). Your plan includes a number of AI scans per month; see
+  *Settings → Plan*.
+
+## How to do it in Ledgerax
+
+1. Go to *Purchases → Receipt inbox*.
+2. Click **Take photo** (on a phone this opens the camera), or drop files on
+   the upload area. Check: the receipt shows under *To review* as
+   **Reading…**, and a few seconds later as **To review**.
+3. Click the receipt. The file shows on the left, what was read on the right.
+4. Check the **details** and the **VAT lines** against the receipt. Fields
+   the AI found hard to read are listed under *Checks*; correct them and tick
+   *I checked the highlighted fields*.
+5. Check the **cost account** per line. It is the account you used last
+   time for this supplier; a new supplier gets *General costs* (or *Meals
+   and representation* for 9% VAT).
+6. Choose **Book as**:
+    * *Expense: already paid*, and **Paid from** (company bank, cash, or
+      privately). A receipt with 21% and 9% items becomes two expenses, one
+      per VAT rate.
+    * *Bill: still to pay*. The supplier is added to your suppliers if it is
+      new, and the bill is approved.
+7. Click **Book**. Check: the next receipt to review opens, and the booked
+   one is under *Booked* with links to its expenses or bill. The photo is
+   attached to each as proof.
+
+### What the checks mean
+
+| Check | What to do |
+|---|---|
+| Lines don't add up to the total | Correct a line or the total; booking is blocked until they match. |
+| VAT is not the rate times the amount | Usually rounding per item on the receipt. Look again; you can still book. |
+| Possible duplicate | Open the other one. If it is the same receipt, **Reject** this one as *Duplicate*; if not, press **Not a duplicate**. |
+| VAT quarter already final | The VAT goes into the next open quarter. |
+| VAT number format | Only the format is checked, not the EU VIES register. |
+
+### Paid from the company bank
+
+After you upload the bank statement, the bank line suggests the expense. A
+receipt booked as two expenses is suggested as one match for the total.
+
+## Made a mistake?
+
+* Before booking: correct the fields and click **Save**, or **Read again**.
+* A private purchase or not a receipt: choose a reason and click
+  **Reject**. The file is kept.
+* After booking: void the expense (or work with the bill) as usual; the
+  receipt stays in *Booked* as a record.
+
+## Good to know
+
+* The AI never books anything by itself and never sees other companies'
+  receipts. What it read is stored with the receipt.
+* When the month's AI scans are used up you see a warning. Receipts are
+  still read.
+* Only euro receipts can be booked from the inbox. Enter foreign currency
+  receipts as an expense with the euro amount from your bank.
+* E-mailing receipts to your own inbox address comes next.

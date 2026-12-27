@@ -880,6 +880,7 @@ def suggestions(tx: BankTransaction, limit: int = 8) -> list[Suggestion]:
             reason = "amount, date and shop match" if score == 95 else "amount matches"
             label = f"Expense {exp.merchant} · {exp.date:%d-%m-%Y}"
             out.append(Suggestion("expense", exp, label, -exp.gross_amount, score, reason))
+        out.extend(_receipt_suggestions(tx, window))
     tax_office = "belastingdienst" in tx.text.lower()
     for period in (
         VatPeriod.objects.filter(company=company)
@@ -906,6 +907,77 @@ def suggestions(tx: BankTransaction, limit: int = 8) -> list[Suggestion]:
     return out[:limit]
 
 
+def _receipt_suggestions(tx: BankTransaction, window: tuple[dt.date, dt.date]) -> list[Suggestion]:
+    """Receipts booked as several expenses (one per VAT rate) that one bank line paid.
+
+    A till receipt with 21% and 9% items becomes two expenses, but the card
+    payment is one bank line for the total; this suggests linking both.
+
+    Args:
+        tx: The bank line (money out).
+        window: Dates around the bank line to look in.
+
+    Returns:
+        Suggestions of kind ``receipt``.
+    """
+    from ledgerax.receipts.models import Receipt
+
+    out = []
+    receipts = Receipt.objects.filter(
+        company=tx.company,
+        status=Receipt.Status.BOOKED,
+        booked_as=Receipt.BookedAs.EXPENSE,
+        receipt_date__range=window,
+    ).prefetch_related("expenses")
+    for receipt in receipts:
+        exps = [
+            e
+            for e in receipt.expenses.all()  # type: ignore[attr-defined]
+            if e.paid_from == Expense.PaidFrom.BANK and not e.is_void
+        ]
+        if len(exps) < 2 or receipt.bank_matches.exists():
+            continue
+        total = sum((e.gross_amount for e in exps), Decimal("0.00"))
+        if total != -tx.remaining:
+            continue
+        named = _name_matches(tx, receipt.supplier_name)
+        card = bool(receipt.card_last4) and receipt.card_last4 in tx.text
+        score = 95 if named or card else 60
+        reason = "amount, date and shop match" if score == 95 else "amount and date match"
+        label = f"Receipt {receipt.supplier_name} · {len(exps)} expenses"
+        out.append(Suggestion("receipt", receipt, label, -total, score, reason))
+    return out
+
+
+def link_receipt(
+    tx: BankTransaction, receipt: object, user: User | None = None, *, auto: bool = False
+) -> list[BankMatch]:
+    """Link a bank line to every bank-paid expense booked from one receipt.
+
+    Args:
+        tx: The bank line (money out).
+        receipt: A :class:`~ledgerax.receipts.models.Receipt` booked as expenses.
+        user: Who links.
+        auto: True when found by a Match button.
+
+    Returns:
+        The links, one per expense.
+
+    Raises:
+        BankError: If the receipt has no unlinked bank-paid expenses, or they
+            don't fit the bank line.
+    """
+    exps = [
+        e
+        for e in receipt.expenses.all()  # type: ignore[attr-defined]
+        if e.paid_from == Expense.PaidFrom.BANK and not e.is_void
+    ]
+    if not exps:
+        raise BankError("This receipt has no expenses paid from the bank.")
+    with transaction.atomic():
+        return [link_expense(tx, e, user, auto=auto) for e in exps]
+
+
 def link_suggestion(
     tx: BankTransaction, s: Suggestion, user: User | None = None, *, auto: bool = False
 ) -> BankMatch:
@@ -926,6 +998,8 @@ def link_suggestion(
         return link_bill(tx, s.obj, user=user, auto=auto)  # type: ignore[arg-type]
     if s.kind == "expense":
         return link_expense(tx, s.obj, user=user, auto=auto)  # type: ignore[arg-type]
+    if s.kind == "receipt":
+        return link_receipt(tx, s.obj, user=user, auto=auto)[-1]
     return link_vat(tx, s.obj, user=user, auto=auto)  # type: ignore[arg-type]
 
 
