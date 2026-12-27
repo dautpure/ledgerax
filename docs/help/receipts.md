@@ -58,6 +58,7 @@ How it is read:
 | Possible duplicate | Open the other one. If it is the same receipt, **Reject** this one as *Duplicate*; if not, press **Not a duplicate**. |
 | Possible duplicate: Bill … | The supplier's invoice number is already on a bill, even if the amount or date differs. Reject this one, unless the supplier used the number twice. |
 | VAT quarter already final | The VAT goes into the next open quarter. |
+| The AI doubts that this is a receipt or invoice | The details it read are filled in anyway. Look at the file: book it if it is a real receipt, **Reject** it if it is a quote, a statement or something else. |
 | VAT number format | Only the format is checked, not the EU VIES register. |
 
 ### Paid from the company bank
@@ -77,6 +78,8 @@ receipt booked as two expenses is suggested as one match for the total.
 
 * The AI never books anything by itself and never sees other companies'
   receipts. What it read is stored with the receipt.
+* A file the AI read counts as a scan, also when it turns out not to be a
+  receipt. A reading that failed doesn't count.
 * When the month's AI scans are used up you see a warning. Receipts are
   still read.
 * Only euro receipts can be booked from the inbox. Enter foreign currency
