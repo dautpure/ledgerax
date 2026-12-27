@@ -63,14 +63,19 @@
 
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
   <section class="card" aria-labelledby="cash-title">
-    <div class="card-header"><h2 id="cash-title" class="card-title">Free cash vs. reserved liabilities</h2></div>
+    <div class="card-header"><h2 id="cash-title" class="card-title">Free cash vs. reserved liabilities</h2>{% include "reserves/_status.html" %}</div>
     <dl class="px-5 py-3 text-sm">
       <div class="flex justify-between gap-4 py-1.5"><dt class="text-neutral-700">Bank balance</dt><dd class="text-right text-neutral-900 tabular-nums">{{ cash.bank|eur }}</dd></div>
       <div class="flex justify-between gap-4 py-1.5"><dt class="text-neutral-700"><span class="text-neutral-400">minus</span> <a href="{% url 'purchases:bills' %}?status=open" class="hover:text-brand-700">payable bills</a></dt><dd class="text-right text-neutral-900 tabular-nums">{{ cash.payable|eur }}</dd></div>
-      <div class="flex justify-between gap-4 py-1.5"><dt class="text-neutral-700"><span class="text-neutral-400">minus</span> <a href="{% url 'books:vat_period' figures.vat_period.year figures.vat_period.quarter %}" class="hover:text-brand-700">reserved VAT {{ quarter }}</a></dt><dd class="text-right text-neutral-900 tabular-nums">{{ cash.vat_reserved|eur }}</dd></div>
+      <div class="flex justify-between gap-4 py-1.5"><dt class="text-neutral-700"><span class="text-neutral-400">minus</span> <a href="{% url 'reserves:overview' %}" class="hover:text-brand-700">reserved VAT, not paid yet</a></dt><dd class="text-right text-neutral-900 tabular-nums">{{ cash.vat|eur }}</dd></div>
+      {% if reserve.tax_name %}<div class="flex justify-between gap-4 py-1.5"><dt class="text-neutral-700"><span class="text-neutral-400">minus</span> <a href="{% url 'reserves:overview' %}" class="hover:text-brand-700">reserved {{ reserve.tax_name }} (provisional)</a></dt><dd class="text-right text-neutral-900 tabular-nums">{{ cash.tax|eur }}</dd></div>{% endif %}
+      {% if cash.set_aside %}<div class="flex justify-between gap-4 py-1.5"><dt class="text-neutral-700"><span class="text-neutral-400">plus</span> already on your savings account</dt><dd class="text-right text-neutral-900 tabular-nums">{{ cash.set_aside|eur }}</dd></div>{% endif %}
       <div class="mt-2 flex items-baseline justify-between gap-4 border-t border-neutral-200 pt-3"><dt class="font-semibold text-neutral-900">Net available cash</dt><dd class="text-right text-lg font-semibold tabular-nums {% if cash.net < 0 %}text-danger-text{% else %}text-success-text{% endif %}">{{ cash.net|eur }}</dd></div>
     </dl>
-    <p class="border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-500">What is left in the bank once open bills and this quarter's VAT are paid.</p>
+    <div class="border-t border-neutral-100 px-5 py-3">
+      <div class="flex items-center justify-between gap-3"><p class="text-xs text-neutral-600">Put aside for tax: <span class="font-medium tabular-nums text-neutral-900">{{ reserve.reserved|eur }}</span> of <span class="tabular-nums">{{ reserve.target|eur }}</span></p><a href="{% url 'reserves:overview' %}" class="btn btn-secondary btn-sm shrink-0">Set aside</a></div>
+      <div class="progress mt-2"><span style="width: {{ reserve.percent }}%"></span></div>
+    </div>
   </section>
 
   <section class="card">

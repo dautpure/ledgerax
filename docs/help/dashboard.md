@@ -48,10 +48,14 @@ so it always agrees with the books.
      can't know whether those deadlines were met, so it only shows the ones it
      can see were done (for example a VAT return marked as filed).
    * Under the bar Ledgerax names the next open deadline.
-6. **Free cash vs. reserved liabilities** shows the bank balance minus open
-   supplier bills and minus this quarter's VAT. The result, **Net available
-   cash**, is what you can really spend (a VAT refund is not counted until it
-   is received). Wage tax and corporate tax are not reserved here.
+6. **Free cash vs. reserved liabilities** shows the bank balance, minus open
+   supplier bills, minus all VAT you still have to pay (earlier quarters too),
+   minus the estimate of your income tax and Zvw (Vpb for a BV). The result,
+   **Net available cash**, is what you can really spend. A VAT refund is not
+   counted until it is received. Wage tax is not reserved here. Money the
+   books already show on your savings account is not taken off twice.
+   **Set aside** opens [Set aside for tax](tax-reserve.md); the label says
+   whether you are **On track** or **Under-reserved**.
 7. **Company** and **People with access** show the company's details and who
    can open it; **Recent activity** lists the latest changes, who made them
    and when (**View all** for the full log).

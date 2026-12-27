@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "ledgerax.mileage",
     "ledgerax.owner",
     "ledgerax.readiness",
+    "ledgerax.reserves",
     "ledgerax.modules",
     "ledgerax.billing",
     "ledgerax.attachments",

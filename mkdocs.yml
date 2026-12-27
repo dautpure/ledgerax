@@ -48,6 +48,7 @@ nav:
           - Signing in: help/sign-in.md
           - Signing up: help/sign-up.md
           - Dashboard: help/dashboard.md
+          - Set aside for tax: help/tax-reserve.md
           - Processes: help/processes.md
           - Search: help/search.md
           - Switching company: help/switch-company.md
@@ -246,6 +247,7 @@ nav:
       - Mileage log: reference/mileage.md
       - Owner (eenmanszaak): reference/owner.md
       - Year-end readiness: reference/readiness.md
+      - Tax set-aside: reference/reserves.md
       - Payroll and management fee: reference/payroll.md
       - Compliance calendar: reference/compliance.md
       - Demo data: reference/demo.md

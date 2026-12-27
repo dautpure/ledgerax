@@ -1,0 +1,111 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Set aside for tax{% endblock %}
+{% block crumb %}Set aside for tax{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <a href="{% url 'web:dashboard' %}" class="text-[13px] font-medium text-neutral-500 hover:text-brand-700">← Dashboard</a>
+  <h1 class="page-title mt-1">Set aside for tax</h1>
+  <p class="page-subtitle">Part of the money in your bank is not yours: it is VAT{% if reserve.tax_name %} and {{ reserve.tax_name }}{% endif %} you still have to pay. Put it aside, so it is there when the bill comes. Ledgerax keeps count; you make the transfer in your own bank.</p>
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <div class="space-y-6 lg:col-span-3">
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">What to have aside today</h2>{% include "reserves/_status.html" %}</div>
+      <table class="table">
+        <tbody>
+          {% for p in reserve.parts %}
+          <tr><td><a class="font-medium text-brand-700" href="{{ p.url }}">{{ p.label }}</a>{% if p.hint %}<span class="block text-xs text-neutral-500">{{ p.hint }}</span>{% endif %}</td><td class="num">{{ p.amount|eur }}</td></tr>
+          {% empty %}<tr><td colspan="2" class="py-8 text-center text-sm text-neutral-500">No unpaid VAT{% if reserve.tax_name %} or {{ reserve.tax_name }}{% endif %} right now.</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot class="border-t border-neutral-200">
+          <tr class="font-semibold"><td class="px-4 py-2.5">Target</td><td class="num px-4 py-2.5">{{ reserve.target|eur }}</td></tr>
+          <tr><td class="px-4 py-1.5 text-neutral-600">Put aside already</td><td class="num px-4 py-1.5">{{ reserve.reserved|eur }}</td></tr>
+          <tr class="font-semibold"><td class="px-4 pt-1.5 pb-3">{% if reserve.surplus %}More than needed{% else %}Still to put aside{% endif %}</td><td class="num px-4 pt-1.5 pb-3 text-base">{% if reserve.surplus %}{{ reserve.surplus|eur }}{% else %}{{ reserve.to_transfer|eur }}{% endif %}</td></tr>
+        </tfoot>
+      </table>
+      <div class="px-5 pb-5"><div class="h-2 overflow-hidden rounded-full bg-neutral-100" role="img" aria-label="{{ reserve.percent }}% of the target is put aside"><div class="h-2 rounded-full {% if reserve.on_track %}bg-success-text{% else %}bg-brand-500{% endif %}" style="width: {{ reserve.percent }}%"></div></div>
+      <p class="mt-3 text-xs text-neutral-500">{% if reserve.tax_name %}The {{ reserve.tax_name }} part is an estimate on the profit booked so far, less what you entered as paid. {% endif %}A VAT refund is not counted, because you don't have it yet.</p></div>
+    </section>
+
+    {% if reserve.to_transfer %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Transfer {{ reserve.to_transfer|eur }}</h2></div>
+      <div class="card-body">
+        {% if not reserve.setting %}<p class="text-sm text-neutral-600">Choose first where you keep the tax money, in the card on this page.</p>
+        {% else %}
+          {% if reserve.setting.kind == "pot" %}
+          <p class="text-sm text-neutral-700">You use a virtual pot: the money stays in your bank account. Mark it, and Ledgerax keeps it out of your free cash.</p>
+          {% else %}
+          <div class="flex flex-wrap gap-6">
+            <dl class="min-w-0 flex-1 space-y-3 text-sm">
+              {% for id, label, value in details %}
+              <div><dt class="text-xs text-neutral-500">{{ label }}</dt><dd class="mt-1 flex gap-2"><input id="pay-{{ id }}" class="input min-w-0 flex-1 {% if id == 'iban' %}font-mono text-xs{% endif %}" readonly value="{{ value }}" aria-label="{{ label }}" onclick="this.select()"><button type="button" class="btn btn-secondary btn-sm" data-copy="pay-{{ id }}">Copy</button></dd></div>
+              {% endfor %}
+            </dl>
+            {% if qr %}<div class="w-40 shrink-0 text-center"><div class="rounded-lg ring-1 ring-neutral-200">{{ qr.svg }}</div><p class="mt-2 text-xs text-neutral-500">Scan with your bank app. Not every Dutch bank reads this code.</p></div>{% endif %}
+          </div>
+          {% endif %}
+          {% if can_write %}
+          <form method="post" action="{% url 'reserves:move' %}" class="mt-5 flex flex-wrap items-end gap-3 border-t border-neutral-100 pt-4">{% csrf_token %}
+            {{ put_form.seen }}
+            {% include "web/_field.html" with field=put_form.amount %}
+            <button class="btn btn-primary" name="action" value="put">{% icon 'check' 'size-4' %} Mark as reserved</button>
+          </form>
+          {% if reserve.setting.kind == "account" %}<p class="mt-2 text-xs text-neutral-500">Mark it after you made the transfer. Ledgerax does not pay anything.</p>{% endif %}
+          {% endif %}
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Put aside and taken back</h2></div>
+      <table class="table">
+        <thead><tr><th>Date</th><th>For</th><th>By</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+          {% for m in moves %}<tr><td class="whitespace-nowrap tabular-nums text-neutral-600">{{ m.date|date:"d-m-Y" }}</td><td>{{ m.description }}</td><td class="text-neutral-600">{{ m.created_by.display_name|default:"" }}</td><td class="num">{{ m.amount|eur }}</td></tr>
+          {% empty %}<tr><td colspan="4" class="py-8 text-center text-sm text-neutral-500">Nothing put aside yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <div class="space-y-6 lg:col-span-2">
+    {% if gap %}
+    <div class="alert-info">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<span>{% if gap > 0 %}You marked {{ reserve.reserved|eur }}, and your books show {{ reserve.moved|eur }} on the savings account. The free cash on the dashboard counts what the books show. Upload your bank statement and link the transfer.{% else %}Your books show {{ reserve.moved|eur }} on the savings account, more than the {{ reserve.reserved|eur }} you marked for tax.{% endif %}</span></div>
+    {% endif %}
+    <form method="post" class="card">{% csrf_token %}
+      <div class="card-header"><h2 class="card-title">Where the tax money is</h2></div>
+      <fieldset {% if not can_write %}disabled{% endif %} class="card-body space-y-4">
+        {% include "web/_field.html" with field=form.kind %}
+        <div id="account-fields" class="space-y-4">
+          {% include "web/_field.html" with field=form.iban hide_optional=True %}
+          {% include "web/_field.html" with field=form.holder %}
+        </div>
+        {% if can_write %}<button class="btn {% if reserve.setting %}btn-secondary{% else %}btn-primary{% endif %}">Save</button>{% endif %}
+      </fieldset>
+    </form>
+    {% if can_write and reserve.reserved > 0 %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Take money back</h2></div>
+      <form method="post" action="{% url 'reserves:move' %}" class="card-body space-y-3">{% csrf_token %}
+        <p class="text-sm text-neutral-600">When you pay the VAT or the assessment, move the money back to your bank account and record it here.</p>
+        {{ take_form.seen }}
+        {% include "web/_field.html" with field=take_form.amount %}
+        <button class="btn btn-secondary" name="action" value="take">Record as taken back</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% include "receipts/_copy_script.html" %}
+<script>
+  // A virtual pot has no account number.
+  const kind = document.getElementById("id_kind"), account = document.getElementById("account-fields");
+  const sync = () => { account.hidden = kind.value === "pot"; };
+  kind.addEventListener("change", sync); sync();
+</script>
+{% endblock %}

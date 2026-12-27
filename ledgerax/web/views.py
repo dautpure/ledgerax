@@ -20,6 +20,7 @@ from ledgerax.compliance.calendar import sync_calendar
 from ledgerax.compliance.models import ComplianceTask
 from ledgerax.compliance.timeline import build_timeline, clamp_range
 from ledgerax.core.models import AuditEvent
+from ledgerax.reserves.services import reserve_for
 from ledgerax.sales.models import Invoice
 from ledgerax.signup.models import JoinRequest
 from ledgerax.tenancy.context import company_session_key, resolve
@@ -112,7 +113,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     upcoming: list[ComplianceTask] = []
     context_timeline = None
     actions: list = []
-    cash = None
+    cash = reserve = None
     if tenant.company:
         invoices = Invoice.objects.filter(company=tenant.company).exclude(status="draft").count()
         steps = setup_steps(tenant.company, len(members), invoices)
@@ -124,7 +125,8 @@ def dashboard(request: HttpRequest) -> HttpResponse:
             company=tenant.company, status=ComplianceTask.Status.OPEN, due_date__lt=today
         ).count()
         actions = actions_needed(figures, overdue)
-        cash = free_cash(figures)
+        reserve = reserve_for(tenant.company, today)
+        cash = free_cash(figures, reserve)
     context = {
         "recent_activity": recent,
         "members": members,
@@ -139,6 +141,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         "timeline": context_timeline,
         "actions": actions,
         "cash": cash,
+        "reserve": reserve,
     }
     return _shell(request, "web/dashboard.html", context, "dashboard")
 

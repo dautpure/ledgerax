@@ -82,6 +82,28 @@ def awaits_payment(invoice: Invoice) -> bool:
     return invoice.status == Invoice.Status.OPEN and not invoice.is_credit_note
 
 
+def epc_qr(name: str, iban: str, amount: Decimal, reference: str) -> PaymentQr:
+    """Make the QR code of a transfer to a valid IBAN.
+
+    Args:
+        name: Who receives the money.
+        iban: Their account.
+        amount: What to pay.
+        reference: The payment description.
+
+    Returns:
+        The QR code.
+    """
+    code = helpers.make_epc_qr(
+        name=" ".join(name.split())[:MAX_NAME],
+        iban=normalise_iban(iban),
+        amount=amount,
+        text=reference,
+        encoding=UTF_8,
+    )
+    return PaymentQr(code, amount, reference)
+
+
 def transfer_qr(company: Company, amount: Decimal, reference: str) -> PaymentQr:
     """Make the QR code of a transfer to a company with a valid IBAN.
 
@@ -93,14 +115,7 @@ def transfer_qr(company: Company, amount: Decimal, reference: str) -> PaymentQr:
     Returns:
         The QR code.
     """
-    code = helpers.make_epc_qr(
-        name=" ".join(company.name.split())[:MAX_NAME],
-        iban=normalise_iban(company.iban),
-        amount=amount,
-        text=reference,
-        encoding=UTF_8,
-    )
-    return PaymentQr(code, amount, reference)
+    return epc_qr(company.name, company.iban, amount, reference)
 
 
 def payment_qr(invoice: Invoice) -> PaymentQr | None:
