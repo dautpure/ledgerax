@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from ledgerax.sales import settings_views, views
+from ledgerax.sales import reminder_views, settings_views, views
 
 app_name = "sales"
 
@@ -12,6 +12,15 @@ urlpatterns = [
     path("invoices/", views.invoices, name="invoices"),
     path("credit-notes/", views.credit_notes, name="credit_notes"),
     path("invoices/new/", views.create, name="create"),
+    path("invoices/reminders/", reminder_views.reminders, name="reminders"),
+    path("invoices/reminders/mark/", reminder_views.mark_many, name="reminders_mark"),
+    path("invoices/<int:pk>/reminder/", reminder_views.reminder, name="reminder"),
+    path("invoices/<int:pk>/reminder/mark/", reminder_views.mark, name="reminder_mark"),
+    path(
+        "invoices/<int:pk>/reminder/<int:reminder_pk>/remove/",
+        reminder_views.remove,
+        name="reminder_remove",
+    ),
     path("invoices/<int:pk>/", views.detail, name="detail"),
     path("invoices/<int:pk>/edit/", views.edit, name="edit"),
     path("invoices/<int:pk>/print/", views.print_view, name="print"),
