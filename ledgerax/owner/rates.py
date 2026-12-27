@@ -153,10 +153,11 @@ class YearRates:
         return money(max(self.general_credit - over * self.general_reduction, ZERO))
 
     def labour_tax_credit(self, labour_income: Decimal) -> Decimal:
-        """The labour tax credit on income from work (profit plus wages).
+        """The labour tax credit on income from work.
 
         Args:
-            labour_income: Labour income (arbeidsinkomen).
+            labour_income: Labour income (arbeidsinkomen): wages, other work and the
+                profit before the entrepreneur's deduction and SME profit exemption.
 
         Returns:
             The credit, never negative.

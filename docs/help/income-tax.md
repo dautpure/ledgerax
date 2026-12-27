@@ -26,8 +26,10 @@ from profit to tax the law gives entrepreneurs a few breaks:
   after the deductions is not taxed. It needs no hours.
 
 Box 1 tax is then reduced by the **general tax credit** and the **labour tax
-credit**. On top comes the **income-related Zvw contribution** (4.85% in 2026),
-charged on the profit up to a maximum. The Belastingdienst usually collects
+credit**. The labour tax credit looks at your profit *before* the
+self-employed deduction, the starter's deduction and the SME profit
+exemption, plus wages and other work. On top comes the **income-related Zvw contribution** (4.85% in 2026),
+charged on the taxable profit (after those deductions) up to a maximum. The Belastingdienst usually collects
 both in advance with a **provisional assessment** (voorlopige aanslag) in
 monthly terms.
 

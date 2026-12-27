@@ -15,7 +15,10 @@ The steps follow the income tax return for an entrepreneur:
    of what is left (also of a loss);
 5. the **taxable profit** joins wages and other box 1 income, less personal
    deductions, and is taxed in the **box 1 brackets**;
-6. less the **general and labour tax credits**;
+6. less the **general tax credit**, which follows the taxable income, and the
+   **labour tax credit**, which follows the labour income: the profit *before*
+   the entrepreneur's deduction and the SME profit exemption, plus wages and
+   income from other work;
 7. plus the **income-related Zvw contribution** on the profit, up to the maximum;
 8. less wage tax withheld and the provisional assessment already paid.
 
@@ -223,9 +226,19 @@ class IncomeTaxCalculation:
         return self.rates.general_tax_credit(max(self.box1_income, ZERO))
 
     @property
+    def labour_income(self) -> Decimal:
+        """Labour income (arbeidsinkomen), the base of the labour tax credit.
+
+        The profit counts before the entrepreneur's deduction and the SME
+        profit exemption (article 8.1 Wet IB 2001), together with wages and
+        income from other work.
+        """
+        return self.profit_after_kia + self.inputs.wages + self.inputs.other_income
+
+    @property
     def labour_credit(self) -> Decimal:
-        """Labour tax credit (arbeidskorting) on profit plus wages."""
-        return self.rates.labour_tax_credit(self.taxable_profit + self.inputs.wages)
+        """Labour tax credit (arbeidskorting) on the labour income."""
+        return self.rates.labour_tax_credit(self.labour_income)
 
     @property
     def credits_used(self) -> Decimal:

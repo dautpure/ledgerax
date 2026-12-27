@@ -99,11 +99,44 @@ def test_income_tax_estimate_2026(sole, two_tenants):
     assert calc.box1_income == D(51332)
     assert calc.box1_tax == D("13900.67") + D("4675.84")
     assert calc.general_credit == D("1733.29")
-    assert calc.labour_credit == D("5311.30")
-    assert calc.income_tax == D("11531.92")
+    assert calc.labour_credit == D("4747.04")  # on 60,000, before the deductions
+    assert calc.income_tax == D("12096.18")
     assert calc.zvw == D("2489.60")
     inputs.provisional_paid = D("10000.00")
-    assert calculate(inputs).to_pay == D("4021.52")
+    assert calculate(inputs).to_pay == D("4585.78")
+
+
+@pytest.mark.parametrize(
+    ("year", "profit", "credit"),
+    [
+        (2026, "52800.00", "5215.76"),  # credit already going down: 459 less than on 45,046.80
+        (2026, "20000.00", "3487.57"),  # credit still going up: more than on the taxable profit
+        (2025, "52800.00", "4965.64"),
+        (2025, "20000.00", "3331.65"),
+    ],
+)
+def test_labour_credit_uses_the_profit_before_the_deductions(
+    sole, two_tenants, year, profit, credit
+):
+    _book(sole, dt.date(year, 3, 1), "revenue", D(profit))
+    _hours(sole, two_tenants["alice"], 1300, year)
+    calc = calculate(estimate_for(sole, year), today=dt.date(year, 12, 31))
+    assert calc.entrepreneur_deduction > 0
+    assert calc.labour_income == D(profit)
+    assert calc.labour_credit == D(credit)
+    # The general credit and the Zvw do follow the income after the deductions.
+    assert calc.general_credit == calc.rates.general_tax_credit(calc.box1_income)
+    assert calc.zvw_base == int(calc.taxable_profit)
+
+
+def test_wages_and_other_work_count_for_the_labour_credit(sole):
+    _book(sole, dt.date(2026, 3, 1), "revenue", D("10000.00"))
+    inputs = estimate_for(sole, 2026)
+    inputs.wages, inputs.other_income = D(8000), D(2000)
+    inputs.personal_deductions = D(3000)  # not labour income
+    calc = calculate(inputs, today=dt.date(2026, 12, 31))
+    assert calc.labour_income == D(20000)
+    assert calc.labour_credit == D("3487.57")
 
 
 def test_without_the_hours_no_self_employed_deduction(sole, two_tenants):
