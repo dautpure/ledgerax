@@ -19,7 +19,7 @@ when a customer pays late.
 
 1. Upload your bank statement: *Bookkeeping → Bank & reconciliation* →
    **Upload statement**.
-2. Click **Match all**: payments with the invoice number or customer name and
+2. Click **Run auto-match**: payments with the invoice number or customer name and
    the exact amount are linked for you.
 3. For the rest, open the invoice and click **Find bank payment**, or open the
    bank line and click **Link** next to the right invoice.
@@ -36,7 +36,7 @@ Open the bank line and link it to both invoices. One bank line can pay several i
 </details>
 
 <details><summary>Will Ledgerax ever link a payment without you asking?</summary>
-No. It only links when you press Match all or Find bank payment, and only certain matches; it never overwrites a link you made.
+No. It only links when you click Run auto-match, Upload and auto-match or Find bank payment, and only certain matches; it never overwrites a link you made.
 </details>
 
 ## Learn more

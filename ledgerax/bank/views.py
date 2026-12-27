@@ -8,19 +8,20 @@ from typing import Any
 from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Count, Q, QuerySet, Sum
+from django.db.models import QuerySet
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from ledgerax.bank import samples, services
+from ledgerax.bank import reconcile, samples, services
 from ledgerax.bank.csv_import import TEMPLATE_HEADER, StatementError
 from ledgerax.bank.forms import BankAccountForm, BankRuleForm, LedgerLinkForm, UploadForm
 from ledgerax.bank.models import BankAccount, BankImport, BankMatch, BankRule, BankTransaction
 from ledgerax.books.models import VatPeriod
 from ledgerax.books.posting import PostingError
-from ledgerax.books.reports import balance_of
+from ledgerax.core.money import ZERO
 from ledgerax.purchases.models import Bill, Expense
 from ledgerax.receipts.models import Receipt
 from ledgerax.sales.models import Invoice
@@ -34,22 +35,22 @@ KINDS = {
     "vat": VatPeriod,
     "receipt": Receipt,
 }
-#: Status filter tabs on the bank lines screen.
-TABS = [("todo", "To match"), ("matched", "Matched"), ("all", "All")]
 
 
-def _back(request: HttpRequest, fallback: str, *args: object) -> HttpResponse:
+def _back(request: HttpRequest, fallback: str, *args: object, stay: bool = False) -> HttpResponse:
     """Redirect to the safe ``next`` URL of a form, or to a fallback view.
 
     Args:
         request: The POST request.
         fallback: URL name to use when ``next`` is absent or unsafe.
         *args: Arguments for the fallback URL.
+        stay: Use the form's ``stay`` URL if it has one: the bank line isn't
+            done yet, so the reconciliation screen keeps it open.
 
     Returns:
         The redirect.
     """
-    nxt = request.POST.get("next", "")
+    nxt = (stay and request.POST.get("stay", "")) or request.POST.get("next", "")
     if nxt and url_has_allowed_host_and_scheme(nxt, {request.get_host()}):
         return redirect(nxt)
     return redirect(fallback, *args)
@@ -80,71 +81,111 @@ def _accounts(request: HttpRequest) -> QuerySet[BankAccount]:
     return BankAccount.objects.filter(company=request.company).select_related("ledger_account")  # type: ignore[attr-defined]
 
 
-@company_view("bank")
-def transactions(request: HttpRequest) -> HttpResponse:
-    """List bank lines with their match status, per bank account.
+def _panel(
+    request: HttpRequest, tx: BankTransaction, proposal: services.Proposal | None
+) -> dict[str, Any]:
+    """Context of the "Match and link" panel for the opened bank line.
 
     Args:
-        request: GET with optional ``status`` (todo, matched, all),
-            ``account``, ``q`` and ``page``.
+        request: The current request.
+        tx: The bank line.
+        proposal: Its suggestions, if it is still open.
 
     Returns:
-        The bank page.
+        Links, suggestions, the applying rule and the "book to an account" form.
     """
-    accounts = list(_accounts(request))
-    stats: dict[int, Any] = {
-        row["bank_account"]: row
-        for row in _transactions(request)
-        .values("bank_account")
-        .annotate(
-            total=Sum("amount"),
-            todo=Count("id", filter=~Q(status=BankTransaction.Status.MATCHED)),
-        )
+    docs = [reconcile.describe(s) for s in proposal.suggestions] if proposal else []
+    return {
+        "tx": tx,
+        "remaining": tx.remaining,
+        "best": docs[0] if docs else None,
+        "others": docs[1:],
+        "rule": proposal.rule if proposal else None,
+        "ledger_form": LedgerLinkForm(
+            company=request.company,  # type: ignore[attr-defined]
+            exclude_pk=tx.bank_account.ledger_account_id,
+            initial={"description": tx.description[:200]},
+        ),
     }
-    cards: list[dict[str, Any]] = [
-        {
-            "account": a,
-            "statement": (stats.get(a.pk) or {}).get("total") or Decimal("0.00"),
-            "ledger": balance_of(a.ledger_account),
-            "todo": (stats.get(a.pk) or {}).get("todo") or 0,
-        }
-        for a in accounts
-    ]
-    qs = (
-        _transactions(request)
-        .select_related("bank_account")
-        .prefetch_related(
+
+
+@company_view("bank")
+def transactions(request: HttpRequest) -> HttpResponse:
+    """The reconciliation screen: bank lines on the left, the opened line on the right.
+
+    Args:
+        request: GET with the optional filters of
+            :class:`~ledgerax.bank.reconcile.LineFilter` and ``page``.
+
+    Returns:
+        The reconciliation page.
+    """
+    _accounts(request)
+    company = request.company  # type: ignore[attr-defined]
+    chosen = reconcile.LineFilter.from_query(request.GET)
+    cards = reconcile.account_cards(company)
+    card = next((c for c in cards if c.account.pk == chosen.account), None)
+    if card is None and len(cards) == 1:
+        card = cards[0]
+    lines = _transactions(request)
+    if card is not None:
+        lines = lines.filter(bank_account=card.account)
+    upload_obj = None
+    if chosen.upload:
+        upload_obj = BankImport.objects.filter(company=company, pk=chosen.upload).first()
+        lines = lines.filter(bank_import=upload_obj) if upload_obj else lines
+    totals = reconcile.overview(company, lines)
+
+    shown = chosen.narrow(
+        lines.select_related("bank_account__ledger_account", "bank_import").prefetch_related(
             "matches__invoice",
             "matches__bill__contact",
             "matches__expense",
             "matches__vat_period",
             "matches__ledger_account",
+            "matches__journal_entry",
         )
     )
-    status = request.GET.get("status", "todo")
-    if status == "todo":
-        qs = qs.exclude(status=BankTransaction.Status.MATCHED)
-    elif status == "matched":
-        qs = qs.filter(status=BankTransaction.Status.MATCHED)
-    account_id = request.GET.get("account", "")
-    if account_id.isdigit():
-        qs = qs.filter(bank_account_id=int(account_id))
-    q = request.GET.get("q", "").strip()
-    if q:
-        qs = qs.filter(
-            Q(counterparty_name__icontains=q)
-            | Q(description__icontains=q)
-            | Q(reference__icontains=q)
-        )
-    page = Paginator(qs, 50).get_page(request.GET.get("page"))
+    if chosen.status == "todo":
+        shown = shown.exclude(status=BankTransaction.Status.MATCHED)
+    elif chosen.status == "suggested":
+        shown = shown.filter(pk__in=totals.suggested)
+    elif chosen.status == "matched":
+        shown = shown.filter(status=BankTransaction.Status.MATCHED)
+    page = Paginator(shown, 25).get_page(request.GET.get("page"))
+    rows = [(tx, totals.proposals.get(tx.pk)) for tx in page]
+
+    on_page = [tx.pk for tx in page]
+    current = next((tx for tx in page if tx.pk == chosen.line), None)
+    if current is None and chosen.line:
+        current = _transactions(request).filter(pk=chosen.line).first()
+    if current is None and rows:
+        current = rows[0][0]
+    after = None  # the line to open once this one is done
+    if current is not None and current.pk in on_page:
+        i = on_page.index(current.pk)
+        after = next(iter(on_page[i + 1 :] or on_page[:i][-1:]), None)
+    panel = None
+    if current is not None:
+        proposal = totals.proposals.get(current.pk)
+        if proposal is None and current.status != BankTransaction.Status.MATCHED:
+            proposal = services.proposals(company, [current])[current.pk]
+        panel = _panel(request, current, proposal)
     context = {
         "cards": cards,
+        "card": card,
+        "all_ledger": sum((c.ledger for c in cards), ZERO),
+        "all_imported": sum((c.imported for c in cards), ZERO),
+        "totals": totals,
+        "tabs": [(key, label, totals.counts[key]) for key, label in reconcile.TABS],
+        "chosen": chosen,
+        "upload": upload_obj,
         "page": page,
-        "status": status,
-        "tabs": TABS,
-        "q": q,
-        "account_id": account_id,
-        "todo_total": sum(c["todo"] for c in cards),
+        "rows": rows,
+        "current": current,
+        "after": after,
+        "panel": panel,
+        "pending": services.pending_count(company),
     }
     return shell(request, "bank/transactions.html", context, "bank")
 
@@ -275,9 +316,10 @@ def link(request: HttpRequest, pk: int) -> HttpResponse:
             m = services.link_vat(tx, doc, amount, user)  # type: ignore[arg-type]
     except (services.BankError, PostingError) as exc:
         messages.error(request, str(exc))
-    else:
-        messages.success(request, f"Linked to {m.target_label}.")
-    return _back(request, "bank:transaction", pk)
+        return _back(request, "bank:transaction", pk, stay=True)
+    messages.success(request, f"Linked to {m.target_label}.")
+    tx.refresh_from_db()
+    return _back(request, "bank:transaction", pk, stay=bool(tx.remaining))
 
 
 @company_view("bank")
@@ -286,11 +328,11 @@ def link_ledger(request: HttpRequest, pk: int) -> HttpResponse:
     """Book a bank line to a ledger account, optionally saving a bank rule.
 
     Args:
-        request: POST with the :class:`LedgerLinkForm` fields.
+        request: POST with the :class:`LedgerLinkForm` fields and optional ``next``.
         pk: Bank line id.
 
     Returns:
-        A redirect back to the bank line.
+        A redirect back.
     """
     tx = get_object_or_404(_transactions(request).select_related("bank_account"), pk=pk)
     company = request.company  # type: ignore[attr-defined]
@@ -299,7 +341,7 @@ def link_ledger(request: HttpRequest, pk: int) -> HttpResponse:
     )
     if not form.is_valid():
         messages.error(request, "Pick an account to book to.")
-        return redirect("bank:transaction", pk)
+        return _back(request, "bank:transaction", pk, stay=True)
     data = form.cleaned_data
     try:
         services.link_ledger(
@@ -311,7 +353,7 @@ def link_ledger(request: HttpRequest, pk: int) -> HttpResponse:
         )
     except (services.BankError, PostingError) as exc:
         messages.error(request, str(exc))
-        return redirect("bank:transaction", pk)
+        return _back(request, "bank:transaction", pk, stay=True)
     messages.success(request, f"Booked to {data['ledger_account']}.")
     text = (tx.counterparty_name or tx.description).strip()[:100]
     if data["make_rule"] and text:
@@ -324,9 +366,11 @@ def link_ledger(request: HttpRequest, pk: int) -> HttpResponse:
             ledger_account=data["ledger_account"],
         )
         messages.info(
-            request, f"Rule saved: lines with “{text}” go to {data['ledger_account']} on Match all."
+            request,
+            f"Rule saved: lines with “{text}” go to {data['ledger_account']} on auto-match.",
         )
-    return redirect("bank:transaction", pk)
+    tx.refresh_from_db()
+    return _back(request, "bank:transaction", pk, stay=bool(tx.remaining))
 
 
 @company_view("bank")
@@ -355,7 +399,7 @@ def unlink(request: HttpRequest, pk: int) -> HttpResponse:
 @company_view("bank")
 @require_POST
 def match_all(request: HttpRequest) -> HttpResponse:
-    """The Match all button: link unlinked bank lines that have one certain match.
+    """The Run auto-match button: link unlinked bank lines that have one certain match.
 
     Args:
         request: POST.
@@ -412,7 +456,8 @@ def upload(request: HttpRequest) -> HttpResponse:
     """Upload a CSV statement, and list earlier uploads.
 
     Args:
-        request: GET, or POST with the :class:`UploadForm` fields.
+        request: GET, or POST with the :class:`UploadForm` fields; the
+            "Upload and auto-match" button adds ``match``.
 
     Returns:
         The upload page, or a redirect to the bank lines.
@@ -432,19 +477,24 @@ def upload(request: HttpRequest) -> HttpResponse:
         except (StatementError, services.BankError) as exc:
             form.add_error("file", str(exc))
         else:
-            messages.success(
-                request,
-                f"Imported {result.new} new line{'s' if result.new != 1 else ''}"
-                + (f"; {result.duplicates} were already there." if result.duplicates else ".")
-                + " Press Match all or open a line to link it.",
+            done = f"Imported {result.new} new line{'s' if result.new != 1 else ''}" + (
+                f"; {result.duplicates} were already there." if result.duplicates else "."
             )
-            return redirect("bank:transactions")
-    uploads = BankImport.objects.filter(company=company).select_related(
-        "bank_account", "created_by"
-    )[:20]
+            if "match" in request.POST and result.new:
+                matched = services.auto_match(
+                    company,
+                    request.user,  # type: ignore[arg-type]
+                    upload=result.bank_import,
+                )
+                n = result.new - matched.skipped
+                done += f" {n} matched, {matched.skipped} left to match."
+            messages.success(request, done)
+            account = result.bank_import.bank_account_id
+            return redirect(f"{reverse('bank:transactions')}?account={account}")
     ctx = {
         "form": form,
-        "uploads": uploads,
+        "uploads": reconcile.upload_history(company),
+        "cards": reconcile.account_cards(company),
         "samples_enabled": samples_enabled(),
         "sample_banks": samples.BANKS,
     }
@@ -573,7 +623,9 @@ def accounts(request: HttpRequest) -> HttpResponse:
     Returns:
         The bank accounts page.
     """
-    return shell(request, "bank/accounts.html", {"accounts": _accounts(request)}, "bank")
+    _accounts(request)
+    cards = reconcile.account_cards(request.company)  # type: ignore[attr-defined]
+    return shell(request, "bank/accounts.html", {"cards": cards}, "bank")
 
 
 def _account_form(request: HttpRequest, account: BankAccount | None) -> HttpResponse:
@@ -640,7 +692,7 @@ def _rules(request: HttpRequest) -> QuerySet[BankRule]:
 
 @company_view("bank")
 def rules(request: HttpRequest) -> HttpResponse:
-    """List the bank rules used by Match all.
+    """List the bank rules used by auto-match.
 
     Args:
         request: GET.

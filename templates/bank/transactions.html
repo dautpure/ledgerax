@@ -3,74 +3,110 @@
 {% block title %}Bank & reconciliation{% endblock %}
 {% block crumb %}Bank & reconciliation{% endblock %}
 {% block content %}
-<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+<div class="mb-4 flex flex-wrap items-start justify-between gap-4 lg:flex-nowrap">
   <div>
-    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
-    <h1 class="page-title mt-1">Bank & reconciliation</h1>
-    <p class="page-subtitle">Upload your bank's CSV statement, then link each line to the invoice, bill, expense or VAT return it pays. Nothing is matched until you press a Match button, and lines you linked yourself are never changed.</p>
+    <h1 class="page-title">Bank & reconciliation</h1>
+    <p class="page-subtitle">Match bank lines with invoices, bills, expenses and VAT returns. Nothing is linked until you confirm it or run auto-match.</p>
   </div>
   {% if can_write %}
-  <div class="flex gap-2">
-    <a href="{% url 'bank:upload' %}" class="btn btn-secondary">{% icon 'inbox' 'size-4 text-neutral-500' %} Upload statement</a>
-    <form method="post" action="{% url 'bank:match_all' %}">{% csrf_token %}<button class="btn btn-primary" {% if not todo_total %}disabled{% endif %}>{% icon 'sparkles' 'size-4' %} Match all</button></form>
+  <div class="flex shrink-0 flex-wrap gap-2">
+    <a href="{% url 'bank:upload' %}" class="btn btn-secondary">{% icon 'cloud-upload' 'size-4 text-neutral-500' %} Upload statement</a>
+    <a href="{% url 'bank:account_create' %}" class="btn btn-secondary">{% icon 'bank' 'size-4 text-neutral-500' %} Register bank account</a>
+    <form method="post" action="{% url 'bank:match_all' %}">{% csrf_token %}<button class="btn btn-primary" {% if not pending %}disabled{% endif %} title="Links every line, on all bank accounts, that has one certain match or a matching rule">Run auto-match{% if pending %} ({{ pending }} pending){% endif %}</button></form>
   </div>
   {% endif %}
 </div>
 {% include "bank/_tabs.html" with tab="lines" %}
 
-<div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-  {% for c in cards %}
-  <a href="?status={{ status }}&account={{ c.account.pk }}" class="card card-body block hover:ring-brand-200 {% if account_id == c.account.pk|stringformat:'s' %}ring-2 ring-brand-300{% endif %}">
-    <div class="flex items-start justify-between gap-3">
-      <div><p class="text-sm font-semibold text-neutral-900">{{ c.account.name }}</p><p class="font-mono text-xs text-neutral-500">{{ c.account.iban|default:"No IBAN yet" }}</p></div>
-      {% if c.todo %}<span class="badge badge-warning">{{ c.todo }} to match</span>{% else %}<span class="badge badge-paid">All matched</span>{% endif %}
-    </div>
-    <dl class="mt-4 grid grid-cols-2 gap-2 text-sm">
-      <div><dt class="text-xs text-neutral-500">In the books ({{ c.account.ledger_account.code }})</dt><dd class="font-semibold tabular-nums">{{ c.ledger|eur }}</dd></div>
-      <div><dt class="text-xs text-neutral-500">Imported lines total</dt><dd class="font-semibold tabular-nums">{{ c.statement|eur }}</dd></div>
+<div class="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
+  <section class="card card-body flex flex-wrap items-center justify-between gap-4" aria-label="Bank account">
+    <details class="relative min-w-0">
+      <summary class="flex cursor-pointer list-none items-center gap-3 rounded-lg px-3 py-2 ring-1 ring-neutral-200 ring-inset hover:bg-neutral-50">
+        {% if card %}{% include "bank/_bank_tile.html" with account=card.account size="size-8" %}<span class="min-w-0"><span class="block truncate text-sm font-semibold">{{ card.account.name }}</span><span class="block text-xs text-neutral-500 tabular-nums">{{ card.account.iban|iban|default:"No IBAN yet" }}</span></span>
+        {% else %}<span class="text-sm font-semibold">All bank accounts</span>{% endif %}
+        {% icon 'chevrons' 'size-3.5 shrink-0 text-neutral-400' %}
+      </summary>
+      <div class="menu left-0 w-80">
+        {% if cards|length > 1 %}<a href="{% querystring account=None upload=None line=None page=None %}" class="menu-item {% if not card %}font-semibold{% endif %}">All bank accounts</a>{% endif %}
+        {% for c in cards %}<a href="{% querystring account=c.account.pk upload=None line=None page=None %}" class="menu-item justify-between {% if c == card %}font-semibold{% endif %}"><span class="truncate">{{ c.account }}</span>{% if c.todo %}<span class="badge badge-warning">{{ c.todo }} to match</span>{% endif %}</a>{% endfor %}
+      </div>
+    </details>
+    <dl class="flex gap-8 text-right">
+      <div><dt class="text-xs text-neutral-500">Imported lines</dt><dd class="mt-1 text-sm font-medium tabular-nums">{% if card %}{{ card.imported|eur }}{% else %}{{ all_imported|eur }}{% endif %}</dd></div>
+      <div><dt class="text-xs text-neutral-500">Balance in the books</dt><dd class="text-xl font-semibold tracking-tight tabular-nums">{% if card %}{{ card.ledger|eur }}{% else %}{{ all_ledger|eur }}{% endif %}</dd></div>
     </dl>
-  </a>
-  {% endfor %}
+  </section>
+  <section class="card grid grid-cols-3 divide-x divide-neutral-100 py-4" aria-label="Match status">
+    <div class="px-5"><p class="text-xs text-neutral-500">To match ({{ totals.open_count }})</p><p class="mt-1 text-lg font-semibold tabular-nums">{{ totals.open_amount|eur }}</p></div>
+    <div class="px-5"><p class="text-xs text-neutral-500">With a suggestion</p><p class="mt-1 text-lg font-semibold tabular-nums">{{ totals.counts.suggested }} of {{ totals.open_count }}</p></div>
+    <div class="px-5"><p class="text-xs text-neutral-500">Matched ({{ totals.matched_count }})</p><p class="mt-1 text-lg font-semibold tabular-nums">{{ totals.matched_amount|eur }}</p></div>
+  </section>
 </div>
 
-<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-  <nav class="flex gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Filter by status">
-    {% for value, label in tabs %}
-    <a href="?status={{ value }}{% if account_id %}&account={{ account_id }}{% endif %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if status == value %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">{{ label }}</a>
-    {% endfor %}
-  </nav>
-  <form method="get" class="flex items-center gap-2">
-    <input type="hidden" name="status" value="{{ status }}">{% if account_id %}<input type="hidden" name="account" value="{{ account_id }}">{% endif %}
-    <input type="search" name="q" value="{{ q }}" placeholder="Name, description or reference" class="input h-9 w-64">
-  </form>
-</div>
-
-<div class="card overflow-hidden">
-  <table class="table">
-    <thead><tr><th class="w-28">Date</th><th>Counterparty and description</th><th>Linked to</th><th class="w-36">Status</th><th class="num w-36">Amount</th></tr></thead>
-    <tbody>
-      {% for tx in page %}
-      <tr class="cursor-pointer hover:bg-neutral-50" onclick="window.location='{% url 'bank:transaction' tx.pk %}'">
-        <td class="whitespace-nowrap tabular-nums text-neutral-600">{{ tx.date|date:"d-m-Y" }}</td>
-        <td><a href="{% url 'bank:transaction' tx.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ tx.counterparty_name|default:"—" }}</a><p class="max-w-xl truncate text-xs text-neutral-500">{{ tx.description }}</p></td>
-        <td class="text-[13px]">{% for m in tx.matches.all %}<span class="mr-2 inline-flex items-center gap-1">{% if m.is_auto %}{% icon 'sparkles' 'size-3 text-brand-500' %}{% endif %}{% include "bank/_link_target.html" %}</span>{% empty %}<span class="text-neutral-400">—</span>{% endfor %}</td>
-        <td><span class="badge {{ tx.status|status_badge }}">{{ tx.get_status_display }}</span></td>
-        <td class="num font-medium {% if tx.amount < 0 %}text-neutral-900{% else %}text-success-text{% endif %}">{{ tx.amount|eur }}</td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="5"><div class="empty"><span class="empty-icon">{% icon 'bank' 'size-5' %}</span>
-        <p class="mt-4 text-sm font-semibold text-neutral-900">{% if status == "todo" %}Nothing to match{% else %}No bank lines yet{% endif %}</p>
-        <p class="mt-1 text-sm text-neutral-500">Download a CSV statement in your bank's online banking and upload it here.</p>
-        {% if can_write %}<a href="{% url 'bank:upload' %}" class="btn btn-secondary mt-4">Upload statement</a>{% endif %}
-      </div></td></tr>
+<div id="reconcile" class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+  <section class="card min-w-0 xl:col-span-7">
+    <div class="px-5 pt-4"><h2 class="card-title">Bank statement lines</h2></div>
+    <nav class="mt-1 flex gap-1 overflow-x-auto border-b border-neutral-200 px-3" aria-label="Filter by status">
+      {% for value, label, count in tabs %}<a href="{% querystring status=value line=None page=None %}" class="emp-tab" {% if chosen.status == value %}aria-current="page"{% endif %}>{{ label }} ({{ count }})</a>{% endfor %}
+    </nav>
+    <div class="flex flex-wrap items-center gap-2 px-5 py-4">
+      <form method="get" class="flex min-w-48 flex-1 items-center gap-2" role="search">
+        <input type="hidden" name="status" value="{{ chosen.status }}">{% if chosen.account %}<input type="hidden" name="account" value="{{ chosen.account }}">{% endif %}{% if upload %}<input type="hidden" name="upload" value="{{ upload.pk }}">{% endif %}{% if chosen.direction %}<input type="hidden" name="dir" value="{{ chosen.direction }}">{% endif %}
+        <div class="relative flex-1"><span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-neutral-400">{% icon 'search' 'size-4' %}</span><input type="search" name="q" value="{{ chosen.q }}" placeholder="Name, reference or amount" aria-label="Search bank lines" class="input h-9 pl-9"></div>
+        <details class="relative">
+          <summary class="btn btn-secondary cursor-pointer list-none px-2.5 {% if chosen.start or chosen.end %}bg-brand-50 text-brand-700{% endif %}" aria-label="Filter by date" title="Filter by date">{% icon 'calendar' 'size-4' %}</summary>
+          <div class="menu right-0 w-56 space-y-3 p-3">
+            <label class="label">From<input type="date" name="from" value="{{ chosen.start|date:'Y-m-d' }}" class="input mt-1 h-9"></label>
+            <label class="label">To<input type="date" name="to" value="{{ chosen.end|date:'Y-m-d' }}" class="input mt-1 h-9"></label>
+            <button class="btn btn-primary btn-sm w-full">Apply</button>
+          </div>
+        </details>
+      </form>
+      <div class="flex overflow-hidden rounded-md ring-1 ring-neutral-200 ring-inset" role="group" aria-label="Direction">
+        <a href="{% if chosen.direction == 'in' %}{% querystring dir=None line=None page=None %}{% else %}{% querystring dir='in' line=None page=None %}{% endif %}" class="flex h-9 items-center px-3 text-[13px] font-medium {% if chosen.direction == 'in' %}bg-brand-50 text-brand-700{% else %}text-neutral-600 hover:text-neutral-900{% endif %}" {% if chosen.direction == 'in' %}aria-current="true"{% endif %}>Money in</a>
+        <a href="{% if chosen.direction == 'out' %}{% querystring dir=None line=None page=None %}{% else %}{% querystring dir='out' line=None page=None %}{% endif %}" class="flex h-9 items-center border-l border-neutral-200 px-3 text-[13px] font-medium {% if chosen.direction == 'out' %}bg-brand-50 text-brand-700{% else %}text-neutral-600 hover:text-neutral-900{% endif %}" {% if chosen.direction == 'out' %}aria-current="true"{% endif %}>Money out</a>
+      </div>
+      {% if upload or chosen.q or chosen.start or chosen.end %}
+      <p class="flex w-full flex-wrap items-center gap-2 text-xs text-neutral-500">{% if upload %}<span>File <span class="font-medium text-neutral-800">{{ upload.file_name }}</span></span>{% endif %}{% if chosen.start %}<span>from {{ chosen.start|date:"d-m-Y" }}</span>{% endif %}{% if chosen.end %}<span>to {{ chosen.end|date:"d-m-Y" }}</span>{% endif %}<a href="{% querystring q=None from=None to=None upload=None line=None page=None %}" class="font-medium text-brand-600 hover:text-brand-700">Clear filters</a></p>
+      {% endif %}
+    </div>
+    {% if rows %}
+    <div class="grid grid-cols-[6rem_minmax(0,1fr)_7rem_9rem] gap-3 border-y border-neutral-100 bg-neutral-50/80 px-5 py-2.5 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase" aria-hidden="true"><span>Date</span><span>Counterparty</span><span class="text-right">Amount</span><span class="text-right">Status</span></div>
+    <ul class="divide-y divide-neutral-100">
+      {% for tx, proposal in rows %}
+      <li><a href="{% querystring line=tx.pk %}" hx-get="{% querystring line=tx.pk %}" hx-target="#reconcile" hx-select="#reconcile" hx-swap="outerHTML" hx-push-url="true"
+             class="grid grid-cols-[6rem_minmax(0,1fr)_7rem_9rem] items-center gap-3 px-5 py-3 text-sm {% if tx.pk == current.pk %}bg-brand-50/70 ring-2 ring-brand-600 ring-inset{% else %}hover:bg-neutral-50{% endif %}" {% if tx.pk == current.pk %}aria-current="true"{% endif %}>
+        <span class="whitespace-nowrap text-neutral-600 tabular-nums">{{ tx.date|date:"d-m-Y" }}</span>
+        <span class="min-w-0"><span class="block truncate font-medium text-neutral-900">{{ tx.counterparty_name|default:"—" }}</span><span class="block truncate text-xs text-neutral-500">{{ tx.description }}</span></span>
+        <span class="num font-medium {% if tx.amount > 0 %}text-success-text{% endif %}">{{ tx.amount|eur_signed }}</span>
+        <span class="min-w-0 text-right">
+          {% if tx.status == "matched" %}<span class="badge badge-paid">{% icon 'check' 'size-3' %} Matched</span>
+          {% elif proposal.suggestions %}<span class="badge badge-sent">Review match{% if proposal.suggestions|length > 1 %} ({{ proposal.suggestions|length }}){% endif %}</span>
+          {% elif proposal.rule %}<span class="badge badge-sent">Suggested</span><span class="mt-0.5 block truncate text-xs text-neutral-500">Rule: {{ proposal.rule.name }}</span>
+          {% elif tx.status == "partial" %}<span class="badge badge-warning">Partly matched</span>
+          {% else %}<span class="badge badge-warning">Unmatched</span>{% endif %}
+        </span>
+      </a></li>
       {% endfor %}
-    </tbody>
-  </table>
-  {% if page.has_other_pages %}
-  <div class="flex items-center justify-between border-t border-neutral-100 px-5 py-3 text-sm text-neutral-600">
-    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-    <div class="flex gap-2">{% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="?status={{ status }}&account={{ account_id }}&q={{ q }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}{% if page.has_next %}<a class="btn btn-secondary btn-sm" href="?status={{ status }}&account={{ account_id }}&q={{ q }}&page={{ page.next_page_number }}">Next</a>{% endif %}</div>
-  </div>
-  {% endif %}
+    </ul>
+    {% else %}
+    <div class="empty border-t border-neutral-100"><span class="empty-icon">{% icon 'bank' 'size-5' %}</span>
+      {% if not totals.counts.all %}<p class="mt-4 text-sm font-semibold">No bank lines yet</p><p class="mt-1 text-sm text-neutral-500">Download a CSV statement in your online banking and upload it here.</p>{% if can_write %}<a href="{% url 'bank:upload' %}" class="btn btn-secondary mt-4">Upload statement</a>{% endif %}
+      {% elif chosen.status == "todo" and not totals.open_count %}<p class="mt-4 text-sm font-semibold">Everything is matched</p>
+      {% else %}<p class="mt-4 text-sm font-semibold">No lines here</p><p class="mt-1 text-sm text-neutral-500">Try another tab or clear the filters.</p>{% endif %}
+    </div>
+    {% endif %}
+    {% if page.has_other_pages %}
+    <div class="flex items-center justify-between border-t border-neutral-100 px-5 py-3 text-sm text-neutral-600">
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      <div class="flex gap-2">{% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="{% querystring page=page.previous_page_number line=None %}">Previous</a>{% endif %}{% if page.has_next %}<a class="btn btn-secondary btn-sm" href="{% querystring page=page.next_page_number line=None %}">Next</a>{% endif %}</div>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card min-w-0 xl:sticky xl:top-20 xl:col-span-5 {% if chosen.line %}order-first xl:order-none{% endif %}" id="match-panel" aria-label="Match and link">
+    <div class="card-header"><h2 class="card-title">Match and link</h2>{% if panel %}<a href="{% url 'bank:transaction' panel.tx.pk %}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Open full line</a>{% endif %}</div>
+    {% if panel %}{% include "bank/_match_panel.html" with tx=panel.tx %}{% else %}<p class="px-5 py-10 text-center text-sm text-neutral-500">Pick a bank line to see what it pays.</p>{% endif %}
+  </section>
 </div>
 {% endblock %}

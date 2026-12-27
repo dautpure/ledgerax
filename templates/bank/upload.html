@@ -3,56 +3,93 @@
 {% block title %}Upload bank statement{% endblock %}
 {% block crumb %}Upload statement{% endblock %}
 {% block content %}
-<div class="mb-6">
-  <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
-  <h1 class="page-title mt-1">Upload bank statement</h1>
-  <p class="page-subtitle">In your online banking, download the transactions as CSV and upload the file here. Lines you uploaded before are skipped, so overlapping periods are fine.</p>
+<div class="mb-4">
+  <h1 class="page-title">Statement upload and bank accounts</h1>
+  <p class="page-subtitle">Download the transactions as CSV in your online banking and upload the file here. Lines you uploaded before are skipped, so overlapping periods are fine.</p>
 </div>
 {% include "bank/_tabs.html" with tab="upload" %}
-<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
-  <div class="space-y-6 lg:col-span-2 self-start">
-  <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
-    <div class="card-body space-y-4">
-      {% include "web/_form_errors.html" %}
-      {% include "web/_field.html" with field=form.bank_account %}
-      {% include "web/_field.html" with field=form.file %}
-      <p class="text-xs text-neutral-500">Another bank? Use the <a href="{% url 'bank:template_csv' %}" class="font-medium text-brand-600 hover:text-brand-700">Ledgerax CSV template</a>: date, amount (minus for money out), counterparty name, IBAN, description, reference.</p>
-    </div>
-    <div class="flex justify-end border-t border-neutral-100 px-5 py-3.5">{% if can_write %}<button class="btn btn-primary">{% icon 'inbox' 'size-4' %} Upload</button>{% endif %}</div>
-  </form>
-  {% if samples_enabled %}
-  <form method="get" class="card" action="{% url 'bank:sample_zip' %}">
-    <div class="card-header"><h2 class="card-title">Sample statements</h2><span class="badge badge-warning">Test only</span></div>
-    <div class="card-body space-y-3">
-      <p class="text-sm text-neutral-600">Download CSV files that pay what {{ tenant.company.name }} has open now: invoices, credit notes, bills, bank expenses and finalised VAT quarters, plus bank charges and a few lines you have to book yourself. Each open item is in one file only, so you can upload all five.</p>
-      <label class="block text-sm font-medium text-neutral-700" for="sample-account">For bank account</label>
-      <select id="sample-account" name="account" class="input">{% for a in form.fields.bank_account.queryset %}<option value="{{ a.pk }}">{{ a.name }}{% if a.iban %} ({{ a.iban }}){% endif %}</option>{% endfor %}</select>
-      <div class="flex flex-wrap gap-2">
-        {% for key, label in sample_banks.items %}<button class="btn btn-secondary btn-sm" formaction="{% url 'bank:sample_csv' key %}">{{ label }}</button>{% endfor %}
-        <button class="btn btn-primary btn-sm">All five (zip)</button>
+<div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
+  <div class="space-y-6 xl:col-span-2">
+    {% if can_write %}
+    <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+      <div class="card-header"><h2 class="card-title">Upload statement file</h2></div>
+      <div class="card-body space-y-4">
+        {% include "web/_form_errors.html" %}
+        {% include "web/_field.html" with field=form.bank_account %}
+        <div>
+          <label for="{{ form.file.id_for_label }}" class="drop-zone cursor-pointer focus-within:border-brand-500" data-drop>
+            {% icon 'cloud-upload' 'size-9 text-neutral-400' %}
+            <span class="text-sm font-semibold text-neutral-900" data-file-name>Drag and drop your bank's CSV file here, or click to browse</span>
+            <span class="text-xs text-neutral-500">ING, Rabobank, ABN AMRO, bunq, Knab or the Ledgerax CSV template, up to 5 MB</span>
+            <input type="file" name="file" id="{{ form.file.id_for_label }}" required accept=".csv,.txt,text/csv" class="sr-only">
+          </label>
+          {% for e in form.file.errors %}<p class="mt-2 text-xs font-medium text-danger-text" role="alert">{{ e }}</p>{% endfor %}
+        </div>
       </div>
-      <p class="text-xs text-neutral-500">Not shown in production.</p>
-    </div>
-  </form>
-  {% endif %}
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 px-5 py-3.5">
+        <a href="{% url 'bank:template_csv' %}" class="inline-flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700">{% icon 'download' 'size-4' %} Download CSV template</a>
+        <div class="flex gap-2"><button class="btn btn-secondary">Upload only</button><button name="match" value="1" class="btn btn-primary" title="Links only lines with one certain match or a matching rule">Upload and auto-match</button></div>
+      </div>
+    </form>
+    {% endif %}
+
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Recent uploads</h2></div>
+      <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>File</th><th>Account</th><th>Uploaded</th><th class="num">New lines</th><th>Status</th><th class="w-28"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          {% for u in uploads %}
+          <tr>
+            <td class="max-w-56 truncate font-medium text-neutral-900" title="{{ u.file_name }}">{{ u.file_name }}</td>
+            <td class="whitespace-nowrap text-neutral-600">{{ u.bank_account.name }}</td>
+            <td class="whitespace-nowrap text-neutral-600 tabular-nums" title="{% if u.created_by %}Uploaded by {{ u.created_by }}{% endif %}">{{ u.created_at|date:"d-m-Y H:i" }}</td>
+            <td class="num">{{ u.rows_new }}{% if u.rows_duplicate %}<span class="block text-xs text-neutral-500">{{ u.rows_duplicate }} skipped</span>{% endif %}</td>
+            <td class="whitespace-nowrap">{% if not u.lines %}<span class="badge badge-draft">Nothing new</span>{% elif u.lines == u.lines_matched %}<span class="badge badge-paid">All {{ u.lines }} matched</span>{% else %}<span class="badge badge-warning">{{ u.lines_matched }} of {{ u.lines }} matched</span>{% endif %}</td>
+            <td><div class="flex items-center justify-end gap-1">{% if u.lines %}<a href="{% url 'bank:transactions' %}?status={% if u.lines == u.lines_matched %}all{% else %}todo{% endif %}&amp;upload={{ u.pk }}" class="btn btn-ghost btn-sm text-brand-600">{% if u.lines == u.lines_matched %}View{% else %}Match{% endif %}</a>{% endif %}{% if can_write and not u.lines_matched %}<form method="post" action="{% url 'bank:upload_delete' u.pk %}" onsubmit="return confirm('Remove this upload and its lines?')">{% csrf_token %}<button class="btn btn-ghost btn-icon" title="Remove upload" aria-label="Remove upload {{ u.file_name }}">{% icon 'trash' 'size-4' %}</button></form>{% endif %}</div></td>
+          </tr>
+          {% empty %}<tr><td colspan="6" class="py-8 text-center text-sm text-neutral-500">No uploads yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </section>
   </div>
-  <section class="card overflow-hidden lg:col-span-3 self-start">
-    <div class="card-header"><h2 class="card-title">Earlier uploads</h2></div>
-    <table class="table">
-      <thead><tr><th>File</th><th>Account</th><th>Uploaded</th><th class="num">New</th><th class="num">Skipped</th><th class="w-20"></th></tr></thead>
-      <tbody>
-        {% for u in uploads %}
-        <tr>
-          <td class="font-medium text-neutral-900">{{ u.file_name }}</td>
-          <td class="text-neutral-600">{{ u.bank_account.name }}</td>
-          <td class="text-neutral-600 tabular-nums">{{ u.created_at|date:"d-m-Y H:i" }}{% if u.created_by %}<span class="block text-xs text-neutral-500">{{ u.created_by }}</span>{% endif %}</td>
-          <td class="num">{{ u.rows_new }}</td>
-          <td class="num text-neutral-500">{{ u.rows_duplicate }}</td>
-          <td>{% if can_write %}<form method="post" action="{% url 'bank:upload_delete' u.pk %}" onsubmit="return confirm('Remove this upload and its lines?')">{% csrf_token %}<button class="btn btn-ghost btn-sm">Remove</button></form>{% endif %}</td>
-        </tr>
-        {% empty %}<tr><td colspan="6" class="py-8 text-center text-sm text-neutral-500">No uploads yet.</td></tr>{% endfor %}
-      </tbody>
-    </table>
-  </section>
+
+  <div class="space-y-6">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Registered bank accounts</h2>{% if can_write %}<a href="{% url 'bank:account_create' %}" class="btn btn-primary btn-sm">{% icon 'plus' 'size-4' %} Register</a>{% endif %}</div>
+      <div class="card-body space-y-3">
+        {% for c in cards %}{% include "bank/_account_card.html" %}{% endfor %}
+        <p class="flex gap-2 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-600">{% icon 'info' 'size-4 shrink-0 text-neutral-400' %}<span>Accounts are updated by uploading a statement. A direct connection to your bank isn't available yet.</span></p>
+      </div>
+    </section>
+    {% if samples_enabled %}
+    <details class="card">
+      <summary class="card-header cursor-pointer list-none border-b-0"><span class="card-title flex items-center gap-2">{% icon 'document' 'size-4 text-neutral-500' %} Sample statements</span><span class="badge badge-warning">Test only</span></summary>
+      <form method="get" action="{% url 'bank:sample_zip' %}" class="card-body space-y-3 border-t border-neutral-100">
+        <p class="text-sm text-neutral-600">CSV files that pay what {{ tenant.company.name }} has open now, plus bank charges and a few lines you have to book yourself. Each open item is in one file only, so you can upload all five.</p>
+        <label class="label" for="sample-account">For bank account</label>
+        <select id="sample-account" name="account" class="input">{% for a in form.fields.bank_account.queryset %}<option value="{{ a.pk }}">{{ a.name }}{% if a.iban %} ({{ a.iban }}){% endif %}</option>{% endfor %}</select>
+        <div class="flex flex-wrap gap-2">
+          {% for key, label in sample_banks.items %}<button class="btn btn-secondary btn-sm" formaction="{% url 'bank:sample_csv' key %}">{{ label }}</button>{% endfor %}
+          <button class="btn btn-secondary btn-sm">All five (zip)</button>
+        </div>
+        <p class="text-xs text-neutral-500">Not shown in production.</p>
+      </form>
+    </details>
+    {% endif %}
+  </div>
 </div>
+<script>
+  (function () {
+    const zone = document.querySelector("[data-drop]");
+    if (!zone) return;
+    const input = zone.querySelector("input"), name = zone.querySelector("[data-file-name]");
+    const show = () => { if (input.files.length) name.textContent = input.files[0].name; };
+    ["dragenter", "dragover"].forEach((e) => zone.addEventListener(e, (ev) => { ev.preventDefault(); zone.setAttribute("data-over", ""); }));
+    ["dragleave", "drop"].forEach((e) => zone.addEventListener(e, (ev) => { ev.preventDefault(); zone.removeAttribute("data-over"); }));
+    zone.addEventListener("drop", (ev) => { if (ev.dataTransfer.files.length) { input.files = ev.dataTransfer.files; show(); } });
+    input.addEventListener("change", show);
+  })();
+</script>
 {% endblock %}

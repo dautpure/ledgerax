@@ -1,6 +1,6 @@
 ---
 title: Match and link
-summary: Let Match all do the certain ones, then link the rest by hand.
+summary: Let auto-match do the certain ones, then link the rest by hand.
 minutes: 6
 ---
 
@@ -8,16 +8,18 @@ minutes: 6
 
 ## Do it in Ledgerax
 
-1. On *Bookkeeping → Bank & reconciliation* click **Match all**. Every line
-   with exactly one certain match (same amount plus invoice number or
-   customer name) is linked. Check: those lines show a small sparkle.
-2. Open the first line still under **To match**.
-3. If a **suggestion** is right, click **Link** next to it.
-4. If not, **find a document**: choose Invoices, Bills, Expenses or VAT
+1. On *Bookkeeping → Bank & reconciliation* click **Run auto-match**. Every
+   line with exactly one certain match (same amount plus invoice number or
+   customer name) is linked. Check: those lines are under **Matched**.
+2. Click the first line still under **To match**. **Match and link** on the
+   right shows what it could pay.
+3. If the **best suggestion** is right, click **Confirm match**. The next line
+   opens by itself.
+4. If not, click **Search for a document or link part of the amount**: choose Invoices, Bills, Expenses or VAT
    returns, search, and click **Link**. Type an amount to link only part.
 5. Check: the line leaves *To match*; the invoice or bill shows **Paid** once
    it is fully linked.
-6. Linked the wrong thing? Open the line and click **Remove** next to the
+6. Linked the wrong thing? Open the line under **Matched** and click **Remove** next to the
    link. The posting is reversed.
 
 ## What it books
@@ -34,9 +36,9 @@ Link the bank line to the invoice for € 900. The invoice stays open for the re
 </details>
 
 <details><summary>A supermarket receipt was booked from the receipt inbox as two expenses (21% and 9%), paid with one card payment. What do you link?</summary>
-The suggestion of kind *Receipt*: one click links the bank line to both expenses.
+The suggestion of kind *Receipt*: **Confirm match** links the bank line to both expenses.
 </details>
 
-<details><summary>Does Match all change links you made yourself?</summary>
+<details><summary>Does auto-match change links you made yourself?</summary>
 No. It skips anything that already has a link.
 </details>

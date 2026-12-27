@@ -25,7 +25,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -827,68 +827,112 @@ def _score(tx: BankTransaction, open_amount: Decimal, number: str, name: str) ->
     return 0, ""
 
 
-def suggestions(tx: BankTransaction, limit: int = 8) -> list[Suggestion]:
+@dataclass(frozen=True)
+class OpenDocuments:
+    """Everything a company has open, loaded once to score many bank lines.
+
+    Attributes:
+        invoices: Open invoices and credit notes with their open amounts.
+        bills: Open bills with their open amounts.
+        expenses: Unlinked expenses paid from the bank, by gross amount.
+        receipts: Receipts booked as two or more unlinked bank-paid expenses,
+            with their total.
+        periods: Finalised VAT quarters with an open amount.
+    """
+
+    invoices: list[tuple[Invoice, Decimal]]
+    bills: list[tuple[Bill, Decimal]]
+    expenses: dict[Decimal, list[Expense]]
+    receipts: list[tuple[Any, int, Decimal]]
+    periods: list[tuple[VatPeriod, Decimal]]
+
+
+def open_documents(company: Company) -> OpenDocuments:
+    """Load the documents bank lines of a company can be linked to.
+
+    Args:
+        company: The company.
+
+    Returns:
+        The open documents.
+    """
+    expenses: dict[Decimal, list[Expense]] = {}
+    for exp in Expense.objects.filter(
+        company=company,
+        paid_from=Expense.PaidFrom.BANK,
+        reversal_entry__isnull=True,
+        journal_entry__isnull=False,
+        bank_matches__isnull=True,
+    ):
+        expenses.setdefault(exp.gross_amount, []).append(exp)
+    return OpenDocuments(
+        invoices=[
+            (inv, invoice_open_amount(inv))
+            for inv in Invoice.objects.filter(company=company, status=Invoice.Status.OPEN)
+            .select_related("contact")
+            .prefetch_related("bank_matches")
+        ],
+        bills=[
+            (bill, bill_open_amount(bill))
+            for bill in Bill.objects.filter(company=company, status=Bill.Status.OPEN)
+            .select_related("contact")
+            .prefetch_related("bank_matches")
+        ],
+        expenses=expenses,
+        receipts=_open_receipts(company),
+        periods=[
+            (period, amount)
+            for period in VatPeriod.objects.filter(company=company)
+            .exclude(status=VatPeriod.Status.OPEN)
+            .prefetch_related("bank_matches")
+            if (amount := vat_open_amount(period))
+        ],
+    )
+
+
+def suggestions(
+    tx: BankTransaction, limit: int = 8, docs: OpenDocuments | None = None
+) -> list[Suggestion]:
     """Documents a bank line probably pays, best first.
 
     Args:
         tx: The bank line.
         limit: Maximum number of suggestions.
+        docs: The company's open documents, when scoring many lines at once;
+            loaded here if omitted.
 
     Returns:
         Suggestions with a score above zero.
     """
-    company = tx.company
+    docs = docs or open_documents(tx.company)
     out: list[Suggestion] = []
-    if tx.amount > 0:
-        docs = Invoice.objects.filter(
-            company=company, status=Invoice.Status.OPEN, kind=Invoice.Kind.INVOICE
-        )
-    else:
-        docs = Invoice.objects.filter(
-            company=company, status=Invoice.Status.OPEN, kind=Invoice.Kind.CREDIT_NOTE
-        )
-    for inv in docs.select_related("contact").prefetch_related("bank_matches"):
-        open_amount = invoice_open_amount(inv)
+    kind = Invoice.Kind.INVOICE if tx.amount > 0 else Invoice.Kind.CREDIT_NOTE
+    for inv, open_amount in docs.invoices:
+        if inv.kind != kind:
+            continue
         score, why = _score(tx, open_amount, inv.number, inv.contact.name)
         if score:
             out.append(
                 Suggestion("invoice", inv, f"{inv} · {inv.contact.name}", open_amount, score, why)
             )
     if tx.amount < 0:
-        for bill in (
-            Bill.objects.filter(company=company, status=Bill.Status.OPEN)
-            .select_related("contact")
-            .prefetch_related("bank_matches")
-        ):
-            open_amount = bill_open_amount(bill)
+        for bill, open_amount in docs.bills:
             score, why = _score(tx, open_amount, bill.supplier_reference, bill.contact.name)
             if score:
                 label = f"Bill {bill.supplier_reference} · {bill.contact.name}"
                 out.append(Suggestion("bill", bill, label, open_amount, score, why))
         window = (tx.date - dt.timedelta(days=10), tx.date + dt.timedelta(days=10))
-        for exp in Expense.objects.filter(
-            company=company,
-            paid_from=Expense.PaidFrom.BANK,
-            reversal_entry__isnull=True,
-            journal_entry__isnull=False,
-            bank_matches__isnull=True,
-            gross_amount=-tx.remaining,
-        ):
+        for exp in docs.expenses.get(-tx.remaining, []):
             near = window[0] <= exp.date <= window[1]
             named = _name_matches(tx, exp.merchant)
             score = 95 if near and named else 60 if near or named else 40
             reason = "amount, date and shop match" if score == 95 else "amount matches"
             label = f"Expense {exp.merchant} · {exp.date:%d-%m-%Y}"
             out.append(Suggestion("expense", exp, label, -exp.gross_amount, score, reason))
-        out.extend(_receipt_suggestions(tx, window))
+        out.extend(_receipt_suggestions(tx, window, docs))
     tax_office = "belastingdienst" in tx.text.lower()
-    for period in (
-        VatPeriod.objects.filter(company=company)
-        .exclude(status=VatPeriod.Status.OPEN)
-        .prefetch_related("bank_matches")
-    ):
-        open_amount = vat_open_amount(period)
-        if not open_amount or (open_amount > 0) != (tx.amount > 0):
+    for period, open_amount in docs.periods:
+        if (open_amount > 0) != (tx.amount > 0):
             continue
         same = open_amount == tx.remaining
         score = 100 if same and tax_office else 60 if same else 40 if tax_office else 0
@@ -907,7 +951,37 @@ def suggestions(tx: BankTransaction, limit: int = 8) -> list[Suggestion]:
     return out[:limit]
 
 
-def _receipt_suggestions(tx: BankTransaction, window: tuple[dt.date, dt.date]) -> list[Suggestion]:
+def _open_receipts(company: Company) -> list[tuple[Any, int, Decimal]]:
+    """Receipts booked as several bank-paid expenses, none of them linked yet.
+
+    Args:
+        company: The company.
+
+    Returns:
+        ``(receipt, number of expenses, total)`` per receipt.
+    """
+    from ledgerax.receipts.models import Receipt
+
+    out = []
+    for receipt in Receipt.objects.filter(
+        company=company,
+        status=Receipt.Status.BOOKED,
+        booked_as=Receipt.BookedAs.EXPENSE,
+    ).prefetch_related("expenses__bank_matches"):
+        exps = [
+            e
+            for e in receipt.expenses.all()  # type: ignore[attr-defined]
+            if e.paid_from == Expense.PaidFrom.BANK and not e.is_void
+        ]
+        if len(exps) < 2 or any(e.bank_matches.all() for e in exps):
+            continue
+        out.append((receipt, len(exps), sum((e.gross_amount for e in exps), ZERO)))
+    return out
+
+
+def _receipt_suggestions(
+    tx: BankTransaction, window: tuple[dt.date, dt.date], docs: OpenDocuments
+) -> list[Suggestion]:
     """Receipts booked as several expenses (one per VAT rate) that one bank line paid.
 
     A till receipt with 21% and 9% items becomes two expenses, but the card
@@ -916,36 +990,80 @@ def _receipt_suggestions(tx: BankTransaction, window: tuple[dt.date, dt.date]) -
     Args:
         tx: The bank line (money out).
         window: Dates around the bank line to look in.
+        docs: The company's open documents.
 
     Returns:
         Suggestions of kind ``receipt``.
     """
-    from ledgerax.receipts.models import Receipt
-
     out = []
-    receipts = Receipt.objects.filter(
-        company=tx.company,
-        status=Receipt.Status.BOOKED,
-        booked_as=Receipt.BookedAs.EXPENSE,
-        receipt_date__range=window,
-    ).prefetch_related("expenses")
-    for receipt in receipts:
-        exps = [
-            e
-            for e in receipt.expenses.all()  # type: ignore[attr-defined]
-            if e.paid_from == Expense.PaidFrom.BANK and not e.is_void
-        ]
-        if len(exps) < 2 or receipt.bank_matches.exists():
-            continue
-        total = sum((e.gross_amount for e in exps), Decimal("0.00"))
-        if total != -tx.remaining:
+    for receipt, count, total in docs.receipts:
+        if total != -tx.remaining or not (
+            receipt.receipt_date and window[0] <= receipt.receipt_date <= window[1]
+        ):
             continue
         named = _name_matches(tx, receipt.supplier_name)
         card = bool(receipt.card_last4) and receipt.card_last4 in tx.text
         score = 95 if named or card else 60
         reason = "amount, date and shop match" if score == 95 else "amount and date match"
-        label = f"Receipt {receipt.supplier_name} · {len(exps)} expenses"
+        label = f"Receipt {receipt.supplier_name} · {count} expenses"
         out.append(Suggestion("receipt", receipt, label, -total, score, reason))
+    return out
+
+
+@dataclass(frozen=True)
+class Proposal:
+    """What Ledgerax would suggest for an open bank line. Nothing is linked yet.
+
+    Attributes:
+        suggestions: Documents scoring at least :data:`LIKELY`, best first.
+        rule: The bank rule that applies, if any.
+    """
+
+    suggestions: list[Suggestion]
+    rule: BankRule | None = None
+
+    @property
+    def found(self) -> bool:
+        """True when there is a document or a rule to suggest."""
+        return bool(self.suggestions or self.rule)
+
+
+#: Lowest score shown as a suggestion in the list (the amount or number fits).
+LIKELY = 50
+
+
+def active_rules(company: Company) -> list[BankRule]:
+    """Active bank rules of a company, in the order auto-match tries them.
+
+    Args:
+        company: The company.
+
+    Returns:
+        The rules.
+    """
+    return list(
+        BankRule.objects.filter(company=company, is_active=True).select_related("ledger_account")
+    )
+
+
+def proposals(company: Company, lines: Iterable[BankTransaction]) -> dict[int, Proposal]:
+    """Suggest a document or a rule for many bank lines at once.
+
+    Args:
+        company: The company the lines belong to.
+        lines: Bank lines that are not fully linked, with ``matches`` prefetched.
+
+    Returns:
+        ``{bank line id: proposal}`` for every line.
+    """
+    docs, rules = open_documents(company), active_rules(company)
+    out = {}
+    for tx in lines:
+        likely = [s for s in suggestions(tx, docs=docs) if s.score >= LIKELY]
+        rule = None
+        if tx.status == BankTransaction.Status.UNMATCHED:
+            rule = next((r for r in rules if r.applies_to(tx)), None)
+        out[tx.pk] = Proposal(likely, rule)
     return out
 
 
@@ -1016,24 +1134,42 @@ class MatchResult:
     skipped: int = 0
 
 
-def _unlinked_lines(company: Company) -> list[BankTransaction]:
-    """Bank lines without any link yet (only these are auto-matched).
+def pending_count(company: Company) -> int:
+    """Number of bank lines auto-match would look at: those without any link.
 
     Args:
         company: The company.
 
     Returns:
+        The count.
+    """
+    return BankTransaction.objects.filter(
+        company=company, status=BankTransaction.Status.UNMATCHED
+    ).count()
+
+
+def _unlinked_lines(company: Company, upload: BankImport | None = None) -> list[BankTransaction]:
+    """Bank lines without any link yet (only these are auto-matched).
+
+    Args:
+        company: The company.
+        upload: Only lines of this upload, if given.
+
+    Returns:
         The lines, oldest first.
     """
+    lines = BankTransaction.objects.filter(company=company, status=BankTransaction.Status.UNMATCHED)
+    if upload is not None:
+        lines = lines.filter(bank_import=upload)
     return list(
-        BankTransaction.objects.filter(company=company, status=BankTransaction.Status.UNMATCHED)
-        .select_related("bank_account__ledger_account", "company")
-        .order_by("date", "id")
+        lines.select_related("bank_account__ledger_account", "company").order_by("date", "id")
     )
 
 
-def auto_match(company: Company, user: User | None = None) -> MatchResult:
-    """The "Match all" button: link every unlinked bank line that has one certain match.
+def auto_match(
+    company: Company, user: User | None = None, *, upload: BankImport | None = None
+) -> MatchResult:
+    """The auto-match buttons: link every unlinked bank line that has one certain match.
 
     A line is linked only when exactly one document scores 90 or more
     (amount plus number or name), or else when an active bank rule applies.
@@ -1042,16 +1178,15 @@ def auto_match(company: Company, user: User | None = None) -> MatchResult:
     Args:
         company: The company.
         user: Who pressed the button.
+        upload: Only match the lines of this upload ("Upload and auto-match").
 
     Returns:
         The links made.
     """
     result = MatchResult([])
-    rules = list(
-        BankRule.objects.filter(company=company, is_active=True).select_related("ledger_account")
-    )
+    rules = active_rules(company)
     used: set[tuple[str, int]] = set()
-    for tx in _unlinked_lines(company):
+    for tx in _unlinked_lines(company, upload):
         best = [s for s in suggestions(tx) if s.score >= 90 and (s.kind, s.obj.pk) not in used]  # type: ignore[attr-defined]
         try:
             certain = best and (len(best) == 1 or best[0].score > best[1].score)
@@ -1075,7 +1210,7 @@ def auto_match(company: Company, user: User | None = None) -> MatchResult:
             pass
         result.skipped += 1
     if result.linked:
-        audit.record("bank.match_all", summary=f"Match all linked {len(result.linked)} bank lines")
+        audit.record("bank.match_all", summary=f"Auto-match linked {len(result.linked)} bank lines")
     return result
 
 

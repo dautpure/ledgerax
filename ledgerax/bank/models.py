@@ -10,7 +10,7 @@
   bank charges. Linking posts the payment to the ledger; removing the link
   reverses that posting.
 * A :class:`BankRule` says which ledger account recurring lines (bank fees,
-  interest) go to when the user presses "Match all".
+  interest) go to when the user runs auto-match.
 """
 
 from __future__ import annotations
@@ -320,7 +320,7 @@ class BankMatch(TenantModel):
 
 
 class BankRule(TenantModel):
-    """Book recurring bank lines to a fixed ledger account when "Match all" runs.
+    """Book recurring bank lines to a fixed ledger account when auto-match runs.
 
     Attributes:
         company: The company.

@@ -1,0 +1,73 @@
+{% load ui %}
+<div class="space-y-5 px-5 py-4">
+  <div>
+    <div class="flex items-baseline justify-between gap-3"><p class="min-w-0 truncate text-base font-semibold">{{ tx.counterparty_name|default:"Bank line" }}</p><p class="shrink-0 text-base font-semibold tabular-nums">{{ tx.amount|eur_signed }}</p></div>
+    <p class="mt-1 text-xs text-neutral-500"><span class="tabular-nums">{{ tx.date|date:"d-m-Y" }}</span> · {{ tx.bank_account }}</p>
+    {% if tx.description %}<p class="mt-1 text-sm break-words text-neutral-700">{{ tx.description }}</p>{% endif %}
+  </div>
+
+  {% if tx.matches.all %}
+  <div>
+    <h3 class="text-[13px] font-semibold">Linked to</h3>
+    <ul class="mt-2 divide-y divide-neutral-100 rounded-lg border border-neutral-200 text-sm">
+      {% for m in tx.matches.all %}
+      <li class="flex items-center justify-between gap-3 px-3 py-2"><span class="min-w-0">{% include "bank/_link_target.html" %}{% if m.is_auto %}<span class="block text-xs text-neutral-500">Linked by auto-match</span>{% endif %}</span>
+        <span class="flex shrink-0 items-center gap-2"><span class="tabular-nums">{{ m.amount|eur }}</span>{% if can_write %}<form method="post" action="{% url 'bank:unlink' m.pk %}" onsubmit="return confirm('Remove this link? Its posting is reversed.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}{% querystring line=tx.pk %}"><button class="btn btn-ghost btn-sm">Remove</button></form>{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+    {% if panel.remaining %}<p class="mt-2 text-xs text-warning-text"><span class="font-medium tabular-nums">{{ panel.remaining|eur }}</span> still to link</p>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if panel.remaining %}
+  {% if panel.best %}{% with d=panel.best %}
+  <div>
+    <h3 class="text-[13px] font-semibold">Best suggestion</h3>
+    <div class="mt-2 rounded-lg border border-neutral-200 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2"><span class="flex items-center gap-1.5 text-sm font-medium {% if d.suggestion.score >= 90 %}text-success-text{% else %}text-warning-text{% endif %}">{% if d.suggestion.score >= 90 %}{% icon 'check' 'size-4' %}{% else %}{% icon 'help' 'size-4' %}{% endif %} {{ d.suggestion.score }}% match</span><span class="badge badge-draft">{{ d.suggestion.reason|capfirst }}</span></div>
+      <div class="mt-3 flex items-baseline justify-between gap-3"><p class="min-w-0 text-sm font-medium break-words">{{ d.suggestion.label }}</p><p class="shrink-0 text-sm font-semibold tabular-nums">{{ d.suggestion.open_amount|eur }}</p></div>
+      <p class="mt-1 text-xs text-neutral-500">{% if d.date %}<span class="tabular-nums">{{ d.date|date:"d-m-Y" }}</span> · {% endif %}{{ d.status|capfirst }}</p>
+      <div class="mt-4 flex gap-2">
+        {% if can_write %}<form method="post" action="{% url 'bank:link' tx.pk %}" class="flex-1">{% csrf_token %}{% include "bank/_match_next.html" %}<input type="hidden" name="kind" value="{{ d.suggestion.kind }}"><input type="hidden" name="doc" value="{{ d.suggestion.obj.pk }}"><button class="btn btn-primary w-full">Confirm match</button></form>{% endif %}
+        <a href="{{ d.url }}" class="btn btn-secondary flex-1">Review {{ d.noun }}</a>
+      </div>
+    </div>
+  </div>
+  {% endwith %}{% endif %}
+
+  {% if panel.others %}
+  <div>
+    <h3 class="text-[13px] font-semibold">Other suggestions ({{ panel.others|length }})</h3>
+    <ul class="mt-2 divide-y divide-neutral-100 rounded-lg border border-neutral-200">
+      {% for d in panel.others %}
+      <li><details class="group"><summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-sm">{% icon 'chevron-right' 'size-3.5 shrink-0 text-neutral-400 transition-transform group-open:rotate-90' %}<span class="min-w-0 flex-1 truncate">{{ d.suggestion.label }}</span><span class="shrink-0 tabular-nums">{{ d.suggestion.open_amount|eur }}</span></summary>
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 pb-3 pl-8"><p class="text-xs text-neutral-500">{{ d.suggestion.score }}% · {{ d.suggestion.reason }}</p><div class="flex gap-2"><a href="{{ d.url }}" class="btn btn-ghost btn-sm">Review</a>{% if can_write %}<form method="post" action="{% url 'bank:link' tx.pk %}">{% csrf_token %}{% include "bank/_match_next.html" %}<input type="hidden" name="kind" value="{{ d.suggestion.kind }}"><input type="hidden" name="doc" value="{{ d.suggestion.obj.pk }}"><button class="btn btn-secondary btn-sm">Confirm</button></form>{% endif %}</div></div></details></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if panel.rule %}
+  <div class="rounded-lg border border-neutral-200 p-4">
+    <p class="text-sm font-medium">Rule: {{ panel.rule.name }}</p>
+    <p class="mt-1 text-xs text-neutral-500">Books {{ panel.remaining|eur }} to {{ panel.rule.ledger_account }}</p>
+    {% if can_write %}<form method="post" action="{% url 'bank:link_ledger' tx.pk %}" class="mt-3">{% csrf_token %}{% include "bank/_match_next.html" %}<input type="hidden" name="ledger_account" value="{{ panel.rule.ledger_account_id }}"><input type="hidden" name="description" value="{{ panel.rule.name }}: {{ tx.description|truncatechars:90 }}"><button class="btn {% if panel.best %}btn-secondary{% else %}btn-primary{% endif %} w-full">Apply this rule</button></form>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if not panel.best and not panel.rule %}<p class="rounded-lg bg-neutral-50 px-4 py-3 text-sm text-neutral-600">No open invoice, bill, expense or VAT return fits this line, and no rule applies.</p>{% endif %}
+
+  {% if can_write %}
+  <details class="border-t border-neutral-100 pt-4" {% if not panel.best and not panel.rule %}open{% endif %}>
+    <summary class="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold">Book to an account instead {% icon 'chevrons' 'size-3.5 text-neutral-400' %}</summary>
+    <form method="post" action="{% url 'bank:link_ledger' tx.pk %}" class="mt-3 space-y-3">{% csrf_token %}{% include "bank/_match_next.html" %}
+      {% include "web/_field.html" with field=panel.ledger_form.ledger_account %}
+      {% include "web/_field.html" with field=panel.ledger_form.description %}
+      {% include "web/_field.html" with field=panel.ledger_form.make_rule %}
+      <button class="btn btn-secondary w-full">Book</button>
+    </form>
+  </details>
+  <a href="{% url 'bank:transaction' tx.pk %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-700">Search for a document or link part of the amount {% icon 'arrow-right' 'size-3.5' %}</a>
+  {% endif %}
+  {% endif %}
+</div>

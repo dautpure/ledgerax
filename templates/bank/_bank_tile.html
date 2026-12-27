@@ -1,0 +1,1 @@
+{% load ui %}{% with short=account.iban|bank_short %}<span class="flex {{ size|default:'size-10' }} shrink-0 items-center justify-center rounded-lg bg-brand-50 text-[11px] font-semibold text-brand-700" aria-hidden="true">{% if short %}{{ short }}{% else %}{% icon 'bank' 'size-4' %}{% endif %}</span>{% endwith %}

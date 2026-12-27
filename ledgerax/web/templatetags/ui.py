@@ -48,6 +48,7 @@ ICONS: dict[str, str] = {
     "folder": '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2.5h8.4A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/>',
     "paperclip": '<path d="m21 11.5-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2"/>',
     "upload": '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',
+    "cloud-upload": '<path d="M7 18.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.6a4.5 4.5 0 0 1 .5 9"/><path d="M12 20.5v-8M8.8 15.5 12 12.3l3.2 3.2"/>',
     "download": '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',
     "chat": '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 11h7M8.5 14.5h4.5"/>',
     "list": '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
@@ -107,6 +108,62 @@ def eur(value: object) -> str:
         groups.insert(0, whole[-3:])
         whole = whole[:-3]
     return f"€ {sign}{'.'.join(groups)},{frac}"
+
+
+@register.filter
+def eur_signed(value: object) -> str:
+    """Format a bank amount with an explicit plus for money in: ``€ +500,00``.
+
+    Args:
+        value: A Decimal, int, float or numeric string.
+
+    Returns:
+        The formatted amount, or an empty string for non-numeric input.
+    """
+    text = eur(value)
+    return text if not text or "-" in text or text == "€ 0,00" else text.replace("€ ", "€ +", 1)
+
+
+@register.filter
+def iban(value: object) -> str:
+    """Group an IBAN in fours, as printed on statements.
+
+    Args:
+        value: A compact IBAN.
+
+    Returns:
+        E.g. ``NL91 ABNA 0417 1643 00``.
+    """
+    text = "".join(str(value or "").split())
+    return " ".join(text[i : i + 4] for i in range(0, len(text), 4))
+
+
+#: Bank code in a Dutch IBAN -> short name on the bank's tile.
+BANK_SHORT = {
+    "INGB": "ING",
+    "RABO": "RABO",
+    "ABNA": "ABN",
+    "BUNQ": "bunq",
+    "KNAB": "Knab",
+    "TRIO": "TRIO",
+    "SNSB": "SNS",
+    "ASNB": "ASN",
+    "RBRB": "RBS",
+    "REVO": "REV",
+}
+
+
+@register.filter
+def bank_short(value: object) -> str:
+    """Short name of the bank an IBAN belongs to.
+
+    Args:
+        value: An IBAN.
+
+    Returns:
+        E.g. ``ING``; empty when the bank isn't known.
+    """
+    return BANK_SHORT.get("".join(str(value or "").split())[4:8].upper(), "")
 
 
 #: Document status -> badge class (see ``assets/app.css``).
