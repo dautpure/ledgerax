@@ -21,6 +21,7 @@ from ledgerax.sales import services
 from ledgerax.sales.forms import InvoiceForm, InvoiceLineFormSet, PaymentForm
 from ledgerax.sales.models import Invoice
 from ledgerax.sales.payment_qr import awaits_payment, is_valid_iban, payment_qr
+from ledgerax.vatschemes.checks import invoice_warnings
 from ledgerax.web.access import company_view, shell
 
 #: Status filter tabs on the list pages.
@@ -259,6 +260,8 @@ def _finalise(request: HttpRequest, invoice: Invoice) -> HttpResponse:
         messages.error(request, str(exc))
         return redirect("sales:detail", pk=invoice.pk)
     messages.success(request, f"{invoice} is final and posted to the ledger.")
+    for warning in invoice_warnings(invoice):
+        messages.warning(request, warning)
     return redirect("sales:detail", pk=invoice.pk)
 
 

@@ -36,6 +36,7 @@ from ledgerax.fixedassets.services import schedule
 from ledgerax.owner.models import PrivateUse
 from ledgerax.owner.rates import percent, rates_for
 from ledgerax.tenancy.models import Company
+from ledgerax.vatschemes.status import can_deduct_vat
 
 if TYPE_CHECKING:
     from ledgerax.users.models import User
@@ -267,7 +268,7 @@ def calculate_private_use(row: PrivateUse) -> PrivateUseCalculation:
     addition = min(full, max(car_costs, ZERO))
     old = bool(row.car_first_use_year and row.year >= row.car_first_use_year + 5)
     vat_rate = CAR_VAT_RATE_OLD if old else CAR_VAT_RATE
-    charges_vat = company.vat_status == Company.VatStatus.CHARGES
+    charges_vat = can_deduct_vat(company, dt.date(row.year, 12, 31))
     car_vat = (
         money(price * vat_rate * months)
         if has_car and row.car_over_500_km and row.car_vat_deducted and charges_vat

@@ -39,6 +39,7 @@ AUDITED_MODELS = (
     "corporate.VpbEstimate",
     "corporate.FiscalUnity",
     "compliance.ComplianceProfile",
+    "vatschemes.VatScheme",
     "assettax.Property",
     "assettax.PropertyAssessment",
     "assettax.Vehicle",

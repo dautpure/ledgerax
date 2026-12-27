@@ -121,11 +121,14 @@ def shell(
     Returns:
         The rendered response.
     """
+    modules = _modules(request)
+    if active == "vat" and not modules.has("vat"):
+        active = "kor"  # the sidebar item that takes its place under the KOR
     return render(
         request,
         template,
         {
-            "navigation": navigation_for(_modules(request)),
+            "navigation": navigation_for(modules),
             "process_nav": _process_nav(request),
             "active_nav": active,
             "can_write": can_write(request),

@@ -2,7 +2,7 @@
 title: Year-end close
 summary: Close a financial year step by step, lock it, and record when the annual accounts were adopted and filed.
 section: Accounting
-order: 4
+order: 7
 screens: [books:years, books:year]
 keywords: [jaarafsluiting, boekjaar, afsluiten, year end, closing, slotboeking, vaststelling, deponering]
 ---

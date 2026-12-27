@@ -10,18 +10,24 @@ from django import forms
 from django.forms import formset_factory
 
 from ledgerax.books.models import LedgerAccount, TaxRate
-from ledgerax.books.vat import RULES, VatCode
+from ledgerax.books.vat import OSS_CODES, RULES, VatCode
 from ledgerax.web.forms import DateInput, StyledFormMixin
 
 
-def treatment_choices() -> list[tuple[str, list[tuple[str, str]]]]:
+def treatment_choices(*, oss: bool = False) -> list[tuple[str, list[tuple[str, str]]]]:
     """VAT treatments grouped by side, for the tax rate form.
+
+    Args:
+        oss: Include the one-stop-shop treatments. Those rates belong to a
+            country and are added on the OSS screen, not here.
 
     Returns:
         Grouped choices: sales treatments, then purchase treatments.
     """
     groups: dict[str, list[tuple[str, str]]] = {"Sales": [], "Purchases": []}
     for code in VatCode:
+        if code.value in OSS_CODES and not oss:
+            continue
         r = RULES[code.value]
         label = f"{code.label}{f' (box {r.box})' if r.box else ''}"
         groups["Sales" if r.side == "sales" else "Purchases"].append((code.value, label))
@@ -46,11 +52,17 @@ class TaxRateForm(StyledFormMixin, forms.ModelForm):
     def __init__(self, *args: Any, company: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.company = company
-        self.fields["treatment"].choices = treatment_choices()  # type: ignore[attr-defined]
+        self.fields["treatment"].choices = treatment_choices(  # type: ignore[attr-defined]
+            oss=bool(self.instance.country)
+        )
         self.fields["rate"].widget.attrs.update({"step": "0.01", "min": "0", "max": "100"})
         if self.instance.pk and self.instance.is_system:
             # The starting rates stand for one treatment each.
             self.fields["treatment"].disabled = True
+        if self.instance.country:
+            # A one-stop-shop rate is one country's percentage; add a new one when it changes.
+            self.fields["treatment"].disabled = True
+            self.fields["rate"].disabled = True
 
     def clean_name(self) -> str:
         """Check the name is unique in the company.

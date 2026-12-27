@@ -85,6 +85,12 @@ MODULES: tuple[Module, ...] = (
         why="Set VAT to Charges VAT. Off with the KOR exemption or without VAT rights.",
     ),
     Module(
+        "kor",
+        "Small business scheme (KOR)",
+        needs={"vat_status": Company.VatStatus.KOR},
+        why="Set VAT to KOR: no VAT on invoices, no VAT returns, a turnover limit to watch.",
+    ),
+    Module(
         "timesheets",
         "Timesheets",
         needs={"uses_timesheets": True, "sells_to_customers": True},
@@ -156,13 +162,17 @@ MODULES: tuple[Module, ...] = (
 BY_CODE = {m.code: m for m in MODULES}
 
 
-def rule_allows(module: Module, company: Company, *, in_group: bool) -> bool:
+def rule_allows(
+    module: Module, company: Company, *, in_group: bool, vat_status: str | None = None
+) -> bool:
     """Tell whether the rules give a company a module (grants not counted).
 
     Args:
         module: The module.
         company: The company.
         in_group: Whether the company is in a group (passed in to save queries).
+        vat_status: The VAT status that applies today, when the KOR dates
+            decide it; the company's own switch when left out.
 
     Returns:
         True when the legal form, group and switches all allow it.
@@ -171,7 +181,8 @@ def rule_allows(module: Module, company: Company, *, in_group: bool) -> bool:
         return False
     if module.group and not in_group:
         return False
-    return all(getattr(company, k) == v for k, v in module.needs.items())
+    values = {"vat_status": vat_status} if vat_status is not None else {}
+    return all(values.get(k, getattr(company, k)) == v for k, v in module.needs.items())
 
 
 def granted_codes(company: Company) -> set[str]:
@@ -229,8 +240,13 @@ def modules_for(company: Company | None) -> CompanyModules:
     """
     if company is None or company.pk is None:
         return CompanyModules(frozenset(), frozenset(), MODULES)
+    from ledgerax.vatschemes.status import status_on
+
     in_group = company.in_group
-    by_rule = {m.code for m in MODULES if rule_allows(m, company, in_group=in_group)}
+    status = status_on(company)
+    by_rule = {
+        m.code for m in MODULES if rule_allows(m, company, in_group=in_group, vat_status=status)
+    }
     grants = granted_codes(company) & set(BY_CODE)
     enabled = by_rule | grants
     return CompanyModules(

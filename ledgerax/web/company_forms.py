@@ -7,6 +7,7 @@ from typing import ClassVar
 from django import forms
 
 from ledgerax.tenancy.models import Company
+from ledgerax.vatschemes.status import scheme_of, status_on
 from ledgerax.web.forms import StyledFormMixin
 
 
@@ -86,6 +87,32 @@ class CompanyForm(StyledFormMixin, forms.ModelForm):
             "has_property_vehicles": "OZB property tax and road tax registers with their "
             "deadlines.",
         }
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+        if self.instance.pk:
+            # With KOR dates on file, show the status that applies today.
+            self.initial["vat_status"] = status_on(self.instance)
+
+    def clean_vat_status(self) -> str:
+        """Keep the switch in line with the KOR dates once those are known.
+
+        Returns:
+            The status.
+
+        Raises:
+            ValidationError: If the choice contradicts the KOR dates.
+        """
+        value = self.cleaned_data["vat_status"]
+        none = Company.VatStatus.NONE
+        if not self.instance.pk or none in (value, self.initial["vat_status"]):
+            return value
+        scheme = scheme_of(self.instance)
+        if scheme and scheme.kor_from and value != self.initial["vat_status"]:
+            raise forms.ValidationError(
+                "The KOR dates decide this. Change them under VAT → KOR (small business scheme)."
+            )
+        return value
 
     def clean_name(self) -> str:
         """Refuse a name already used by another company in the account.

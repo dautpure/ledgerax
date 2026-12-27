@@ -1,6 +1,6 @@
 {% comment %}
 Prefills document lines. Expects json_script blocks "item-data" ({item: {description, price, rate, account}}),
-"contact-rates" ({contact: {rate, override}}) and optionally "account-rates" ({account: rate}); the formset root
+"contact-rates" ({contact: {rate, override, goods, digital}}) and optionally "account-rates" ({account: rate}); the formset root
 carries data-prefill='{"description": "...", "price": "...", "rate": "...", "account": "..."}' naming the line fields.
 {% endcomment %}
 <script>
@@ -13,6 +13,13 @@ carries data-prefill='{"description": "...", "price": "...", "rate": "...", "acc
     const root = document.querySelector("[data-formset]");
     const fields = JSON.parse(root.dataset.prefill);
     const contactRate = () => (contactSelect ? contactRates[contactSelect.value] : null);
+    // The contact's rate for an item of this kind, or null when the item's own rate applies.
+    const forced = (c, item) => {
+      if (!c) return null;
+      if (item && item.kind === "product" && c.goods) return c.goods;
+      if (item && item.kind === "digital" && c.digital) return c.digital;
+      return c.override ? c.rate : null;
+    };
     const set = (id, value) => {
       const el = document.getElementById(id);
       if (el && value !== null && value !== undefined && value !== "") el.value = value;
@@ -26,8 +33,7 @@ carries data-prefill='{"description": "...", "price": "...", "rate": "...", "acc
         if (!item) return;
         const p = `id_${m[1]}`;
         for (const [key, field] of Object.entries(fields)) set(p + field, item[key]);
-        const c = contactRate();
-        if (c && c.override) set(p + fields.rate, c.rate);
+        set(p + fields.rate, forced(contactRate(), item));
         return;
       }
       m = name.match(/^(.*-)(.+)$/);
@@ -50,7 +56,7 @@ carries data-prefill='{"description": "...", "price": "...", "rate": "...", "acc
           if (sel.name.includes("__prefix__") || sel.dataset.touched === "1") return;
           const itemSelect = document.getElementById(sel.id.slice(0, -fields.rate.length) + "item");
           const item = itemSelect ? items[itemSelect.value] : null;
-          sel.value = item && item.rate && !c.override ? item.rate : c.rate;
+          sel.value = forced(c, item) || (item && item.rate) || c.rate;
         });
       });
       root.addEventListener("input", (e) => {

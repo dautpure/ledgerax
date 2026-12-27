@@ -24,6 +24,9 @@ DEFAULT_NAMES: dict[str, str] = {
     "S0": "0% zero rate",
     "SRC": "Reverse charge NL (verlegd)",
     "SEU": "EU business, reverse charge (ICP)",
+    "SEG": "EU business, goods 0% (ICP)",
+    "SNE": "Service outside the EU (no Dutch VAT)",
+    "SKR": "KOR, VAT exempt",
     "SEX": "Export outside the EU",
     "SVR": "Exempt (vrijgesteld)",
     "SFE": "Within VAT unity (no VAT)",
@@ -95,10 +98,16 @@ def rates_for(company: Company, side: str, *, include: Iterable[int] = ()) -> Qu
             being edited).
 
     Returns:
-        A queryset in picker order.
+        A queryset in picker order. The KOR rate is offered only to a company
+        that uses (or used) the small business scheme.
     """
+    from ledgerax.vatschemes.status import knows_kor
+
     ensure_tax_rates(company)
-    qs = TaxRate.objects.filter(company=company, treatment__in=side_codes(side))
+    codes = side_codes(side)
+    if side == "sales" and not knows_kor(company):
+        codes.remove(VatCode.SALES_KOR.value)
+    qs = TaxRate.objects.filter(company=company, treatment__in=codes)
     ids = [i for i in include if i]
     if ids:
         return qs.filter(Q(is_active=True) | Q(pk__in=ids))
@@ -185,6 +194,9 @@ def contact_rate_map(
     A contact whose treatment is not the standard 21% (an EU business,
     export, a foreign supplier) *overrides* the rate of a picked item: an
     item sold at 21% to a German business is still reverse-charged.
+    ``goods`` and ``digital`` are given when an item of that kind needs yet
+    another rate for this customer (0% goods to an EU business, or the
+    consumer's own rate under the one-stop shop).
 
     Args:
         company: The company.
@@ -192,16 +204,20 @@ def contact_rate_map(
         side: ``"sales"`` or ``"purchase"``.
 
     Returns:
-        ``{contact id: {"rate": tax rate id, "override": bool}}``.
+        ``{contact id: {"rate": tax rate id, "override": bool}}``, plus
+        ``"goods"`` and ``"digital"`` rate ids where they differ.
     """
-    standard = "S21" if side == "sales" else "P21"
+    if side == "sales":
+        from ledgerax.vatschemes.rates import sales_rate_map
+
+        return sales_rate_map(company, contacts)
     cache: dict[str, int] = {}
     out: dict[str, dict[str, Any]] = {}
     for c in contacts:
-        code = c.sales_vat_code if side == "sales" else c.purchase_vat_code
+        code = c.purchase_vat_code
         if code not in cache:
             cache[code] = default_tax_rate(company, code).pk
-        out[str(c.pk)] = {"rate": cache[code], "override": code != standard}
+        out[str(c.pk)] = {"rate": cache[code], "override": code != "P21"}
     return out
 
 

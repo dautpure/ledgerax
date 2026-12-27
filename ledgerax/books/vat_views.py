@@ -18,6 +18,8 @@ from ledgerax.books.models import VatPeriod, VatUnity, VatUnityMember
 from ledgerax.books.posting import PostingError, period_for
 from ledgerax.tenancy.impersonation import system_setup
 from ledgerax.tenancy.models import Company
+from ledgerax.vatschemes.icp import listings_for
+from ledgerax.vatschemes.status import status_on
 from ledgerax.web.access import can_write, company_view, shell
 from ledgerax.web.forms import StyledFormMixin
 
@@ -120,7 +122,8 @@ def vat_period(request: HttpRequest, year: int, quarter: int) -> HttpResponse:
         "ret": ret,
         "blocker": blocker,
         "unity": unity,
-        "icp": vat_return.icp_listing([period]),
+        "icp": listings_for(company, [(year, period.quarter)])[(year, period.quarter)],
+        "status": status_on(company, period.end),
         "bank": document_box(period)
         if period.is_final and (unity is None or unity.representative_id == company.pk)
         else None,
@@ -405,7 +408,11 @@ def vat_unity_return(request: HttpRequest, pk: int, year: int, quarter: int) -> 
         "ur": ur,
         "boxes": boxes,
         "blocker": blocker,
-        "icp": vat_return.icp_listing(ur.periods),
+        "icp": [
+            (company, listing)
+            for company, _, _ in ur.members
+            for listing in listings_for(company, [(year, quarter)])[(year, quarter)]
+        ],
         "prev": prev,
         "next": nxt,
         "start": dt.date(year, 3 * quarter - 2, 1),

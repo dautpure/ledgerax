@@ -94,6 +94,8 @@ class Process:
         forms: Legal forms it applies to; empty for every form.
         profile_flag: A :class:`~ledgerax.compliance.models.ComplianceProfile`
             field that must be set, e.g. ``files_icp``.
+        any_module: Modules of which one is enough, on top of ``module``.
+        in_oss: Only for a company in the EU one-stop shop.
         kinds: Compliance calendar kinds whose deadlines belong to it.
         built: False while Ledgerax does not support it yet ("Coming soon").
         payroll_only: Only for people who may see salaries.
@@ -114,6 +116,8 @@ class Process:
     module: str = ""
     forms: frozenset[str] = field(default_factory=frozenset)
     profile_flag: str = ""
+    any_module: frozenset[str] = field(default_factory=frozenset)
+    in_oss: bool = False
     kinds: frozenset[str] = field(default_factory=frozenset)
     built: bool = True
     payroll_only: bool = False

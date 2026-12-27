@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}ICP listings{% endblock %}
+{% block crumb %}ICP listings{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+  <h1 class="page-title mt-1">ICP listings</h1>
+  <p class="page-subtitle">Sales to businesses in other EU countries (opgaaf intracommunautaire prestaties), per customer VAT number. One listing a quarter; per month once you supply more than € 50.000 of goods in a quarter. No EU sales means no listing.</p>
+</div>
+{% include "books/_vat_tabs.html" with tab="icp" %}
+{% if unity %}<div class="alert-info mb-6">{% icon 'network' 'size-4 mt-0.5 shrink-0' %}<div>In the VAT unity <strong>{{ unity }}</strong> every member lists its own EU sales under its own VAT number.</div></div>{% endif %}
+<section class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Period</th><th>File by</th><th>Status</th><th class="num">Goods</th><th class="num">Services</th><th class="num">Corrections</th></tr></thead>
+    <tbody>
+      {% for r in rows %}{% with x=r.listing %}
+      <tr class="cursor-pointer hover:bg-neutral-50" onclick="window.location='{% url 'vatschemes:icp_quarter' r.key.0 r.key.1 %}'">
+        <td><a href="{% url 'vatschemes:icp_quarter' r.key.0 r.key.1 %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ x.label }}</a></td>
+        <td class="tabular-nums {% if not x.filing and x.is_needed and x.due_date < today %}font-medium text-danger-text{% else %}text-neutral-600{% endif %}">{% if x.is_needed or x.filing %}{{ x.due_date|date:"d-m-Y" }}{% else %}—{% endif %}</td>
+        <td>{% if x.filing %}<span class="badge badge-paid">Filed</span>{% elif not x.is_needed %}<span class="badge badge-draft">{% if r.ended %}Not needed{% else %}No EU sales yet{% endif %}</span>{% elif not r.ended %}<span class="badge badge-sent">Running</span>{% else %}<span class="badge badge-warning">To file</span>{% endif %}{% if x.problems %} <span class="badge badge-overdue">VAT number</span>{% endif %}</td>
+        <td class="num">{% if x.goods %}{{ x.goods|whole }}{% else %}—{% endif %}</td>
+        <td class="num">{% if x.services %}{{ x.services|whole }}{% else %}—{% endif %}</td>
+        <td class="num">{{ x.corrections|length|default:"—" }}</td>
+      </tr>
+      {% endwith %}{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

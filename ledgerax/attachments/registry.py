@@ -18,6 +18,7 @@ from django.db.models import Model
 from django.urls import reverse
 
 from ledgerax.payroll import doc_types
+from ledgerax.vatschemes.periods import quarter_of
 
 
 def _never(obj: Any) -> bool:
@@ -209,6 +210,20 @@ TARGETS: dict[str, Target] = {
             lambda p: reverse("books:vat_period", args=[p.year, p.quarter]),
             is_final=lambda p: p.is_final,
             hint="Filing confirmation, assessment, payment proof.",
+        ),
+        Target(
+            "vatschemes.icpfiling",
+            "ICP listing",
+            lambda f: reverse("vatschemes:icp_quarter", args=quarter_of(f.start)),
+            is_final=_always,
+            hint="The receipt from Mijn Belastingdienst Zakelijk.",
+        ),
+        Target(
+            "vatschemes.ossfiling",
+            "OSS return",
+            lambda f: reverse("vatschemes:oss_return", args=quarter_of(f.start)),
+            is_final=_always,
+            hint="The receipt from Mijn Belastingdienst Zakelijk, payment proof.",
         ),
         Target(
             "books.fiscalyear",

@@ -1,7 +1,7 @@
 ---
 title: Running an eenmanszaak
 summary: The owner's side of a sole proprietorship - income tax and its deductions, the hours criterion, the private account, the year-end and the move to a BV.
-order: 14
+order: 15
 level: Beginner
 audience: Owners of an eenmanszaak or VOF (zzp'ers)
 help_pages: [income-tax, hours-criterion, private-account, fixed-assets, move-to-bv, year-end]

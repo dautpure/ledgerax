@@ -10,6 +10,7 @@ from ledgerax.books.models import LedgerAccount
 from ledgerax.books.tax import default_tax_rate, rates_for
 from ledgerax.catalog.models import Item
 from ledgerax.purchases.forms import cost_accounts
+from ledgerax.vatschemes.rates import standard_sales_rate
 from ledgerax.web.forms import StyledFormMixin
 
 
@@ -66,7 +67,7 @@ class ItemForm(StyledFormMixin, forms.ModelForm):
             self.fields[name].widget.attrs.update({"step": "0.01", "class": "input text-right"})
         if not inst.pk and not self.is_bound:
             # Prefilled so a new item needs only a name and a price.
-            self.initial.setdefault("sales_tax_rate", default_tax_rate(company, "S21").pk)
+            self.initial.setdefault("sales_tax_rate", standard_sales_rate(company).pk)
             self.initial.setdefault("purchase_tax_rate", default_tax_rate(company, "P21").pk)
 
     def clean_name(self) -> str:

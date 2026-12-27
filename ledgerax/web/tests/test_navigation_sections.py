@@ -35,6 +35,7 @@ def test_bookkeeping_and_accounting_items():
     assert _section("Accounting") == [
         "Compliance calendar",
         "VAT returns",
+        "VAT & KOR",
         "Year-end & accounts",
         "Corporate tax (Vpb)",
         "Income tax (IB)",

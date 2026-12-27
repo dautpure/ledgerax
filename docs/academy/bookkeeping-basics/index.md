@@ -1,7 +1,7 @@
 ---
 title: Bookkeeping basics
 summary: Double entry, the chart of accounts, manual journal entries, reading the reports and keeping proof, without jargon.
-order: 7
+order: 8
 level: Basics
 audience: Entrepreneurs who want to understand their own books.
 help_pages: [general-ledger, chart-of-accounts, dashboard, annual-accounts, documents]

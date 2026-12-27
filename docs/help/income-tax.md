@@ -2,7 +2,7 @@
 title: Income tax (IB) for the owner
 summary: See what income tax and Zvw your eenmanszaak's profit costs you, with the entrepreneur's deductions, the SME profit exemption and the KIA, and how much to put aside each month.
 section: Accounting
-order: 9
+order: 12
 screens: [owner:income_tax, owner:income_tax_year]
 keywords: [inkomstenbelasting, ib, aangifte, box 1, winst uit onderneming, ondernemersaftrek, zelfstandigenaftrek, startersaftrek, mkb-winstvrijstelling, heffingskorting, arbeidskorting, zvw, voorlopige aanslag, eenmanszaak, vof, zzp]
 ---

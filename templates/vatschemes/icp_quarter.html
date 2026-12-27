@@ -1,0 +1,71 @@
+{% extends "layouts/app.html" %}
+{% load attachments %}
+{% load ui %}
+{% block title %}ICP listing Q{{ quarter }} {{ year }}{% endblock %}
+{% block crumb %}ICP listing Q{{ quarter }} {{ year }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p><a href="{% url 'vatschemes:icp' %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">All ICP listings</a></p>
+    <h1 class="page-title mt-2">ICP listing Q{{ quarter }} {{ year }}</h1>
+    <p class="page-subtitle">{{ tenant.company.name }} · the questions below are numbered as on the form in Mijn Belastingdienst Zakelijk. Amounts in whole euros.</p>
+  </div>
+  <nav class="flex gap-2"><a class="btn btn-secondary btn-sm" href="{% url 'vatschemes:icp_quarter' previous.0 previous.1 %}">← Q{{ previous.1 }} {{ previous.0 }}</a><a class="btn btn-secondary btn-sm" href="{% url 'vatschemes:icp_quarter' next.0 next.1 %}">Q{{ next.1 }} {{ next.0 }} →</a></nav>
+</div>
+{% if listings|length > 1 %}<div class="alert-info mb-6">{% icon 'calendar' 'size-4 mt-0.5 shrink-0' %}<div>You supply more than € 50.000 of goods a quarter to EU businesses, so this quarter has {{ listings|length }} listings, each due a month after its period.</div></div>{% endif %}
+{% if difference %}<div class="alert-warning mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>Box 3b of the VAT return shows {{ box_3b|eur }}, the invoices {{ books_total|eur }}. That happens when an invoice was dated in a quarter that was already final (it moves to the next VAT return, but stays a correction here) or with a journal entry on box 3b. The Belastingdienst compares the two.</div></div>{% endif %}
+
+<div class="space-y-6">
+{% for row in listings %}{% with x=row.x %}
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <div class="space-y-6 lg:col-span-3">
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">{{ x.label }}</h2>{% if x.filing %}<span class="badge badge-paid">Filed {{ x.filing.filed_at|date:"j M Y" }}</span>{% elif not x.is_needed %}<span class="badge badge-draft">{% if row.ended %}Not needed{% else %}No EU sales yet{% endif %}</span>{% elif row.ended %}<span class="badge badge-warning">File by {{ x.due_date|date:"j F Y" }}</span>{% else %}<span class="badge badge-sent">Running</span>{% endif %}</div>
+      <h3 class="px-5 pt-4 text-sm font-medium text-neutral-900">3a. Goods and services this period</h3>
+      <table class="table mt-2">
+        <thead><tr><th>Country</th><th>VAT number</th><th>Customer</th><th class="num">Goods</th><th class="num">Services</th></tr></thead>
+        <tbody>
+          {% for ln in x.lines %}<tr>
+            <td class="font-mono text-[13px]">{{ ln.prefix }}</td>
+            <td class="font-mono text-[13px] {% if ln.problem %}text-danger-text{% endif %}">{{ ln.number|default:"Missing" }}</td>
+            <td>{% if ln.contact_id %}<a class="text-brand-600 hover:text-brand-700" href="{% url 'crm:detail' ln.contact_id %}">{{ ln.names|join:", " }}</a>{% else %}{{ ln.names|join:", " }}{% endif %}{% if ln.problem %}<p class="text-xs text-danger-text">{{ ln.problem }}</p>{% endif %}</td>
+            <td class="num">{% if ln.goods %}{{ ln.form_goods|whole }}{% else %}—{% endif %}</td>
+            <td class="num">{% if ln.services %}{{ ln.form_services|whole }}{% else %}—{% endif %}</td>
+          </tr>{% empty %}<tr><td colspan="5" class="py-6 text-center text-sm text-neutral-500">No sales to EU businesses in this period.</td></tr>{% endfor %}
+        </tbody>
+        {% if x.lines %}<tfoot><tr class="font-semibold"><td colspan="3" class="px-4 py-2.5">Total</td><td class="num px-4 py-2.5">{{ x.goods|whole }}</td><td class="num px-4 py-2.5">{{ x.services|whole }}</td></tr></tfoot>{% endif %}
+      </table>
+      {% if x.corrections %}
+      <h3 class="border-t border-neutral-100 px-5 pt-4 text-sm font-medium text-neutral-900">2a. Corrections of earlier listings</h3>
+      <table class="table mt-2">
+        <thead><tr><th>Period</th><th>VAT number</th><th class="num">Goods + or −</th><th class="num">Services + or −</th></tr></thead>
+        <tbody>{% for c in x.corrections %}<tr><td>{{ c.label }}</td><td class="font-mono text-[13px]">{{ c.vat_number }}</td><td class="num">{% if c.goods %}{{ c.goods|whole }}{% else %}—{% endif %}</td><td class="num">{% if c.services %}{{ c.services|whole }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+      </table>
+      {% endif %}
+    </section>
+  </div>
+  <div class="space-y-6 lg:col-span-2">
+    {% if x.filing %}
+    {% attachments_card x.filing %}
+    {% if can_write %}<form method="post" action="{% url 'vatschemes:icp_file' x.start.year x.start.month %}" onsubmit="return confirm('Mark {{ x.label }} as not filed?')">{% csrf_token %}<input type="hidden" name="undo" value="1"><p class="mb-2 text-sm text-neutral-600">{% if x.filing.reference %}Reference {{ x.filing.reference }}. {% endif %}Later changes to these invoices appear as corrections on the next listing.</p><button class="btn btn-ghost btn-sm">Not filed after all</button></form>{% endif %}
+    {% elif can_write and x.is_needed %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Next step</h2></div>
+      <div class="card-body space-y-3 text-sm text-neutral-700">
+        {% if not row.ended %}<p>The period runs until {{ x.end|date:"j F Y" }}. Come back after that.</p>
+        {% elif x.problems %}<p>Correct the VAT number{{ x.problems|length|pluralize }} in red on the customer first.</p>
+        {% else %}
+        <p>Check the VAT numbers in <a class="text-brand-600 hover:text-brand-700" href="{{ vies_url }}" target="_blank" rel="noopener">VIES</a>, enter the lines in <strong>Mijn Belastingdienst Zakelijk</strong>, submit, then record it here.</p>
+        <form method="post" action="{% url 'vatschemes:icp_file' x.start.year x.start.month %}" class="space-y-2">{% csrf_token %}
+          <input name="reference" maxlength="60" placeholder="Reference from the receipt (optional)" class="input" aria-label="Reference from the receipt">
+          <button class="btn btn-primary w-full">{% icon 'check' 'size-4' %} Mark as filed</button>
+        </form>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endwith %}{% endfor %}
+</div>
+{% endblock %}

@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ledgerax.books.models import LedgerAccount
-from ledgerax.books.vat import VatCode
+from ledgerax.books.vat import OSS_CODES, VatCode
 from ledgerax.tenancy.impersonation import system_setup
 from ledgerax.tenancy.models import Company
 
@@ -85,6 +85,7 @@ DEFAULT_CHART: tuple[AccountTemplate, ...] = (
     AccountTemplate(
         "1520", "VAT payable, reverse charge (btw verlegd)", T.LIABILITY, "vat_reverse"
     ),
+    AccountTemplate("1525", "VAT payable, other EU countries (btw OSS)", T.LIABILITY, "vat_oss"),
     AccountTemplate("1530", "VAT settlement (af te dragen btw)", T.LIABILITY, "vat_settlement"),
     AccountTemplate("1600", "Accounts payable (crediteuren)", T.LIABILITY, "payables"),
     AccountTemplate(
@@ -157,6 +158,7 @@ DEFAULT_CHART: tuple[AccountTemplate, ...] = (
     AccountTemplate("8010", "Revenue, 9%", T.REVENUE, vat=VatCode.SALES_LOW),
     AccountTemplate("8020", "Revenue, 0% and reverse charge", T.REVENUE, vat=VatCode.SALES_ZERO),
     AccountTemplate("8100", "Revenue, EU customers", T.REVENUE, vat=VatCode.SALES_EU),
+    AccountTemplate("8110", "Revenue, EU consumers (OSS)", T.REVENUE, "revenue_oss"),
     AccountTemplate("8200", "Revenue, outside the EU", T.REVENUE, vat=VatCode.SALES_EXPORT),
     AccountTemplate(
         "8900",
@@ -186,7 +188,10 @@ REVENUE_BY_VAT = {
     VatCode.SALES_REVERSE_NL: "8020",
     VatCode.SALES_EXEMPT: "8020",
     VatCode.SALES_UNITY: "8020",
+    VatCode.SALES_KOR: "8020",
     VatCode.SALES_EU: "8100",
+    VatCode.SALES_EU_GOODS: "8100",
+    VatCode.SALES_NON_EU_SERVICE: "8200",
     VatCode.SALES_EXPORT: "8200",
 }
 
@@ -270,6 +275,8 @@ def revenue_account(company: Company, vat_code: str) -> LedgerAccount:
         The account from :data:`REVENUE_BY_VAT`, or the system revenue account
         if the company removed that one.
     """
+    if vat_code in OSS_CODES:
+        return system_account(company, "revenue_oss")
     code = REVENUE_BY_VAT.get(VatCode(vat_code), "8000")
     found = LedgerAccount.objects.filter(company=company, code=code, is_active=True).first()
     return found or system_account(company, "revenue")

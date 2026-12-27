@@ -36,6 +36,7 @@ never decides which modules a company needs.
 |---|---|---|---|---|
 | Sales: customers, invoices, credit notes | ✓ | ✓ | switch | switch |
 | VAT returns | ✓ (off with KOR) | ✓ | switch | switch |
+| KOR page instead of VAT returns | with KOR | with KOR | with KOR | with KOR |
 | Timesheets | ✓ | ✓ | switch | switch |
 | Year-end close | ✓ (no KvK filing) | ✓ | ✓ | ✓ |
 | Income tax (IB), hours criterion, private account, move to a BV | ✓ | – | – | – |

@@ -60,7 +60,8 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
   `ledgerax/purchases`: bills and expenses; `ledgerax/bank`: statement import (CSV, CAMT.053, MT940; `statement_files.py`), bank
   links (`BankMatch`), transfers via 1190 Money in transit, balance checks (`reconcile.py`) and the Match buttons
   (never automatic, never overwrite a link). VAT returns, locking and btw-eenheid live in
-  `books/vat_return.py`. Module screens use `ledgerax.web.access.company_view`
+  `books/vat_return.py`; KOR dates and limit, ICP listing and OSS return in `ledgerax/vatschemes` (ask
+  `vatschemes.status.status_on(company, date)` whether a company charges VAT, never `vat_status`). Module screens use `ledgerax.web.access.company_view`
 - `ledgerax/payroll`: employees, pay runs and payslips (`calc.py`, rates per year in `rates.py`), wage tax return
   figures (prepared, never filed), jaaropgave, WKR, DGA customary salary (`dga.py`) and the group management fee
   (`fees.py`: draft invoice in the provider, draft bill in the client; no VAT inside a VAT unity, code `SFE`).

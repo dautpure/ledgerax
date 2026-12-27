@@ -2,7 +2,7 @@
 title: Move the business into a BV
 summary: Plan the move of your eenmanszaak into a BV with its deadlines, and carry the balance sheet over as the BV's opening balance.
 section: Accounting
-order: 10
+order: 13
 screens: [owner:conversion]
 keywords: [omzetting, inbreng, geruisloze inbreng, ruisende inbreng, eenmanszaak naar bv, intentieverklaring, voorovereenkomst, terugwerkende kracht, openingsbalans, agio, notaris]
 ---
