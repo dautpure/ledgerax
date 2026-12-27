@@ -5,6 +5,7 @@ import json
 import zlib
 from decimal import Decimal
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -242,7 +243,7 @@ def bedrock(monkeypatch, status, body):
         seen.append(request)
         return httpx2.Response(status, json=body)
 
-    real = reader._client()
+    real = cast(anthropic.AnthropicBedrock, reader._client())
     http = anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(answer))
     client = real.copy(http_client=http, max_retries=0)
     monkeypatch.setattr(reader, "_client", lambda: client)
