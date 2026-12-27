@@ -15,6 +15,7 @@ from ledgerax_infra.config import load
 from ledgerax_infra.data_stack import DataStack
 from ledgerax_infra.ecr_stack import EcrStack
 from ledgerax_infra.github_oidc_stack import GithubOidcStack
+from ledgerax_infra.mail_stack import MailRuleSetStack, MailStack
 from ledgerax_infra.network_stack import NetworkStack
 
 GITHUB_ENVIRONMENTS = {"staging": "staging", "prod": "production"}
@@ -31,6 +32,7 @@ EcrStack(
 )
 
 oidc_done: set[str] = set()
+rule_sets: dict[tuple[str, str], MailRuleSetStack] = {}
 for name, env_cfg in cfg.environments.items():
     aws_env = cdk.Environment(account=env_cfg.account, region=env_cfg.region)
     github_envs = [
@@ -49,6 +51,15 @@ for name, env_cfg in cfg.environments.items():
         oidc_done.add(env_cfg.account)
     network = NetworkStack(app, f"Ledgerax-{name}-Network", env_cfg=env_cfg, env=aws_env)
     data = DataStack(app, f"Ledgerax-{name}-Data", env_cfg=env_cfg, vpc=network.vpc, env=aws_env)
+    mail: MailStack | None = None
+    if env_cfg.inbound_domain:
+        place = (env_cfg.account, env_cfg.region)
+        if place not in rule_sets:
+            # Shared by the environments of an account; cdk deploys it along with the Mail stack.
+            suffix = f"-{env_cfg.account}" if rule_sets else ""
+            rule_sets[place] = MailRuleSetStack(app, f"Ledgerax-MailRules{suffix}", env=aws_env)
+        mail = MailStack(app, f"Ledgerax-{name}-Mail", env_cfg=env_cfg, env=aws_env)
+        mail.add_stack_dependency(rule_sets[place])
     app_stack = AppStack(
         app,
         f"Ledgerax-{name}-App",
@@ -58,6 +69,7 @@ for name, env_cfg in cfg.environments.items():
         data=data,
         ecr_account=cfg.ecr_account,
         image_tag=image_tag,
+        inbound_secret=mail.secret if mail else None,
         env=aws_env,
     )
     if env_cfg.name == "prod" and env_cfg.auth_mode != "cognito":
@@ -65,7 +77,7 @@ for name, env_cfg in cfg.environments.items():
             "prod uses local password sign-in: "
             "set domain + certificate_arn to enable Cognito with MFA"
         )
-    for stack in (network, data, app_stack):
+    for stack in [network, data, app_stack, *([mail] if mail else [])]:
         cdk.Tags.of(stack).add("project", "ledgerax")
         cdk.Tags.of(stack).add("environment", name)
 

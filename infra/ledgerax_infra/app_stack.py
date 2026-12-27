@@ -156,6 +156,7 @@ class AppStack(Stack):
         data: DataStack,
         ecr_account: str,
         image_tag: str,
+        inbound_secret: sm.ISecret | None = None,
         **kwargs: object,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)  # type: ignore[arg-type]
@@ -242,6 +243,12 @@ class AppStack(Stack):
             "DB_USER": ecs.Secret.from_secrets_manager(data.app_db_secret, "username"),
             "DB_PASSWORD": ecs.Secret.from_secrets_manager(data.app_db_secret, "password"),
         }
+        if inbound_secret is not None:
+            # Receipts by e-mail: the mail receiver (MailStack) signs its calls with this.
+            web_env["LEDGERAX_INBOUND_EMAIL_DOMAIN"] = str(env_cfg.inbound_domain)
+            web_secrets["LEDGERAX_INBOUND_EMAIL_SECRET"] = ecs.Secret.from_secrets_manager(
+                inbound_secret
+            )
         if env_cfg.auth_mode == "cognito":
             web_env, web_secrets = self._cognito(env_cfg, web_env, web_secrets)
 

@@ -27,6 +27,8 @@
           "desired_count": 1,
           "cpu": 512,
           "memory": 1024,
+          "_inbound_note": "Receipts by e-mail: mail to receipts+<label>@inbound_domain. Needs an MX and three CNAME records at Cloudflare; until then no mail arrives. null = no mail receiver. See docs/operations/inbound-email.md",
+          "inbound_domain": "in-staging.ledgerax.com",
           "object_lock_mode": "GOVERNANCE",
           "demo_tools": true
         },
@@ -41,6 +43,7 @@
           "desired_count": 2,
           "cpu": 1024,
           "memory": 2048,
+          "inbound_domain": null,
           "object_lock_mode": "COMPLIANCE",
           "demo_tools": false
         }

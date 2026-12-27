@@ -55,6 +55,10 @@ class EnvConfig:
         idle_minutes: Minutes without signed-in activity before staging sleeps;
             0 turns automatic idle sleep off (Sleep button and nightly only).
         nightly_sleep_hour_utc: Hour (UTC) of the nightly safety-net sleep.
+        inbound_domain: Domain that receives receipts by e-mail, e.g.
+            ``in.ledgerax.com``, or None for no mail receiver. Each environment
+            needs its own. Needs a domain with a certificate. See
+            ``docs/operations/inbound-email.md``.
     """
 
     name: str
@@ -76,6 +80,7 @@ class EnvConfig:
     sleep_when_idle: bool = False
     idle_minutes: int = 120
     nightly_sleep_hour_utc: int = 1
+    inbound_domain: str | None = None
 
     @property
     def https(self) -> bool:
@@ -129,11 +134,17 @@ def load(raw: dict[str, Any]) -> LedgeraxConfig:
         ValueError: If prod enables demo tools, public-subnet tasks, sleeping or
             drops its load balancer; or an environment has no NAT gateway while
             its tasks are in private subnets; or sleeping is set up without its
-            prerequisites; or a CloudFront certificate is not in ``us-east-1``.
+            prerequisites; or a CloudFront certificate is not in ``us-east-1``;
+            or mail is received without HTTPS or on another environment's domain.
     """
     envs: dict[str, EnvConfig] = {}
     for name, e in raw["environments"].items():
-        e = {"domain": None, "certificate_arn": None, **e}  # CDK drops null context values
+        e = {
+            "domain": None,
+            "certificate_arn": None,
+            "inbound_domain": None,
+            **e,
+        }  # CDK drops null context values
         cfg = EnvConfig(
             name=name,
             region=e.get("region", raw["region"]),
@@ -165,6 +176,11 @@ def load(raw: dict[str, Any]) -> LedgeraxConfig:
                 f"{name}: without a load balancer the domain is served by CloudFront, "
                 "which needs a certificate_arn from us-east-1"
             )
+        if cfg.inbound_domain and not cfg.https:
+            # Mail is posted to the app, so it must travel over HTTPS.
+            raise ValueError(f"{name}: inbound_domain needs domain and certificate_arn")
+        if cfg.inbound_domain and cfg.inbound_domain in {o.inbound_domain for o in envs.values()}:
+            raise ValueError(f"{name}: inbound_domain is used by another environment")
         if cfg.auth_mode == "cognito" and not cfg.https:
             # Cognito only accepts HTTPS callback URLs.
             cfg = EnvConfig(**{**cfg.__dict__, "auth_mode": "local"})
