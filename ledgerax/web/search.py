@@ -1,4 +1,4 @@
-"""Search across the active company: bank lines, invoices, bills, expenses, and help pages.
+"""Search across the active company: bank lines, invoices, quotes, bills, expenses, and help pages.
 
 The search box in the top bar leads here. A number is also looked up as an
 amount, so ``1.149,50`` finds the invoice, the bank line and the bill of that
@@ -21,6 +21,7 @@ from ledgerax.bank.models import BankTransaction
 from ledgerax.bank.reconcile import typed_amount
 from ledgerax.helpcenter.content import library
 from ledgerax.purchases.models import Bill, Expense
+from ledgerax.quotes.models import Quote
 from ledgerax.sales.models import Invoice
 from ledgerax.tenancy.models import Company
 from ledgerax.web.access import company_view, shell
@@ -109,7 +110,7 @@ def search(company: Company, q: str, *, sales: bool = True) -> list[Group]:
     Args:
         company: The company to search.
         q: Name, number, reference, description or amount.
-        sales: Whether to search invoices and credit notes.
+        sales: Whether to search invoices, credit notes and quotes.
 
     Returns:
         The groups that have results.
@@ -163,6 +164,28 @@ def search(company: Company, q: str, *, sales: bool = True) -> list[Group]:
                     )
                     for inv in invoices[:LIMIT]
                 ],
+            )
+        )
+        quotes = Quote.objects.filter(
+            _where(q, ("number", "title", "reference", "contact__name"), ("total", "subtotal")),
+            company=company,
+        ).select_related("contact")
+        groups.append(
+            _group(
+                "Quotes",
+                quotes,
+                [
+                    Hit(
+                        reverse("quotes:detail", args=[quote.pk]),
+                        f"{quote.number or 'Draft quote'} · {quote.contact.name}",
+                        quote.title,
+                        quote.issue_date,
+                        quote.total,
+                        quote.display_status,
+                    )
+                    for quote in quotes[:LIMIT]
+                ],
+                f"{reverse('quotes:list')}?{urlencode({'q': q})}",
             )
         )
     bills = (

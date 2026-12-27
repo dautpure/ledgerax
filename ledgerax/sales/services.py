@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -18,6 +19,7 @@ from ledgerax.books.tax import line_rate, refresh_rates
 from ledgerax.books.vat import rule, vat_account_key
 from ledgerax.core import audit
 from ledgerax.core.money import ZERO, money, vat_on_net
+from ledgerax.sales.lines import SalesLine
 from ledgerax.sales.models import Invoice, InvoiceLine
 from ledgerax.sales.texts import text
 from ledgerax.tenancy.models import Company
@@ -48,7 +50,7 @@ class VatLine:
     note: str
 
 
-def vat_breakdown(lines: list[InvoiceLine]) -> list[VatLine]:
+def vat_breakdown(lines: Sequence[InvoiceLine | SalesLine]) -> list[VatLine]:
     """Group line amounts per VAT code and rate and compute the VAT per group.
 
     VAT is computed on the total per code, not per line, which is what Dutch

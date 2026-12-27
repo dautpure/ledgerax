@@ -44,6 +44,8 @@ INSTALLED_APPS = [
     "ledgerax.books",
     "ledgerax.catalog",
     "ledgerax.sales",
+    "ledgerax.quotes",
+    "ledgerax.recurring",
     "ledgerax.timesheets",
     "ledgerax.purchases",
     "ledgerax.receipts",

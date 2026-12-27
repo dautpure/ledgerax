@@ -1,0 +1,24 @@
+{% load ui %}
+{# Lines with totals; expects lines, vat_rows, subtotal, total and empty (text). #}
+<section class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th>VAT</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+      {% for ln in lines %}
+      <tr>
+        <td class="text-neutral-800">{{ ln.description }}</td>
+        <td class="num text-neutral-600">{{ ln.quantity }}</td>
+        <td class="num text-neutral-600">{{ ln.unit_price|eur }}</td>
+        <td><span class="badge badge-draft">{{ ln.vat_label }}</span></td>
+        <td class="num">{{ ln.net_amount|eur }}</td>
+      </tr>
+      {% empty %}<tr><td colspan="5" class="py-6 text-center text-sm text-neutral-500">{{ empty }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <dl class="ml-auto w-full max-w-sm space-y-1.5 border-t border-neutral-100 px-5 py-4 text-sm">
+    <div class="flex justify-between"><dt class="text-neutral-500">Subtotal</dt><dd class="tabular-nums">{{ subtotal|eur }}</dd></div>
+    {% for r in vat_rows %}<div class="flex justify-between"><dt class="text-neutral-500">VAT {{ r.label }}{% if r.vat %} on {{ r.base|eur }}{% endif %}</dt><dd class="tabular-nums">{{ r.vat|eur }}</dd></div>{% endfor %}
+    <div class="flex justify-between border-t border-neutral-200 pt-2 text-base font-semibold"><dt>Total</dt><dd class="tabular-nums">{{ total|eur }}</dd></div>
+  </dl>
+  {% for r in vat_rows %}{% if r.note %}<p class="border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-600">{{ r.note }}</p>{% endif %}{% endfor %}
+</section>

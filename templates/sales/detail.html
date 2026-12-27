@@ -18,6 +18,7 @@
         <a href="{% url 'sales:edit' invoice.pk %}" class="btn btn-secondary">Edit</a>
         <form method="post" action="{% url 'sales:finalise' invoice.pk %}">{% csrf_token %}<button class="btn btn-primary">{% icon 'check' 'size-4' %} Finalise</button></form>
       {% elif not invoice.is_credit_note and invoice.status != "credited" %}
+        <form method="post" action="{% url 'recurring:from_invoice' invoice.pk %}">{% csrf_token %}<button class="btn btn-secondary">Make recurring</button></form>
         <form method="post" action="{% url 'sales:credit' invoice.pk %}">{% csrf_token %}<button class="btn btn-secondary">Credit</button></form>
       {% endif %}
     {% endif %}
