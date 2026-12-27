@@ -30,8 +30,8 @@ Dutch B.V. is:
 2. Follow the checklist:
     1. **VAT returns finalised**: every quarter of the year with VAT postings
        must be final (see [VAT returns](vat-returns.md)).
-    2. **Corporate income tax booked**: book the Vpb estimate (see
-       [Corporate tax](corporate-tax.md)).
+    2. **Corporate income tax booked** (BV and holding): book the Vpb estimate
+       (see [Corporate tax](corporate-tax.md)).
     3. Click **Close 2026** (the button shows the year). One closing entry,
        dated on the last day of the year, moves the year's result to
        *Other reserves* (0600). Check: the status is *Closed*.
@@ -113,6 +113,18 @@ Closing moves the result **and** the year's private withdrawals and deposits
 into **0700 Owner's capital**, so the next year starts with an empty private
 account. The balance sheet and profit and loss go with your income tax
 return, due 1 May.
+
+## A stichting
+
+A stichting pays corporate tax (Vpb) only when it runs a business and no
+exemption applies. Its checklist therefore has no Vpb step. A profit of at most
+€ 15.000 in the year is exempt, and so is a higher profit when this year and
+the four years before it add up to at most € 75.000.
+
+Does your stichting have to file a Vpb return, for example because the
+Belastingdienst sent an invitation? Ask for the **Corporate tax (Vpb)** module
+with a [service request](service-requests.md). Check: the year then shows
+**Corporate income tax booked** in the checklist and a **Vpb** button at the top.
 
 ## Reopening
 
