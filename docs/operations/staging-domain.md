@@ -16,7 +16,11 @@
   `http://ec2-….compute.amazonaws.com:8000` address no longer answers.
 * The old staging link (the Lambda function URL) still works and now
   redirects to https://staging.ledgerax.com.
-* Extra cost: about $1 a month (CloudFront requests and the KeyValueStore).
+* Extra cost: expected under $1 a month. AWS bills every KeyValueStore API call
+  ($1 per 1,000), so the power function only makes one when the route changes,
+  to confirm a change, and once a day. (Until the end of December 2026 it made
+  one on every check, about $9 a month.) Normal staging traffic fits in
+  CloudFront's free allowance.
   Staging still has no load balancer and still sleeps.
 
 ## How it works
@@ -36,6 +40,8 @@ flowchart LR
   name into a CloudFront KeyValueStore (`app_host`), and deletes it when
   staging sleeps. It runs on wake and sleep, every 5 minutes, and on every ECS
   task change, so a new task is reachable within seconds of becoming healthy.
+  It remembers the last route in the SSM parameter `/ledgerax/staging/power-route`
+  (free) and leaves the KeyValueStore alone while nothing changed.
 * A CloudFront Function (`staging_power/edge_router.js`) reads `app_host` on
   every request and sets the app origin's domain name to that task. The app
   origin itself fixes the rest (HTTP, port 8000, short timeouts, the
@@ -118,7 +124,7 @@ aws cloudfront-keyvaluestore get-key --kvs-arn "$KVS" --key app_host
 | --- | --- | --- |
 | Browser: "can't find staging.ledgerax.com" | Step 6 not done, or a typo in the CNAME | Check the `staging` record in Cloudflare |
 | Certificate error / "too many redirects" | The Cloudflare record is proxied (orange cloud) | Set both records to **DNS only** |
-| Wake page stays on "awake, opening the app" | The route was not written yet | Wait a minute and reload; the 5-minute check rewrites it. Check the `PowerFunction` logs for `route_error` |
+| Wake page stays on "awake, opening the app" | The route was not written yet | Wait up to 5 minutes and reload. Check the `PowerFunction` logs for `route_error`. If someone changed the KeyValueStore by hand, run `aws ssm delete-parameter --name /ledgerax/staging/power-route`: the next check then compares and repairs the route |
 | Django "Bad Request (400)" | A host name other than staging.ledgerax.com reached the app | Use https://staging.ledgerax.com |
 
 ## Undoing it
