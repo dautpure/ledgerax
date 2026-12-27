@@ -34,7 +34,9 @@ receipt is kept until at least 31 December 2033.
    approve**.
 2. Open the bill. Check: the **Attachments** card lists the PDF.
 3. Lost the PDF and only have a photo? Attach the photo; a readable scan or
-   photo counts as a copy.
+   photo counts as a copy. Easiest habit for receipts: photograph them in
+   *Purchases → Receipt inbox* the moment you get them; the photo is kept and
+   attached to what you book.
 4. Go to *Bookkeeping → Documents*. Check: the file is there, with *Kept until*
    31 December, seven years from now.
 5. Make a folder *Tax* with a folder *2026* inside it, tick the PDF in

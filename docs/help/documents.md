@@ -30,6 +30,7 @@ customer, the KvK extract on the company. Every record that needs proof has an
 | Shareholders | Share register extract, transfer deed |
 | Bills | The supplier's invoice (PDF, e-invoice XML or scan) |
 | Expenses | The receipt (photo or scan) |
+| Receipt inbox | The photo, PDF or e-invoice as it arrived (rejected ones too) |
 | Invoices and credit notes | Purchase order, signed timesheet, proof of delivery |
 | Bank lines | Payment proof, loan statement |
 | Journal entries | The source document behind a manual booking |
@@ -60,7 +61,9 @@ the folder and tags only help you find it.
    Check: the file is listed with its size, date, your name, folder and tags.
 
 On a **new bill** or **new expense** you can pick the supplier's invoice or
-the receipt straight away in the form, before you save.
+the receipt straight away in the form, before you save. A file booked from
+the [Receipt inbox](receipts.md) is attached to the receipt and to every
+expense or bill made from it, marked *From the receipt inbox*.
 
 ### Open, find or remove a file
 

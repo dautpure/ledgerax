@@ -33,6 +33,10 @@ new, because the expense already did.
 Link the bank line to the invoice for € 900. The invoice stays open for the remaining € 100.
 </details>
 
+<details><summary>A supermarket receipt was booked from the receipt inbox as two expenses (21% and 9%), paid with one card payment. What do you link?</summary>
+The suggestion of kind *Receipt*: one click links the bank line to both expenses.
+</details>
+
 <details><summary>Does Match all change links you made yourself?</summary>
 No. It skips anything that already has a link.
 </details>

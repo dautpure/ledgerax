@@ -4,7 +4,7 @@ summary: Record supplier invoices you pay by bank transfer, reclaim their VAT, a
 section: Purchases
 order: 1
 screens: [purchases:bills, purchases:bill_create, purchases:bill_detail, purchases:bill_edit]
-keywords: [inkoopfactuur, inkoop, leverancier, crediteuren, payable, voorbelasting, input vat]
+keywords: [e-factuur, scannen, inkoopfactuur, inkoop, leverancier, crediteuren, payable, voorbelasting, input vat]
 ---
 
 # Bills
@@ -36,6 +36,12 @@ when you have a proper invoice in the company's name, so keep the PDF.
 2. After uploading the statement, click **Find bank payment** on the bill,
    or link the bank line by hand (see [Bank and reconciliation](bank.md)).
    Check: the bill shows **Paid**.
+
+### Got the invoice as a PDF, photo or e-invoice?
+
+Put it in the [Receipt inbox](receipts.md) instead of typing it: Ledgerax reads
+the supplier, number, dates and VAT, and **Book as: Bill** creates and approves
+the bill with the file attached. E-invoices (UBL XML) are read exactly.
 
 ### Attach the supplier's invoice
 

@@ -22,6 +22,9 @@ and the company pays you back later or sets it off.
 
 ## How to do it in Ledgerax
 
+Faster: take a photo in the [Receipt inbox](receipts.md); it fills all of
+this in for you and books one expense per VAT rate. To type it in yourself:
+
 1. Go to *Purchases → Expenses* and click **Add expense**.
 2. Enter the date, a description and the **total on the receipt, including
    VAT**.
