@@ -2,7 +2,7 @@
 title: Dividends
 summary: Keep the shareholder register, test and decide a dividend, print the resolution, book it and get the dividend tax return on the calendar.
 section: Accounting
-order: 7
+order: 10
 screens: [corporate:dividends, corporate:dividend_create, corporate:dividend, corporate:dividend_edit, corporate:shareholder_create, corporate:shareholder_edit, corporate:resolution]
 keywords: [dividend, winstuitkering, dividendbelasting, aandeelhoudersregister, shareholder, uitkeringstoets, distribution test, besluit, resolution]
 ---

@@ -11,10 +11,11 @@ from django.forms import inlineformset_factory
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from ledgerax.books.models import LedgerAccount
-from ledgerax.books.tax import default_tax_rate, rates_for
+from ledgerax.books.tax import rates_for
 from ledgerax.catalog.models import Item
 from ledgerax.crm.models import Contact
 from ledgerax.sales.models import Invoice, InvoiceLine, InvoiceSettings
+from ledgerax.vatschemes.rates import standard_sales_rate
 from ledgerax.web.forms import DateInput, StyledFormMixin
 
 
@@ -59,7 +60,7 @@ class InvoiceLineForm(StyledFormMixin, forms.ModelForm):
 
     Picking an item fills in the description, price, tax rate and revenue
     account (in the browser, and here for any value left empty). New lines
-    start at the 21% rate; every value stays editable.
+    start at the 21% rate (or the KOR exemption); every value stays editable.
     """
 
     class Meta:
@@ -93,7 +94,7 @@ class InvoiceLineForm(StyledFormMixin, forms.ModelForm):
         rate.required = True
         rate.empty_label = None  # type: ignore[attr-defined]
         if not inst.pk and "tax_rate" not in self.initial:
-            self.initial["tax_rate"] = default_tax_rate(company, "S21").pk
+            self.initial["tax_rate"] = standard_sales_rate(company).pk
         account = self.fields["revenue_account"]
         account.queryset = LedgerAccount.objects.filter(  # type: ignore[attr-defined]
             company=company, type=LedgerAccount.Type.REVENUE, is_active=True

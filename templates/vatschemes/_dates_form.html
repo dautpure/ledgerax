@@ -1,0 +1,14 @@
+{% comment %}Two date fields with a save button. Expects form and can_write.{% endcomment %}
+<form method="post" class="card-body space-y-3">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert-error">{{ form.non_field_errors }}</div>{% endif %}
+  {% for field in form %}
+  <div>
+    <label class="label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% for e in field.errors %}<p class="mt-1 text-xs font-medium text-danger-text">{{ e }}</p>{% endfor %}
+    <p class="mt-1 text-xs text-neutral-500">{{ field.help_text }}</p>
+  </div>
+  {% endfor %}
+  {% if can_write %}<button class="btn btn-primary w-full">Save dates</button>{% endif %}
+</form>

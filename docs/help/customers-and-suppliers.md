@@ -17,6 +17,8 @@ Who you trade with decides how you invoice and which VAT applies:
 * an **EU business** with a valid VAT number gets the invoice **without VAT**
   (reverse charge, *btw verlegd*), and you report the sale in box 3b and on
   the ICP listing;
+* an EU **consumer** (no VAT number) pays Dutch VAT, or the VAT of their own
+  country under the [one-stop shop](oss.md);
 * a customer **outside the EU** gets an export or service invoice at 0%.
 
 Recording each relation once, with country and VAT number, lets Ledgerax pick
@@ -97,4 +99,4 @@ listed. See [Attachments and documents](documents.md).
 * Untick **Active** to archive a contact. It stays in the books and on old
   documents but no longer appears in pickers.
 * Missing VAT numbers of EU customers show in red on the ICP listing of the
-  [VAT return](vat-returns.md).
+  quarter. See [ICP listing](icp-listing.md).

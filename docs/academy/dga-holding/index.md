@@ -1,7 +1,7 @@
 ---
 title: DGA in a holding structure
 summary: Why a holding, the customary salary, the management fee from the werk-BV, the yearly arm's-length review and the proof file.
-order: 11
+order: 12
 level: Advanced
 audience: Director-shareholders with a holding and an operating B.V., and their advisers.
 help_pages: [group-structure, employees, customary-salary, management-fee, payroll-documents, vat-unity, dividends]

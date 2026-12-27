@@ -81,6 +81,9 @@ nav:
           - Compliance calendar: help/compliance-calendar.md
           - VAT returns: help/vat-returns.md
           - VAT unity (btw-eenheid): help/vat-unity.md
+          - Small business scheme (KOR): help/kor.md
+          - ICP listing (EU businesses): help/icp-listing.md
+          - One-stop shop (OSS, EU consumers): help/oss.md
           - Year-end close: help/year-end.md
           - Annual accounts: help/annual-accounts.md
           - Audit file (XAF): help/audit-file.md
@@ -154,6 +157,11 @@ nav:
           - 3. Check the quarterly return: academy/vat/03-the-quarterly-return.md
           - 4. Finalise, file and pay: academy/vat/04-file-and-pay.md
           - 5. The VAT unity (btw-eenheid): academy/vat/05-vat-unity.md
+      - The KOR and selling to the EU:
+          - Overview: academy/kor-and-eu-sales/index.md
+          - 1. Is the KOR something for you?: academy/kor-and-eu-sales/01-kor.md
+          - 2. Sell to EU businesses (ICP): academy/kor-and-eu-sales/02-eu-businesses.md
+          - 3. Sell to EU consumers (OSS): academy/kor-and-eu-sales/03-eu-consumers.md
       - Bookkeeping basics:
           - Overview: academy/bookkeeping-basics/index.md
           - 1. Debit and credit in plain words: academy/bookkeeping-basics/01-double-entry.md
@@ -226,6 +234,7 @@ nav:
       - Timesheets: reference/timesheets.md
       - Bills and expenses: reference/purchases.md
       - Bank and VAT returns: reference/bank.md
+      - KOR, ICP and one-stop shop: reference/vatschemes.md
       - Corporate tax and dividends: reference/corporate.md
       - Property and vehicle taxes: reference/assettax.md
       - Fixed assets: reference/fixedassets.md

@@ -27,6 +27,7 @@ from ledgerax.modules.rules import CompanyModules
 from ledgerax.processes.catalogue import BY_KIND, PROCESSES
 from ledgerax.processes.registry import SECTIONS, Process, section_slug
 from ledgerax.tenancy.models import Company
+from ledgerax.vatschemes.status import scheme_of
 
 #: An open deadline within this many days counts as due ("needs action").
 DUE_WINDOW_DAYS = 42
@@ -62,6 +63,11 @@ def applies(
         return False
     if process.forms and company.legal_form not in process.forms:
         return False
+    if process.any_module and not any(modules.has(m) for m in process.any_module):
+        return False
+    if process.in_oss:
+        scheme = scheme_of(company)
+        return bool(scheme and scheme.oss_from)
     if process.profile_flag:
         return bool(profile and getattr(profile, process.profile_flag, None))
     return True

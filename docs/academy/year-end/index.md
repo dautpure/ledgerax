@@ -1,7 +1,7 @@
 ---
 title: Year-end and annual accounts
 summary: The yearly cycle of a B.V. - close the books, prepare and adopt the annual accounts, and file them with the KvK.
-order: 8
+order: 9
 level: Intermediate
 audience: Directors and accountants of a B.V.
 help_pages: [year-end, annual-accounts, audit-file, corporate-tax, vat-returns, compliance-calendar]

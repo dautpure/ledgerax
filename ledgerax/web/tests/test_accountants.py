@@ -132,7 +132,7 @@ def _module_urls(namespace):
 
 
 def test_read_only_accountant_sees_every_sales_screen_and_changes_nothing(client, db):
-    """Quotes, recurring invoices, the mileage log and the invoice design, on demo books."""
+    """Quotes, recurring invoices, mileage, invoice design, KOR, ICP and OSS, on demo books."""
     from ledgerax.demo.services import seed_demo
     from ledgerax.mileage.models import Car, Trip
     from ledgerax.quotes.models import Quote
@@ -165,6 +165,12 @@ def test_read_only_accountant_sees_every_sales_screen_and_changes_nothing(client
             *((n, reverse(f"{n}:list")) for n in ("quotes", "recurring")),
             ("mileage", reverse("mileage:log")),
             ("sales", reverse("sales:settings")),
+            *(("vatschemes", reverse(f"vatschemes:{n}")) for n in ("kor", "icp", "oss")),
+            *(
+                ("vatschemes", reverse(f"vatschemes:{n}", args=[2026, q]))
+                for n in ("icp_quarter", "oss_return")
+                for q in (1, 2, 3, 4)
+            ),
         ]
         if car:
             pages.append(("mileage", reverse("mileage:car", args=[car.pk])))
@@ -175,15 +181,15 @@ def test_read_only_accountant_sees_every_sales_screen_and_changes_nothing(client
             main = resp.content.decode().partition("<main")[2]
             for form in re.findall(r'<form method="post".*?</form>', main, re.S):
                 assert "<button" not in form, url  # nothing to save with
-            if re.search(r"/\d+/$", url):
+            if re.search(r"/q?\d+/$", url):
                 seen.add(kind)
-        for namespace in ("quotes", "recurring", "mileage", "sales"):
+        for namespace in ("quotes", "recurring", "mileage", "sales", "vatschemes"):
             for name, params in _module_urls(namespace):
                 if (namespace, name) == ("quotes", "public"):
                     continue  # the client's page, see the test below
                 url = reverse(f"{namespace}:{name}", args=[1 for _ in params])
                 assert client.post(url, {}).status_code == 403, url
-    assert seen == {"quotes", "recurring", "mileage", "sales"}
+    assert seen == {"quotes", "recurring", "mileage", "sales", "vatschemes"}
 
 
 def test_accountant_cannot_accept_a_quote_for_the_customer(client, books, accountant):

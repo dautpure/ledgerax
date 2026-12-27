@@ -2,7 +2,7 @@
 title: Corporate tax (Vpb)
 summary: Estimate the corporate income tax of a year from the ledger, book it, and get the figures for the Vpb return.
 section: Accounting
-order: 6
+order: 9
 screens: [corporate:vpb, corporate:vpb_unity, corporate:vpb_year]
 keywords: [vennootschapsbelasting, vpb, corporate income tax, deelnemingsvrijstelling, participation exemption, fiscale eenheid, voorlopige aanslag, provisional assessment]
 ---

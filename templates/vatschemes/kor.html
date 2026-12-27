@@ -1,0 +1,75 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}KOR{% endblock %}
+{% block crumb %}KOR{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="flex items-center gap-2">{% if status == "kor" %}<span class="badge badge-paid">KOR applies</span>{% elif status == "none" %}<span class="badge badge-draft">No VAT rights</span>{% elif starts_later %}<span class="badge badge-sent">Starts {{ scheme.kor_from|date:"j M Y" }}</span>{% else %}<span class="badge badge-draft">Not used: you charge VAT</span>{% endif %}<span class="text-[13px] text-neutral-500">{{ tenant.company.name }}</span></p>
+  <h1 class="page-title mt-2">Small business scheme (KOR)</h1>
+  <p class="page-subtitle">With the kleineondernemersregeling you charge no VAT, deduct no VAT and file no VAT returns, as long as your turnover stays at or under {{ meters.0.limit|eur }} a calendar year.</p>
+</div>
+{% include "books/_vat_tabs.html" with tab="kor" %}
+
+{% if unity %}<div class="alert-warning mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>{{ tenant.company.name }} is in the VAT unity <strong>{{ unity }}</strong>. The KOR would then apply to the whole unity, with one limit for all members together. Ledgerax only watches this company's turnover: ask your adviser first.</div></div>{% endif %}
+{% if status == "kor" and meters.0.is_over %}<div class="alert-error mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>Your {{ meters.0.year }} turnover is over the limit. The KOR ended with the sale that passed it. Deregister at the Belastingdienst straight away, fill in the last day here, and charge VAT from that sale on.</div></div>
+{% elif status == "kor" and meters.0.is_near %}<div class="alert-warning mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>You have used {{ meters.0.percent }}% of the limit: {{ meters.0.left|eur }} left in {{ meters.0.year }}. Ledgerax refuses the invoice that would pass it, so you can charge VAT on it in time.</div></div>{% endif %}
+{% if conflicts.any %}<div class="alert-warning mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>Booked in the KOR period but not according to it: {% if conflicts.charged %}{{ conflicts.charged }} invoice{{ conflicts.charged|pluralize }} with Dutch VAT (credit and send {{ conflicts.charged|pluralize:"it,them" }} again without){% endif %}{% if conflicts.charged and conflicts.deducted %}, and {% endif %}{% if conflicts.deducted %}{{ conflicts.deducted }} purchase{{ conflicts.deducted|pluralize }} with VAT deducted (undo and book {{ conflicts.deducted|pluralize:"it,them" }} again){% endif %}.</div></div>{% endif %}
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <div class="space-y-6 lg:col-span-3">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Turnover that counts</h2><span class="text-xs text-neutral-500">Limit {{ meters.0.limit|eur }} per calendar year</span></div>
+      <div class="card-body space-y-5">
+        {% for m in meters %}
+        <div>
+          <div class="flex items-baseline justify-between text-sm"><span class="font-medium text-neutral-900">{{ m.year }}{% if forloop.first %} so far{% endif %}</span><span class="tabular-nums {% if m.is_over %}font-medium text-danger-text{% else %}text-neutral-700{% endif %}">{{ m.turnover|eur }}{% if not m.is_over %} <span class="text-neutral-500">· {{ m.left|eur }} left</span>{% endif %}</span></div>
+          <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-neutral-100"><div class="h-full rounded-full {% if m.is_over %}bg-danger-text{% elif m.is_near %}bg-warning-text{% else %}bg-brand-600{% endif %}" style="width: {{ m.percent }}%"></div></div>
+        </div>
+        {% endfor %}
+        <p class="text-xs text-neutral-500">Counts: sales in the Netherlands at any rate, exports, goods sent to EU businesses and domestic reverse charge, all without VAT. Does not count: services taxed in the customer's country, private use and selling business assets.</p>
+      </div>
+    </section>
+
+    {% if status == "kor" or duties %}
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">To declare under the KOR</h2></div>
+      {% if duties %}
+      <table class="table">
+        <thead><tr><th>Quarter</th><th>Why</th><th></th></tr></thead>
+        <tbody>{% for d in duties %}<tr><td class="font-medium whitespace-nowrap">Q{{ d.quarter }} {{ d.year }}{% if d.is_filed %} <span class="badge badge-paid">Filed</span>{% endif %}</td><td class="text-sm text-neutral-700">{% if d.has_icp %}Services to EU businesses: box 3b and the ICP listing.{% endif %} {% if d.has_reverse %}VAT reverse-charged to you: declare and pay it, without deducting it.{% endif %}</td><td class="text-right whitespace-nowrap"><a class="btn btn-secondary btn-sm" href="{% url 'books:vat_period' d.year d.quarter %}">VAT return</a>{% if d.has_icp %} <a class="btn btn-secondary btn-sm" href="{% url 'vatschemes:icp_quarter' d.year d.quarter %}">ICP</a>{% endif %}</td></tr>{% endfor %}</tbody>
+      </table>
+      <p class="border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-500">You get no return form automatically under the KOR: ask the Belastingdienst for an incidental VAT return (incidentele btw-aangifte) for these quarters. Not sure whether it applies to you? Check with your adviser.</p>
+      {% else %}<p class="px-5 py-6 text-center text-sm text-neutral-500">Nothing: no services to EU businesses and no VAT reverse-charged to you.</p>{% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="space-y-6 lg:col-span-2">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">KOR dates</h2></div>
+      {% include "vatschemes/_dates_form.html" %}
+    </section>
+    {% if status != "kor" and not starts_later %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Joining</h2></div>
+      <div class="card-body space-y-3 text-sm text-neutral-700">
+        {% if meters.0.is_over or meters.1.is_over %}<p class="font-medium text-warning-text">Your turnover is over the limit in {% if meters.0.is_over %}{{ meters.0.year }}{% if meters.1.is_over %} and {% endif %}{% endif %}{% if meters.1.is_over %}{{ meters.1.year }}{% endif %}. It must be at or under the limit in the year you join and in the year before.</p>{% endif %}
+        {% if earliest_return and earliest_return > today %}<p>You left the KOR, so you can join again from {{ earliest_return|date:"j F Y" }}.</p>{% endif %}
+        <p>Apply in Mijn Belastingdienst Zakelijk, at least 4 weeks ahead:</p>
+        <ul class="divide-y divide-neutral-100 rounded-lg ring-1 ring-neutral-200">{% for o in options %}<li class="flex justify-between gap-3 px-3 py-2"><span>Start {{ o.start|date:"j M Y" }}</span><span class="text-neutral-500">apply by {{ o.apply_by|date:"j M Y" }}</span></li>{% endfor %}</ul>
+        <p class="text-xs text-neutral-500">Then fill in the start date from the letter above. Joining can mean paying back part of the VAT you deducted on investments of the last years.</p>
+      </div>
+    </section>
+    {% elif status == "kor" %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Leaving</h2></div>
+      <div class="card-body space-y-2 text-sm text-neutral-700">
+        <p><strong>Over the limit:</strong> the sale that passes it is taxed in full. Deregister at once; the last day is the day before that sale.</p>
+        <p><strong>By choice:</strong> from the first day of a quarter, at least 4 weeks ahead in Mijn Belastingdienst Zakelijk.</p>
+        <p class="text-xs text-neutral-500">After leaving you can't join again in the rest of that calendar year and the whole next one.</p>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

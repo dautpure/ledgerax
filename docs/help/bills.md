@@ -64,6 +64,8 @@ quarter of the bill date.
 * **EU supplier**: use *Purchase from EU business, reverse charge*. The bill
   has no VAT to pay; Ledgerax declares the 21% VAT (box 4b) and deducts it
   again (box 5b) for you.
+* Under the [KOR](kor.md), or without VAT rights, VAT can't be deducted:
+  Ledgerax adds it to the cost. Reverse-charged VAT is then still owed.
 * *Paid another way* → **Mark paid** is only for a payment that will never
   show on a bank statement.
 * Paid on the spot with a card or cash? Use [Expenses](expenses.md) instead.

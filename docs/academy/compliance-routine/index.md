@@ -1,7 +1,7 @@
 ---
 title: Your compliance routine
 summary: A simple weekly, monthly, quarterly and yearly routine built on the compliance calendar, so no deadline is missed.
-order: 12
+order: 13
 level: Basics
 audience: Every director and bookkeeper.
 help_pages: [compliance-calendar, bank, vat-returns, payroll, year-end, property-and-vehicles, processes]

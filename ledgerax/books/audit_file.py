@@ -36,7 +36,7 @@ from django.db.models import Q, QuerySet, Sum
 from django.db.models.functions import Coalesce
 
 from ledgerax.books.models import FiscalYear, JournalEntry, JournalLine, LedgerAccount, TaxRate
-from ledgerax.books.vat import RULES, VatCode, vat_account_key
+from ledgerax.books.vat import RULES, VARIABLE_RATE_CODES, VatCode, vat_account_key
 from ledgerax.books.year_end import add_months, equity_target
 from ledgerax.core.money import ZERO, money
 from ledgerax.crm.models import Contact
@@ -62,7 +62,7 @@ JOURNALS: tuple[tuple[str, str, str, frozenset[str]], ...] = (
 )
 
 _CLOSING = Q(source=S.CLOSING) | Q(reversal_of__source=S.CLOSING)
-_VAT_KEYS = frozenset({"vat_input", "vat_high", "vat_low", "vat_other", "vat_reverse"})
+_VAT_KEYS = frozenset({"vat_input", "vat_reverse", *(vat_account_key(c) for c in RULES)})
 _PNL_TYPES = frozenset({LedgerAccount.Type.REVENUE, LedgerAccount.Type.EXPENSE})
 _ILLEGAL_XML = re.compile("[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 _STREET = re.compile(r"^(?P<street>.*\D)\s+(?P<number>\d+)\s*(?P<extra>\D.*)?$")
@@ -393,7 +393,7 @@ def _vat_codes(parent: ET.Element, accounts: list[LedgerAccount]) -> None:
         if purchase:
             due = "vat_reverse" if rule.reverse_charge else ""
         else:
-            due = vat_account_key(code.value) if rule.rate or code == VatCode.SALES_OTHER else ""
+            due = vat_account_key(code.value) if rule.rate or code in VARIABLE_RATE_CODES else ""
         _add_if(node, "vatToPayAccID", by_key.get(due))
         if purchase and rule.rate:
             _add_if(node, "vatToClaimAccID", by_key.get("vat_input"))

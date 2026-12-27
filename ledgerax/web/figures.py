@@ -49,8 +49,9 @@ def key_figures(company: Company, today: dt.date) -> dict[str, object]:
         today: Local date, which picks the current VAT quarter.
 
     Returns:
-        Bank balance, receivables, payables, and the VAT payable for the
-        current quarter with its period.
+        Bank balance, receivables, payables, the VAT payable for the current
+        quarter with its period, and the VAT of other EU countries still to
+        pay through the one-stop shop.
     """
     period = current_vat_period(company, today)
     vat_payable = vat_summary(period)[1] if period.pk else ZERO
@@ -60,6 +61,7 @@ def key_figures(company: Company, today: dt.date) -> dict[str, object]:
         "payable": payables_summary(company),
         "vat_period": period,
         "vat_payable": vat_payable,
+        "vat_oss": -balance(company, "vat_oss"),
     }
 
 
@@ -70,7 +72,8 @@ class FreeCash:
     Attributes:
         bank: Bank balance per the ledger.
         payable: Open supplier bills.
-        vat_reserved: VAT to pay for the current quarter (zero for a refund).
+        vat_reserved: VAT to pay for the current quarter (zero for a refund),
+            plus unpaid one-stop-shop VAT.
         net: ``bank - payable - vat_reserved``.
     """
 
@@ -94,6 +97,7 @@ def free_cash(figures: dict[str, object]) -> FreeCash:
     bank = Decimal(str(figures["bank"]))
     payable = Decimal(str(figures["payable"]["open"]))  # type: ignore[index]
     vat = max(Decimal(str(figures["vat_payable"])), ZERO)
+    vat += max(Decimal(str(figures["vat_oss"])), ZERO)
     return FreeCash(bank, payable, vat, bank - payable - vat)
 
 

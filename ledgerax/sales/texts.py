@@ -100,6 +100,16 @@ _NOTES_NL = {
     "VAT reverse-charged, intra-Community supply (art. 196 VAT Directive).": (
         "Btw verlegd, intracommunautaire prestatie (art. 196 Btw-richtlijn)."
     ),
+    "0% VAT: intra-Community supply of goods (art. 138 VAT Directive).": (
+        "0% btw: intracommunautaire levering van goederen (art. 138 Btw-richtlijn)."
+    ),
+    "No Dutch VAT: service taxed outside the EU.": (
+        "Geen Nederlandse btw: dienst belast buiten de EU."
+    ),
+    "VAT exempt under the small business scheme (KOR): "
+    "vrijgesteld van btw op grond van artikel 25 Wet OB.": (
+        "Vrijgesteld van btw op grond van artikel 25 Wet OB (kleineondernemersregeling)."
+    ),
     "VAT exempt.": "Vrijgesteld van btw.",
 }
 

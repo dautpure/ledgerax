@@ -27,8 +27,8 @@ Every company starts with the Dutch rates, marked **standard**:
 | --- | --- |
 | 21% high rate, 9% low rate, 0% zero rate | 21% and 9% input VAT, no VAT |
 | Reverse charge in the Netherlands (btw verlegd) | Reverse charge received in the Netherlands |
-| EU business, reverse charge (ICP) | EU supplier, reverse charge |
-| Export outside the EU, exempt (vrijgesteld) | Service from outside the EU, reverse charge |
+| EU business: service (reverse charge) or goods (0%), both on the ICP listing | EU supplier, reverse charge |
+| Export outside the EU, service taxed outside the EU, exempt (vrijgesteld), KOR | Service from outside the EU, reverse charge |
 
 ## How to do it in Ledgerax
 
@@ -49,6 +49,13 @@ Every company starts with the Dutch rates, marked **standard**:
    (overige tarieven)**: box 1c and its own VAT account (1505).
 4. Click **Save**. Ledgerax tells you if the percentage doesn't fit the
    treatment (zero-rated, exempt, export and reverse charge must stay 0%).
+
+### VAT of other EU countries
+
+Rates such as *Germany 19%* are for the [one-stop shop](oss.md). They appear
+by themselves on the first sale; add a reduced rate on the OSS screen. Their
+percentage is fixed: when a country changes its rate, new invoices get a new
+rate and old ones keep theirs.
 
 ### Switch a rate off
 

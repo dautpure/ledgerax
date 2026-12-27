@@ -97,10 +97,13 @@ def test_free_cash_and_actions():
         "payable": {"open": Decimal("12707.55"), "overdue": Decimal("11751.46")},
         "receivable": {"open": Decimal("100"), "overdue": Decimal("0")},
         "vat_payable": Decimal("4227.84"),
+        "vat_oss": Decimal("0"),
     }
     cash = free_cash(figures)
     assert cash.net == Decimal("30958.17")
     assert free_cash({**figures, "vat_payable": Decimal("-50")}).vat_reserved == 0
+    # Unpaid one-stop-shop VAT is reserved too.
+    assert free_cash({**figures, "vat_oss": Decimal("100")}).net == Decimal("30858.17")
     actions = actions_needed(figures, overdue_obligations=2)
     assert [a.link_text for a in actions] == ["Open calendar", "Review bills"]
     assert actions[1].text == "€ 11.751,46 in supplier bills is overdue"

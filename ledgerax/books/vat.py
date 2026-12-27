@@ -22,7 +22,12 @@ class VatCode(models.TextChoices):
     SALES_OTHER = "SOT", "Other rate (overige tarieven)"
     SALES_ZERO = "S0", "0% (zero rate)"
     SALES_REVERSE_NL = "SRC", "Reverse charge, Netherlands (btw verlegd)"
-    SALES_EU = "SEU", "Intra-EU supply, reverse charge (ICP)"
+    SALES_EU = "SEU", "Service to an EU business, reverse charge (ICP)"
+    SALES_EU_GOODS = "SEG", "Goods to an EU business, 0% (ICP)"
+    SALES_NON_EU_SERVICE = "SNE", "Service taxed outside the EU (not on the return)"
+    SALES_KOR = "SKR", "KOR small business exemption"
+    SALES_OSS_SERVICE = "SOS", "EU consumer, digital service at their country's rate (OSS)"
+    SALES_OSS_GOODS = "SOG", "EU consumer, goods at their country's rate (OSS)"
     SALES_EXPORT = "SEX", "Export outside the EU"
     SALES_EXEMPT = "SVR", "Exempt (vrijgesteld)"
     SALES_UNITY = "SFE", "Within a VAT unity, no VAT (fiscale eenheid btw)"
@@ -66,6 +71,12 @@ class VatRule:
 _RC_NOTE = "VAT reverse-charged (btw verlegd)."
 _UNITY_NOTE = "No VAT: supply within a VAT unity (fiscale eenheid btw)."
 _EU_NOTE = "VAT reverse-charged, intra-Community supply (art. 196 VAT Directive)."
+_EU_GOODS_NOTE = "0% VAT: intra-Community supply of goods (art. 138 VAT Directive)."
+_NON_EU_NOTE = "No Dutch VAT: service taxed outside the EU."
+_KOR_NOTE = (
+    "VAT exempt under the small business scheme (KOR): "
+    "vrijgesteld van btw op grond van artikel 25 Wet OB."
+)
 
 RULES: dict[str, VatRule] = {
     r.code.value: r
@@ -76,6 +87,13 @@ RULES: dict[str, VatRule] = {
         VatRule(VatCode.SALES_ZERO, Decimal(0), "sales", box="1e"),
         VatRule(VatCode.SALES_REVERSE_NL, Decimal(0), "sales", True, "1e", _RC_NOTE),
         VatRule(VatCode.SALES_EU, Decimal(0), "sales", True, "3b", _EU_NOTE),
+        VatRule(VatCode.SALES_EU_GOODS, Decimal(0), "sales", box="3b", invoice_note=_EU_GOODS_NOTE),
+        # The place of supply is abroad or the KOR exempts it: no return box.
+        VatRule(VatCode.SALES_NON_EU_SERVICE, Decimal(0), "sales", invoice_note=_NON_EU_NOTE),
+        VatRule(VatCode.SALES_KOR, Decimal(0), "sales", invoice_note=_KOR_NOTE),
+        # VAT of another EU country: reported in the OSS return, never in the Dutch one.
+        VatRule(VatCode.SALES_OSS_SERVICE, Decimal(0), "sales"),
+        VatRule(VatCode.SALES_OSS_GOODS, Decimal(0), "sales"),
         VatRule(VatCode.SALES_EXPORT, Decimal(0), "sales", box="3a"),
         VatRule(VatCode.SALES_EXEMPT, Decimal(0), "sales", invoice_note="VAT exempt."),
         VatRule(VatCode.SALES_UNITY, Decimal(0), "sales", invoice_note=_UNITY_NOTE),
@@ -147,7 +165,22 @@ def rule(code: str) -> VatRule:
 
 #: Codes whose rate the user sets (custom rates). All other codes with a 0%
 #: rule are zero-rated, exempt or reverse-charged and must stay at 0%.
-VARIABLE_RATE_CODES = frozenset({VatCode.SALES_OTHER.value})
+VARIABLE_RATE_CODES = frozenset(
+    {
+        VatCode.SALES_OTHER.value,
+        VatCode.SALES_OSS_SERVICE.value,
+        VatCode.SALES_OSS_GOODS.value,
+    }
+)
+
+#: Sales to EU businesses, reported in box 3b and on the ICP listing.
+ICP_CODES = frozenset({VatCode.SALES_EU.value, VatCode.SALES_EU_GOODS.value})
+#: Sales at another EU country's rate, reported in the one-stop-shop (OSS) return.
+OSS_CODES = frozenset({VatCode.SALES_OSS_SERVICE.value, VatCode.SALES_OSS_GOODS.value})
+#: Purchases on which the buyer declares the VAT.
+REVERSE_PURCHASE_CODES = frozenset(
+    c for c, r in RULES.items() if r.side == "purchase" and r.reverse_charge
+)
 
 #: Codes offered as a starting set of tax rates for every company.
 DEFAULT_RATE_CODES = [c.value for c in VatCode if c.value not in VARIABLE_RATE_CODES]
@@ -179,9 +212,11 @@ def vat_account_key(code: str) -> str:
         code: A sales :class:`VatCode` value.
 
     Returns:
-        ``vat_low`` for the low rate, ``vat_other`` for other rates, else
-        ``vat_high``.
+        ``vat_low`` for the low rate, ``vat_other`` for other rates,
+        ``vat_oss`` for another EU country's VAT, else ``vat_high``.
     """
+    if code in OSS_CODES:
+        return "vat_oss"
     if code == VatCode.SALES_LOW.value:
         return "vat_low"
     if code == VatCode.SALES_OTHER.value:

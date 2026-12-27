@@ -212,3 +212,13 @@ def test_design_is_isolated(books):
         assert not InvoiceSettings.objects.exists()
     with tenant_context(company.account_id):
         assert InvoiceSettings.objects.count() == 1
+
+
+def test_every_standard_vat_remark_has_dutch_wording():
+    """A Dutch invoice never prints a standard remark in English."""
+    from ledgerax.books.vat import RULES
+    from ledgerax.sales.texts import vat_note
+
+    for rule in RULES.values():
+        if rule.invoice_note:
+            assert vat_note(rule.invoice_note, "nl") != rule.invoice_note, rule.code

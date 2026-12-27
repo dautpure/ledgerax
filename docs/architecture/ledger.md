@@ -43,7 +43,25 @@ too (VAT per box). `reports.vat_summary` adds up a quarter from the ledger
 alone; `ledgerax.books.vat_return` turns that into the return form (whole
 euros, rounded in the taxpayer's favour), finalises a quarter (settlement
 entry to `vat_settlement`, rounding to `rounding`, status `locked`) and builds
-the ICP listing and the combined return of a VAT unity.
+the combined return of a VAT unity.
+
+### KOR, ICP and OSS
+
+`ledgerax.vatschemes` holds what differs from a normal Dutch sale:
+
+* `status.status_on(company, date)` is the only way to ask whether a company
+  charges VAT: the KOR dates (`VatScheme`) decide per date, and the company's
+  `vat_status` switch when there are none.
+* `rates.sales_treatment` picks the VAT code from the customer, the date and
+  the kind of item. `checks.check_schemes` refuses an invoice that doesn't fit
+  when it is finalised, including the one that passes the KOR limit.
+* When VAT can't be deducted, purchases post it to the cost account;
+  reverse-charged VAT is still credited to `vat_reverse`.
+* OSS rates are `TaxRate` rows with a `country` (treatments `SOS`, `SOG`). Their
+  VAT goes to 1525 `vat_oss` and feeds no box of the Dutch return.
+* The ICP listing and the OSS return are worked out from final invoices. Once
+  marked filed, `IcpFiling` and `OssFiling` keep the figures; a later
+  difference with the books becomes a correction on the next one.
 
 ### Locked quarters and late postings
 

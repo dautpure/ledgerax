@@ -16,6 +16,7 @@ minutes: 5
 | Reverse charge within NL (e.g. subcontracting in construction) | 0%, *btw verlegd* | 1e |
 | Export of goods outside the EU | 0% | 3a |
 | Goods or services to a business in another EU country | 0%, reverse charge | 3b + ICP |
+| Goods or digital services to EU consumers above € 10.000 a year | the consumer's country | not on return: OSS |
 | Exempt (e.g. medical, education, financial) | none | not on return |
 
 **Reverse charge** means the customer declares the VAT instead of you. Your
@@ -41,4 +42,5 @@ The customer's VAT number and the text "VAT reverse-charged" (btw verlegd), with
 
 ## Learn more
 
-[Tax rates](../../help/tax-rates.md)
+[Tax rates](../../help/tax-rates.md) · Course:
+[The KOR and selling to the EU](../kor-and-eu-sales/index.md)

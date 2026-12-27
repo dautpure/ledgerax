@@ -20,7 +20,9 @@ their deadline, based on what Ledgerax knows about your company.
 
 | Deadline | When |
 | --- | --- |
-| VAT return (and ICP listing, if you sell to EU businesses) | End of the month after each quarter |
+| VAT return | End of the month after each quarter; under the KOR only for a quarter with something to declare |
+| ICP listing (if you sell to EU businesses) | End of the month after each quarter, or after each month above € 50.000 of goods |
+| OSS return (in the one-stop shop) | End of the month after each quarter |
 | Wage tax return (if the company pays salary) | End of the month after each month |
 | Salary statements (jaaropgave) | 31 January |
 | DGA salary, management fee and Wet DBA checks | Each January |

@@ -33,7 +33,8 @@ often, such as software subscriptions or accountant fees.
 1. Click **New item**.
 2. Fill in the **name** (shown in pickers) and, if you like, the
    **description** printed on the line.
-3. Pick the **type** and **price per** (hour, day, piece, month, year, km or
+3. Pick the **type** (service, product or digital service; it decides the VAT
+   for customers in other EU countries) and **price per** (hour, day, piece, month, year, km or
    fixed price).
 4. Selling: tick *I sell this*, enter the price **excluding VAT**, the **VAT
    on invoices** and optionally a revenue account.
