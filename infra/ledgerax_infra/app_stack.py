@@ -690,6 +690,8 @@ class AppStack(Stack):
         state_param = f"/ledgerax/{env_cfg.name}/power"
         param_arn = f"arn:aws:ssm:{self.region}:{self.account}:parameter{state_param}"
         db_id = data.database.instance_identifier
+        # Last route written to the KeyValueStore, whose API calls are billed (SSM is free).
+        route_param = f"{state_param}-route"
         common_env = {"STATE_PARAM": state_param, "DB_INSTANCE": db_id}
         db_policy = iam.PolicyStatement(
             actions=["rds:DescribeDBInstances", "rds:StartDBInstance", "rds:StopDBInstance"],
@@ -700,7 +702,11 @@ class AppStack(Stack):
         )
         code = _power_code(bundled=kvs is not None)
         edge_env = (
-            {"KVS_ARN": kvs.key_value_store_arn, "PUBLIC_URL": public_url or ""}
+            {
+                "KVS_ARN": kvs.key_value_store_arn,
+                "PUBLIC_URL": public_url or "",
+                "ROUTE_PARAM": route_param,
+            }
             if kvs is not None
             else {}
         )
@@ -768,6 +774,12 @@ class AppStack(Stack):
                         "cloudfront-keyvaluestore:DeleteKey",
                     ],
                     resources=[kvs.key_value_store_arn],
+                )
+            )
+            fn.add_to_role_policy(
+                iam.PolicyStatement(
+                    actions=["ssm:GetParameter", "ssm:PutParameter"],
+                    resources=[f"{param_arn}-route"],
                 )
             )
             # Re-route quickly when a task starts, becomes healthy or stops.

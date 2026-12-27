@@ -43,6 +43,11 @@ ROUTE_KEY = "app_host"
 EDGE_PREFIX = "/_staging"
 #: Header CloudFront adds on requests it sends here (origin custom header).
 EDGE_HEADER = "x-ledgerax-edge"
+#: Wait before confirming a written route: longer than this function's timeout, so
+#: a run that was racing with the write has finished.
+ROUTE_SETTLE = timedelta(seconds=60)
+#: How long a confirmed route is trusted without asking the KeyValueStore again.
+ROUTE_TRUST = timedelta(hours=24)
 
 _clients: dict[str, Any] = {}
 
@@ -229,11 +234,49 @@ def activity_count(minutes: int) -> float:
 # ------------------------------------------------------------- CloudFront route
 
 
+def _remembered_route(arn: str) -> dict[str, Any] | None:
+    """Read the route this function last saw in, or wrote to, the KeyValueStore.
+
+    Args:
+        arn: The current KeyValueStore's ARN.
+
+    Returns:
+        ``{"kvs": ARN, "host": host or None, "changed": ISO time,
+        "checked": ISO time or None}``, or None when nothing usable is
+        remembered (first run, or the store was replaced).
+    """
+    ssm = _client("ssm")
+    try:
+        raw = ssm.get_parameter(Name=os.environ["ROUTE_PARAM"])["Parameter"]["Value"]
+    except ssm.exceptions.ParameterNotFound:
+        return None
+    route = dict(json.loads(raw))
+    return route if route.get("kvs") == arn else None
+
+
+def _remember_route(arn: str, host: str | None, changed: str, checked: str | None) -> None:
+    """Store the route in SSM (standard parameters are free, unlike KeyValueStore calls).
+
+    Args:
+        arn: The KeyValueStore's ARN.
+        host: The host name in the store, or None when the key is absent.
+        changed: When the route was last written, ISO time.
+        checked: When the store was last seen to hold it, ISO time; None right
+            after a write (a later run confirms it).
+    """
+    value = {"kvs": arn, "host": host, "changed": changed, "checked": checked}
+    _client("ssm").put_parameter(
+        Name=os.environ["ROUTE_PARAM"], Value=json.dumps(value), Type="String", Overwrite=True
+    )
+
+
 def publish_route(host: str | None) -> None:
     """Point the staging domain at a task, or at the Wake page.
 
-    Does nothing without a domain (no ``KVS_ARN``). Writes only when the value
-    changes, so the 5-minute check costs one read.
+    Does nothing without a domain (no ``KVS_ARN``). Every KeyValueStore API call
+    is billed ($1 per 1,000), so the last route is remembered in SSM and the
+    store is called only when the route changes, once more after a change (two
+    runs may have raced), and once a day as a safety net.
 
     Args:
         host: The ready task's public DNS name, or None (asleep or waking):
@@ -242,12 +285,21 @@ def publish_route(host: str | None) -> None:
     arn = os.environ.get("KVS_ARN")
     if not arn:
         return
+    now = _now()
+    known = _remembered_route(arn)
+    if known and known["host"] == host:
+        if known["checked"]:
+            if now - datetime.fromisoformat(known["checked"]) < ROUTE_TRUST:
+                return
+        elif now - datetime.fromisoformat(known["changed"]) < ROUTE_SETTLE:
+            return  # too early to confirm; the 5-minute check will
     kvs = _client("cloudfront-keyvaluestore")
     try:
         value = kvs.get_key(KvsARN=arn, Key=ROUTE_KEY).get("Value")
     except kvs.exceptions.ResourceNotFoundException:
         value = None
     if value == host:
+        _remember_route(arn, host, known["changed"] if known else now.isoformat(), now.isoformat())
         return
     # GetKey returns no ETag; writes need the store's current one.
     etag = kvs.describe_key_value_store(KvsARN=arn)["ETag"]
@@ -255,6 +307,7 @@ def publish_route(host: str | None) -> None:
         kvs.put_key(KvsARN=arn, Key=ROUTE_KEY, Value=host, IfMatch=etag)
     else:
         kvs.delete_key(KvsARN=arn, Key=ROUTE_KEY, IfMatch=etag)
+    _remember_route(arn, host, now.isoformat(), None)
     print(json.dumps({"route": host}))
 
 
