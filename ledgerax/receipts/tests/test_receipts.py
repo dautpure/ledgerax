@@ -149,7 +149,6 @@ def test_ai_reader_sends_the_photo_and_parses_json():
 @pytest.mark.parametrize(
     ("answer", "stop", "message"),
     [
-        ({**AH_ANSWER, "is_receipt": False}, "end_turn", "does not look like a receipt"),
         ("not json", "end_turn", "could not be understood"),
         (AH_ANSWER, "refusal", "declined"),
     ],
@@ -157,6 +156,29 @@ def test_ai_reader_sends_the_photo_and_parses_json():
 def test_ai_reader_failures(answer, stop, message):
     with pytest.raises(reader.ReadError, match=message):
         reader.read_with_ai(b"%PDF-1.7", "a.pdf", FakeClient(answer, stop))
+
+
+def test_details_are_kept_when_the_ai_doubts_it_is_a_receipt(client, books, receipt):
+    services.read_receipt(receipt, client=FakeClient({**AH_ANSWER, "is_receipt": False}))
+    receipt.refresh_from_db()
+    assert receipt.read_note == reader.DOUBT
+    assert receipt.read_method == Receipt.ReadMethod.AI and receipt.counts_as_scan
+    assert receipt.supplier_name == "Albert Heijn" and receipt.total == D("48.40")
+    assert len(receipt.lines) == 2
+    login(client, books["alice"], books["company"])
+    page = client.get(reverse("receipts:review", args=[receipt.pk])).content.decode()
+    assert reader.DOUBT in page and "Albert Heijn" in page
+    assert "Type in" not in client.get(reverse("receipts:inbox")).content.decode()
+    services.read_receipt(receipt, client=FakeClient(AH_ANSWER))
+    assert receipt.read_note == ""
+
+
+def test_a_file_without_details_still_counts_as_a_scan(receipt):
+    empty = dict.fromkeys(("supplier_name", "number", "date", "total", "card_last4"), "")
+    answer = {**AH_ANSWER, **empty, "is_receipt": False, "lines": []}
+    services.read_receipt(receipt, client=FakeClient(answer))
+    assert receipt.read_note == reader.NOTHING_READ and receipt.counts_as_scan
+    assert receipt.total is None and receipt.lines == []
 
 
 def test_unsupported_type_is_not_sent():

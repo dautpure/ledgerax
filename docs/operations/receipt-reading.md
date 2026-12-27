@@ -72,5 +72,7 @@ Open it: the yellow note says why.
 | Note | Meaning |
 |---|---|
 | *AI reading is not available right now* | AWS refused the request. Look in the app's log for `Receipt AI is not set up right`; the number behind it is the cause: 403 is access (do the steps above), 404 or 400 the model or the request. |
+| *The AI doubts that this is a receipt or invoice* | Reading works. The model answered, the details it read are filled in and the scan counts. |
+| *This does not look like a receipt or invoice, and no details could be read* | Reading works, but the file has nothing to read. The scan counts. |
 | *The reading service did not answer* | A short failure or too many requests. **Read again** later. |
 | *AI reading is off* | `LEDGERAX_RECEIPT_AI` is not `bedrock`. |

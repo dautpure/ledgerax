@@ -34,7 +34,8 @@ class Receipt(TenantModel):
         created_at: When it arrived.
         read_at: When reading finished.
         read_method: E-invoice (exact), AI, or not read (typed in by hand).
-        read_note: Why a receipt was not read, e.g. "AI reading is off".
+        read_note: Why a receipt was not read, e.g. "AI reading is off", or a
+            warning about what was read, e.g. that it may not be a receipt.
         counts_as_scan: The AI read it, so it counts against the plan's
             monthly scans. E-invoices and unread files never count.
         confidence: How sure the reader was per field, 0 to 1, e.g.
