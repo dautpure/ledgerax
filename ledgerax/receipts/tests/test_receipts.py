@@ -477,8 +477,6 @@ def test_inbox_upload_review_and_book_screens(client, books, django_capture_on_c
         "form-MIN_NUM_FORMS": "1",
         "form-MAX_NUM_FORMS": "1000",
         "form-0-description": "Hosting",
-        "form-0-net": "25.00",
-        "form-0-vat": "5.25",
         "form-0-tax_rate": line["tax_rate"],
         "form-0-account": line["account"],
         "kind": "expense",

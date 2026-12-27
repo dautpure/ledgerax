@@ -33,21 +33,50 @@ How it is read:
    the upload area. Check: the receipt shows under *To review* as
    **Reading…**, and a few seconds later as **To review**.
 3. Click the receipt. The file shows on the left, what was read on the right.
-4. Check the **details** and the **VAT lines** against the receipt. Fields
-   the AI found hard to read are listed under *Checks*; correct them and tick
-   *I checked the highlighted fields*.
-5. Check the **cost account** per line. It is the account you used last
+4. Check the **details** against the receipt. Fields the AI found hard to
+   read are listed under *Checks*; correct them and tick *I checked the
+   highlighted fields*.
+5. Under **Cost and VAT**, pick the **VAT rate**. You only type the *Total
+   including VAT*; Ledgerax works out the amount excluding VAT and the VAT,
+   and shows them under the line. Check: they match the receipt.
+6. Check the **cost account** per line. It is the account you used last
    time for this supplier; a new supplier gets *General costs* (or *Meals
    and representation* for 9% VAT).
-6. Choose **Book as**:
+7. Choose **Book as**:
     * *Expense: already paid*, and **Paid from** (company bank, cash, or
       privately). A receipt with 21% and 9% items becomes two expenses, one
       per VAT rate.
     * *Bill: still to pay*. The supplier is added to your suppliers if it is
       new, and the bill is approved.
-7. Click **Book**. Check: the next receipt to review opens, and the booked
+8. Click **Book**. Check: the next receipt to review opens, and the booked
    one is under *Booked* with links to its expenses or bill. The photo is
    attached to each as proof.
+
+### A receipt with two VAT rates
+
+1. Click **Add another VAT rate**. An amount column appears.
+2. On the first line, type the amount **including VAT** for that rate.
+3. Leave the amount on the last line empty: it gets the rest of the total.
+   Pick its rate and cost account.
+
+Added a line by mistake? Tick the box at the end of the line. It is removed
+when you save.
+
+### The VAT on the receipt is a cent different
+
+Shops often round per item. Click **Correct the VAT** under the line and type
+the VAT printed on the receipt. That amount is booked. When Ledgerax read
+another VAT amount than it would calculate, the amount it read is already
+filled in. If you change the total or the rate afterwards, the VAT is worked
+out again.
+
+### Reverse charge, no VAT and the KOR
+
+| Situation | What Ledgerax does |
+|---|---|
+| Reverse-charged VAT (a foreign supplier, or *btw verlegd*) | There is no VAT on the receipt: the whole total is the cost. You declare the VAT yourself and deduct it again. |
+| No VAT or 0% | The whole total is the cost. |
+| You use the small business scheme (KOR) | You can't deduct the VAT, so it is part of the cost. |
 
 ### What the checks mean
 

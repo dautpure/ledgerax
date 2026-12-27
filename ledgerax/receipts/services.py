@@ -567,7 +567,7 @@ def _book_expenses(receipt: Receipt, user: User | None, paid_from: str) -> list[
             paid_from=paid_from,
             receipt=receipt,
         )
-        out.append(post_expense(expense, user))
+        out.append(post_expense(expense, user, printed_vat=checks.dec(line.get("vat"))))
     if not out:
         raise ReceiptError("There is nothing to book: every line is zero.")
     return out
@@ -602,7 +602,7 @@ def _book_bill(receipt: Receipt, user: User | None) -> Bill:
         notes="Booked from the receipt inbox.",
     )
     for i, line in enumerate(receipt.lines):
-        BillLine.objects.create(
+        bill_line = BillLine(
             bill=bill,
             position=i,
             description=(line.get("description") or receipt.supplier_name)[:300],
@@ -610,6 +610,8 @@ def _book_bill(receipt: Receipt, user: User | None) -> Bill:
             tax_rate=_rate(receipt, line.get("tax_rate")),
             net_amount=checks.dec(line.get("net")),
         )
+        bill_line.printed_vat = checks.dec(line.get("vat"))
+        bill_line.save()
     receipt.contact = contact
     receipt.bill = bill
     return approve_bill(bill, user)

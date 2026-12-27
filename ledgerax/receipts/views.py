@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ledgerax.attachments import services as attachments
@@ -23,9 +24,11 @@ from ledgerax.receipts.forms import (
     ReviewForm,
     lines_from,
     lines_initial,
+    rate_data,
 )
 from ledgerax.receipts.models import Receipt
 from ledgerax.receipts.suggest import find_supplier
+from ledgerax.vatschemes.status import can_deduct_vat
 from ledgerax.web.access import can_write, company_view, shell
 
 #: Inbox tabs: key, label, statuses shown.
@@ -203,9 +206,14 @@ def review(request: HttpRequest, pk: int) -> HttpResponse:
     ensure_chart(company)
     editable = receipt.status == Receipt.Status.TO_REVIEW and can_write(request)
     post = request.POST if request.method == "POST" and editable else None
+    # Before the form writes what was typed onto the receipt.
+    initial = None if post else lines_initial(receipt)
     form = ReviewForm(post, instance=receipt)
     formset = LineFormSet(
-        post, initial=None if post else lines_initial(receipt), form_kwargs={"company": company}
+        post,
+        initial=initial,
+        form_kwargs={"company": company},
+        total=form.cleaned_data.get("total") if post and form.is_valid() else None,  # type: ignore[call-arg]
     )
     default_kind = (
         Receipt.BookedAs.BILL
@@ -250,6 +258,8 @@ def review(request: HttpRequest, pk: int) -> HttpResponse:
         "file": services.receipt_file(receipt),
         "form": form,
         "formset": formset,
+        "rate_data": rate_data(company),
+        "deducts_vat": can_deduct_vat(company, receipt.receipt_date or timezone.localdate()),
         "book_form": book_form,
         "reject_form": RejectForm(),
         "checks": results,

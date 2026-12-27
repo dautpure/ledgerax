@@ -1,8 +1,19 @@
-<tr class="align-top">
+<tbody data-line class="border-t border-neutral-100 first-of-type:border-t-0">
+<tr class="align-top hover:bg-transparent [&>td]:border-b-0">
   <td>{% for h in f.hidden_fields %}{{ h }}{% endfor %}{{ f.description }}</td>
   <td>{{ f.account }}{% for e in f.account.errors %}<p class="mt-1 text-xs text-danger-text">{{ e }}</p>{% endfor %}</td>
   <td>{{ f.tax_rate }}{% for e in f.tax_rate.errors %}<p class="mt-1 text-xs text-danger-text">{{ e }}</p>{% endfor %}</td>
-  <td>{{ f.net }}{% for e in f.net.errors %}<p class="mt-1 text-xs text-danger-text">{{ e }}</p>{% endfor %}</td>
-  <td>{{ f.vat }}{% for e in f.vat.errors %}<p class="mt-1 text-xs text-danger-text">{{ e }}</p>{% endfor %}</td>
-  <td class="pt-5 text-center">{% if f.DELETE %}<label class="text-neutral-400 hover:text-danger-text" title="Remove line">{{ f.DELETE }}<span class="sr-only">Remove</span></label>{% endif %}</td>
+  <td data-many>{{ f.gross }}{% for e in f.gross.errors %}<p class="mt-1 text-xs text-danger-text">{{ e }}</p>{% endfor %}</td>
+  <td class="pt-5 text-center" data-many>{% if f.DELETE %}<label class="text-neutral-400 hover:text-danger-text" title="Remove line">{{ f.DELETE }}<span class="sr-only">Remove</span></label>{% endif %}</td>
 </tr>
+<tr class="hover:bg-transparent">
+  <td colspan="5" class="pt-0 text-sm text-neutral-600">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <span class="tabular-nums" data-split aria-live="polite"></span>
+      <button type="button" class="hidden text-xs font-medium text-brand-700" data-vat-fix>Correct the VAT</button>
+      <label class="flex items-center gap-2 text-xs whitespace-nowrap" data-vat-field>VAT on the receipt {{ f.vat }}</label>
+    </div>
+    {% for e in f.vat.errors %}<p class="mt-1 text-xs text-danger-text">{{ e }}</p>{% endfor %}
+  </td>
+</tr>
+</tbody>

@@ -222,14 +222,20 @@ def _paid_from_key(company: Company, paid_from: str) -> str:
     return _PAID_FROM_ACCOUNT[paid_from]  # type: ignore[index]
 
 
-def post_expense(expense: Expense, user: User | None = None) -> Expense:
+def post_expense(
+    expense: Expense, user: User | None = None, *, printed_vat: Decimal | None = None
+) -> Expense:
     """Save a new expense and post it: cost and input VAT against how it was paid.
 
-    The VAT is worked out from the gross receipt amount and the VAT code.
+    The VAT is worked out from the gross receipt amount and the VAT code,
+    unless the VAT printed on the receipt is given (shops round per item, so
+    it can be a cent off).
 
     Args:
         expense: An unsaved (or saved, unposted) expense.
         user: Who enters it.
+        printed_vat: VAT on the receipt, used instead of the calculated VAT.
+            Ignored for rates that put no VAT on the receipt.
 
     Returns:
         The saved, posted expense.
@@ -251,7 +257,11 @@ def post_expense(expense: Expense, user: User | None = None) -> Expense:
         expense.vat_amount = money(expense.gross_amount * rate / 100)
         net = expense.gross_amount
     else:
-        expense.vat_amount = vat_in_gross(expense.gross_amount, rate)
+        expense.vat_amount = (
+            vat_in_gross(expense.gross_amount, rate)
+            if printed_vat is None or not rate
+            else money(printed_vat)
+        )
         net = expense.gross_amount - expense.vat_amount
     with transaction.atomic():
         expense.save()
