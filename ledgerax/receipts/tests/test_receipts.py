@@ -6,6 +6,7 @@ import zlib
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import cast
+from urllib.parse import unquote
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -250,7 +251,16 @@ def bedrock(monkeypatch, status, body):
     return seen
 
 
-def test_ai_is_called_in_frankfurt_through_the_eu_profile(monkeypatch):
+@pytest.mark.parametrize(
+    ("model", "effort", "version"),
+    [
+        ("eu.anthropic.claude-haiku-4-5-20251001-v1:0", None, "bedrock-2023-05-31"),
+        ("eu.anthropic.claude-haiku-5-5", "medium", "2026-10-21"),
+        ("eu.anthropic.claude-sonnet-5", "medium", "2026-10-21"),
+    ],
+)
+def test_ai_request_fits_the_model(monkeypatch, settings, model, effort, version):
+    settings.LEDGERAX_RECEIPT_AI_MODEL = model
     message = {
         "id": "m",
         "type": "message",
@@ -265,7 +275,15 @@ def test_ai_is_called_in_frankfurt_through_the_eu_profile(monkeypatch):
     found = reader.read_with_ai(b"%PDF-1.4", "receipt.pdf")
     assert found.supplier_name == "Albert Heijn"
     assert seen[0].url.host == "bedrock-runtime.eu-central-1.amazonaws.com"
-    assert seen[0].url.path == "/model/eu.anthropic.claude-haiku-5-5/invoke"
+    assert unquote(seen[0].url.path) == f"/model/{model}/invoke"
+    body = json.loads(seen[0].content)
+    assert body["anthropic_version"] == version
+    assert body["output_config"].get("effort") == effort
+    assert body["output_config"]["format"]["schema"] == reader.SCHEMA
+
+
+def test_default_model_stays_in_the_eu(settings):
+    assert settings.LEDGERAX_RECEIPT_AI_MODEL == "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
 
 
 @pytest.mark.parametrize(

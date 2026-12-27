@@ -5,35 +5,44 @@ Ledgerax's own AWS account. E-invoices (UBL) are read without AI.
 
 | | |
 |---|---|
-| Model | Claude Haiku 5.5, inference profile `eu.anthropic.claude-haiku-5-5` |
+| Model | Claude Haiku 4.5, inference profile `eu.anthropic.claude-haiku-4-5-20251001-v1:0` |
 | Called from | Frankfurt (`eu-central-1`), endpoint `bedrock-runtime` |
 | Read in | One of Frankfurt, Stockholm, Milan, Spain, Ireland or Paris; AWS picks. Never outside the EU |
 | Settings | `LEDGERAX_RECEIPT_AI`, `LEDGERAX_RECEIPT_AI_MODEL`, `LEDGERAX_RECEIPT_AI_REGION` |
 
-Why this profile: AWS doesn't offer the model in Frankfurt on the newer
-`bedrock-mantle` endpoint, and on `bedrock-runtime` only through an `eu.` or a
-`global.` profile
-([model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html),
+Why this profile: in Frankfurt AWS offers this model only through an `eu.` or a
+`global.` profile on the `bedrock-runtime` endpoint
+([model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-4-5.html),
 checked 27 December 2026). A `global.` profile may send receipts outside the EU,
 so don't use it.
 
 ## Costs and choosing another model
 
-Claude Haiku 5.5 is the cheapest Claude model: about $0.11 per million tokens
-in and $0.55 out in the EU
-([prices](https://platform.claude.com/docs/en/about-claude/pricing), plus 10% for
-an `eu.` profile). A receipt of a page or two costs roughly a tenth of a cent
-(an estimate). Claude Opus 5.5 costs 40 times as much per token.
+Prices per million tokens in the EU
+([price list](https://platform.claude.com/docs/en/about-claude/pricing) plus 10%
+for an `eu.` profile):
+
+| Model | `receipt_ai_model` | In | Out |
+|---|---|---|---|
+| Claude Haiku 5.5 | `anthropic.claude-haiku-5-5` | $0.11 | $0.55 |
+| **Claude Haiku 4.5** (used now) | `anthropic.claude-haiku-4-5-20251001-v1:0` | $1.10 | $5.50 |
+| Claude Sonnet 5.5 | `anthropic.claude-sonnet-5-5` | $2.20 | $11 |
+
+A receipt of a page or two costs roughly half a cent with Haiku 4.5 (an estimate).
+
+**Haiku 5.5 is the one we want**, but on 27 December 2026 AWS refused it for our
+account (*403, not available for this account*). Try it again in the Bedrock
+playground now and then, or ask AWS Sales. Once it answers there, change the
+setting as below.
 
 A cheaper model can misread more. Nothing is booked without a person, and the
 review screen compares the VAT lines with the total and each VAT amount with its
 rate, so amounts that don't fit together are flagged. A wrong date or supplier
 is not caught that way.
 
-If too much is misread, set `receipt_ai_model` for the environment in
-`infra/cdk.json`, for example `anthropic.claude-sonnet-5-5` or
-`anthropic.claude-opus-5-5`, switch that model on as below, and deploy. The
-permission follows the setting. Take only a model that has an `eu.` profile;
+To change the model, set `receipt_ai_model` for the environment in
+`infra/cdk.json`, switch that model on as below, and deploy. The permission and
+the request follow the setting. Take only a model that has an `eu.` profile;
 Claude Opus 5.6 and Sonnet 5.6 have none.
 
 ## Switch the model on (once per AWS account)
@@ -42,13 +51,13 @@ AWS makes a Marketplace subscription when someone uses the model for the first
 time. The app may not do that, so do it by hand, as an administrator.
 
 1. AWS console, region *Europe (Frankfurt)* → *Amazon Bedrock* → *Model
-   catalog* → **Claude Haiku 5.5** → open it in the playground.
+   catalog* → the model → open it in the playground.
 2. If the playground asks for an inference profile, choose the **EU** one.
 3. Send *Hello*. Check: Claude answers. If you get *access denied*, wait up to
    15 minutes and try again. The account needs a valid payment method.
 
-There is no use case form for this model; AWS asks that only for models before
-Claude Opus 4.7
+For models before Claude Opus 4.7, so also Haiku 4.5, AWS may first ask for a
+use case form, once per account
 ([model access](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html)).
 
 ## Read a receipt again

@@ -219,7 +219,7 @@ LEDGERAX_RECEIPT_AI = env("LEDGERAX_RECEIPT_AI", default="off")
 #: Bedrock inference profile for reading receipts. The "eu." prefix keeps the
 #: receipt in EU regions; "global." would not.
 LEDGERAX_RECEIPT_AI_MODEL = env(
-    "LEDGERAX_RECEIPT_AI_MODEL", default="eu.anthropic.claude-haiku-5-5"
+    "LEDGERAX_RECEIPT_AI_MODEL", default="eu.anthropic.claude-haiku-4-5-20251001-v1:0"
 )
 #: AWS region of the Bedrock endpoint.
 LEDGERAX_RECEIPT_AI_REGION = env("LEDGERAX_RECEIPT_AI_REGION", default="eu-central-1")
