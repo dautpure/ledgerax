@@ -62,8 +62,7 @@ class FakeClient:
 
 
 AH_ANSWER = {
-    "is_receipt": True,
-    "document_type": "receipt",
+    "document_kind": "receipt",
     "supplier_name": "Albert Heijn",
     "supplier_vat": "",
     "supplier_kvk": "",
@@ -161,11 +160,11 @@ def test_ai_reader_failures(answer, stop, message):
 
 
 def test_details_are_kept_when_the_ai_doubts_it_is_a_receipt(client, books, receipt):
-    answer = {**AH_ANSWER, "is_receipt": False, "seen": "A quote from a shop."}
+    answer = {**AH_ANSWER, "document_kind": "other", "seen": "A letter from a shop."}
     services.read_receipt(receipt, client=FakeClient(answer))
     receipt.refresh_from_db()
     assert (
-        receipt.read_note.startswith(reader.DOUBT) and "A quote from a shop." in receipt.read_note
+        receipt.read_note.startswith(reader.DOUBT) and "A letter from a shop." in receipt.read_note
     )
     assert receipt.read_method == Receipt.ReadMethod.AI and receipt.counts_as_scan
     assert receipt.supplier_name == "Albert Heijn" and receipt.total == D("48.40")
@@ -182,19 +181,57 @@ def test_the_log_says_how_the_ai_answered_but_not_what_is_on_the_receipt(caplog)
     with caplog.at_level("INFO", logger="ledgerax.receipts.reader"):
         reader.read_with_ai(b"%PDF-1.7", "secret-name.pdf", FakeClient(AH_ANSWER))
     assert "stop=end_turn" in caplog.text and "file_bytes=8" in caplog.text
-    assert "is_receipt=True" in caplog.text and "supplier_name" in caplog.text
+    assert "kind=receipt" in caplog.text and "supplier_name" in caplog.text
     assert not any(x in caplog.text for x in ("Albert Heijn", "48.40", "4821", "secret-name"))
 
 
-def test_the_ai_judges_only_after_reading():
+def test_the_ai_says_what_it_sees_before_it_picks_a_kind():
     assert list(reader.SCHEMA["properties"]) == reader.SCHEMA["required"]
-    assert reader.SCHEMA["required"][0] == "seen"
-    assert reader.SCHEMA["required"][-1] == "is_receipt"
+    assert reader.SCHEMA["required"][:2] == ["seen", "document_kind"]
+    for kind in reader.SCHEMA["properties"]["document_kind"]["enum"]:
+        assert f'"{kind}"' in reader.PROMPT
+
+
+@pytest.mark.parametrize(
+    ("kind", "note"),
+    [
+        ("receipt", ""),
+        ("invoice", ""),
+        ("payment_reminder", "payment reminder"),
+        ("quote", "Wait for the invoice"),
+        ("other", "doubts"),
+    ],
+)
+def test_only_unusual_documents_get_a_warning(kind, note):
+    answer = {**AH_ANSWER, "document_kind": kind, "seen": "An invoice from a shop."}
+    found = reader.read_with_ai(b"%PDF-1.7", "a.pdf", FakeClient(answer))
+    assert note in found.note and bool(found.note) == bool(note)
+    assert found.total == D("48.40") and len(found.lines) == 2
+
+
+@pytest.mark.parametrize("sign", ["", "-"])
+def test_credit_note_is_read_as_money_back_and_books_as_a_bill(client, books, receipt, sign):
+    lines = [{"description": "Paper", "vat_rate": "21", "net": f"{sign}10", "vat": f"{sign}2.10"}]
+    total = f"{sign}12.10"
+    answer = {**AH_ANSWER, "document_kind": "credit_note", "total": total, "lines": lines}
+    services.read_receipt(receipt, client=FakeClient(answer))
+    assert receipt.total == D("-12.10") and "Book it as a bill" in receipt.read_note
+    assert (receipt.lines[0]["net"], receipt.lines[0]["vat"]) == ("-10.00", "-2.10")
+    assert checks.can_book(checks.run(receipt))
+    login(client, books["alice"], books["company"])
+    page = client.get(reverse("receipts:review", args=[receipt.pk]))
+    assert page.context["book_form"].initial["kind"] == "bill"
+    services.book(receipt, books["alice"], kind="bill")
+    entry = receipt.bill.journal_entry
+    moved = {ln.ledger_account.code: ln.debit - ln.credit for ln in entry.lines.all()}
+    assert sum(moved.values()) == 0
+    assert D("-10.00") in moved.values() and D("-2.10") in moved.values()
+    assert D("12.10") in moved.values()  # The supplier owes us.
 
 
 def test_a_file_without_details_still_counts_as_a_scan(receipt):
     empty = dict.fromkeys(("supplier_name", "number", "date", "total", "card_last4"), "")
-    answer = {**AH_ANSWER, **empty, "is_receipt": False, "lines": []}
+    answer = {**AH_ANSWER, **empty, "document_kind": "other", "lines": []}
     services.read_receipt(receipt, client=FakeClient(answer))
     assert receipt.read_note == reader.NOTHING_READ and receipt.counts_as_scan
     assert receipt.total is None and receipt.lines == []
@@ -521,3 +558,18 @@ def test_manual_extraction_book(books, receipt):
     receipt.save()
     booked = services.book(receipt, books["alice"], paid_from=Expense.PaidFrom.CASH)
     assert len(booked) == 1 and booked[0].paid_from == "cash"
+
+
+def test_the_scan_counter_refreshes_with_the_list(client, books, receipt):
+    login(client, books["alice"], books["company"])
+    url = reverse("receipts:inbox")
+    page = client.get(url).content.decode()
+    assert page.count('id="ai-scans"') == 1 and "hx-swap-oob" not in page
+    part = client.get(url, HTTP_HX_REQUEST="true").content.decode()
+    counter = part[part.index('id="ai-scans"') :]
+    assert 'hx-swap-oob="true"' in counter and ">1</p>" in counter
+    assert part.index("<tr") < part.index("<template>")  # htmx needs the rows first.
+    company = books["company"]
+    company.account.receipt_ai_model = ""
+    company.account.save()
+    assert "ai-scans" not in client.get(url, HTTP_HX_REQUEST="true").content.decode()

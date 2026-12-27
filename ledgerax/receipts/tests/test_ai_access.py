@@ -171,7 +171,7 @@ def test_doubted_receipt_keeps_its_details_and_counts_once_ai_is_on(
     client, books, bedrock_on, django_capture_on_commit_callbacks
 ):
     """Off: typed in by hand. On: a doubted receipt is filled in, can be booked and counts."""
-    bedrock_on.answer = {**AH_ANSWER, "is_receipt": False, "seen": "A test invoice."}
+    bedrock_on.answer = {**AH_ANSWER, "document_kind": "other", "seen": "A test invoice."}
     account = books["company"].account
     r = add_photo(books, django_capture_on_commit_callbacks)
     assert r.total is None and services.scan_usage(account).used == 0

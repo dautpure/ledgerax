@@ -57,10 +57,10 @@ def inbox(request: HttpRequest) -> HttpResponse:
 
     Args:
         request: GET with optional ``tab``. An htmx request gets only the rows
-            (the page polls them while receipts are being read).
+            and the scan counter (the page polls them while receipts are being read).
 
     Returns:
-        The inbox page, or its rows.
+        The inbox page, or its rows and scan counter.
     """
     tab = request.GET.get("tab", "open")
     statuses = dict((k, s) for k, _, s in TABS).get(tab)
@@ -77,14 +77,17 @@ def inbox(request: HttpRequest) -> HttpResponse:
         "tab": tab,
         "reading": any(r.status == Receipt.Status.READING for r in items),
     }
-    if request.headers.get("HX-Request"):
-        return render(request, "receipts/_rows.html", context)
-    base = _receipts(request)
     account = request.company.account  # type: ignore[attr-defined]
     context |= {
-        "tabs": [(k, label, base.filter(status__in=s).count()) for k, label, s in TABS],
         "usage": services.scan_usage(account),
         "ai_on": ai_access.model_for(account) is not None,
+    }
+    if request.headers.get("HX-Request"):
+        context["can_write"] = can_write(request)
+        return render(request, "receipts/_refresh.html", context)
+    base = _receipts(request)
+    context |= {
+        "tabs": [(k, label, base.filter(status__in=s).count()) for k, label, s in TABS],
         "ai_available": ai_access.available(),
         "ai_request": ai_access.open_request(account),
         "accept": attachments.ACCEPT,
@@ -242,9 +245,10 @@ def review(request: HttpRequest, pk: int) -> HttpResponse:
         form_kwargs={"company": company},
         total=form.cleaned_data.get("total") if post and form.is_valid() else None,  # type: ignore[call-arg]
     )
+    money_back = receipt.total is not None and receipt.total < 0  # Only a bill can hold this.
     default_kind = (
         Receipt.BookedAs.BILL
-        if receipt.due_date and not receipt.card_last4
+        if money_back or (receipt.due_date and not receipt.card_last4)
         else Receipt.BookedAs.EXPENSE
     )
     book_form = BookForm(post, initial={"kind": default_kind, "paid_from": Expense.PaidFrom.BANK})
