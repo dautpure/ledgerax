@@ -1,7 +1,9 @@
 """Accountants: inviting one, what the read-only role may do, several clients, plan count."""
 
+import re
+
 import pytest
-from django.urls import reverse
+from django.urls import get_resolver, reverse
 
 from ledgerax.core.rls import tenant_context
 from ledgerax.plans.usage import usage
@@ -119,3 +121,93 @@ def test_accountants_are_free_unless_switched_off(books, accountant, settings):
         m.delete()
         settings.LEDGERAX_ACCOUNTANTS_FREE = False
         assert (usage(acme).users, usage(acme).accountants) == (3, 0)
+
+
+def _module_urls(namespace):
+    """Every URL name of an app with the names of its arguments."""
+    resolver = get_resolver().namespace_dict[namespace][1]
+    for name, args in resolver.reverse_dict.lists():
+        if isinstance(name, str):
+            yield name, args[0][0][0][1]
+
+
+def test_read_only_accountant_sees_every_sales_screen_and_changes_nothing(client, db):
+    """Quotes, recurring invoices, the mileage log and the invoice design, on demo books."""
+    from ledgerax.demo.services import seed_demo
+    from ledgerax.mileage.models import Car, Trip
+    from ledgerax.quotes.models import Quote
+    from ledgerax.recurring.models import RecurringInvoice
+    from ledgerax.sales.models import Invoice
+
+    seed_demo(accounts=1)
+    user = User.objects.create_user("jasper@example.com", "pass-word-123")
+    seen = set()
+    for company in Company.objects.filter(account__is_demo=True):
+        AccountUser.objects.get_or_create(account=company.account, user=user)
+        Membership.objects.create(company=company, user=user, role="accountant_read")
+        client.force_login(user)
+        client.post("/switch-company/", {"company_id": company.pk})
+        car = Car.objects.filter(company=company).first()
+        pages = [
+            *(
+                (kind, reverse(f"{kind}:detail", args=[row.pk]))
+                for kind, model in (
+                    ("quotes", Quote),
+                    ("recurring", RecurringInvoice),
+                    ("sales", Invoice),
+                )
+                for row in model.objects.filter(company=company)
+            ),
+            *(
+                ("mileage", reverse("mileage:trip", args=[t.pk]))
+                for t in Trip.objects.filter(company=company)[:3]
+            ),
+            *((n, reverse(f"{n}:list")) for n in ("quotes", "recurring")),
+            ("mileage", reverse("mileage:log")),
+            ("sales", reverse("sales:settings")),
+        ]
+        if car:
+            pages.append(("mileage", reverse("mileage:car", args=[car.pk])))
+            pages.append(("mileage", reverse("mileage:print", args=[car.pk, 2026])))
+        for kind, url in pages:
+            resp = client.get(url)
+            assert resp.status_code == 200, url
+            main = resp.content.decode().partition("<main")[2]
+            for form in re.findall(r'<form method="post".*?</form>', main, re.S):
+                assert "<button" not in form, url  # nothing to save with
+            if re.search(r"/\d+/$", url):
+                seen.add(kind)
+        for namespace in ("quotes", "recurring", "mileage", "sales"):
+            for name, params in _module_urls(namespace):
+                if (namespace, name) == ("quotes", "public"):
+                    continue  # the client's page, see the test below
+                url = reverse(f"{namespace}:{name}", args=[1 for _ in params])
+                assert client.post(url, {}).status_code == 403, url
+    assert seen == {"quotes", "recurring", "mileage", "sales"}
+
+
+def test_accountant_cannot_accept_a_quote_for_the_customer(client, books, accountant):
+    """Not even with another customer's books open."""
+    from ledgerax.quotes import services
+    from ledgerax.quotes.models import Quote, QuoteLine
+
+    company = books["acme_ops"]
+    quote = Quote.objects.create(
+        account=company.account, company=company, contact=books["customer"], title="Website"
+    )
+    QuoteLine.objects.create(quote=quote, description="Design", quantity=1, unit_price=950)
+    quote = services.send(services.recalculate(quote))
+    url = reverse("quotes:public", args=[quote.link_key])
+    client.force_login(accountant)
+    for active in (books["beta_co"], company):
+        client.post("/switch-company/", {"company_id": active.pk})
+        assert "Accept quote" not in client.get(url).content.decode()
+        answer = {
+            "decision": "accept",
+            "accept-version": quote.version,
+            "accept-name": "Jasper",
+            "accept-agree": "on",
+        }
+        assert client.post(url, answer).status_code == 200
+        quote.refresh_from_db()
+        assert quote.status == Quote.Status.SENT
