@@ -153,8 +153,8 @@ def actions_needed(figures: dict[str, object], overdue_obligations: int) -> list
         out.append(
             Action(
                 f"{eur(receivable)} from customers is overdue",
-                "Chase invoices",
-                f"{reverse('sales:invoices')}?status=open",
+                "Draft reminders",
+                reverse("sales:reminders"),
             )
         )
     return out

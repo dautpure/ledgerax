@@ -91,6 +91,11 @@ reason.
 2. On the invoice click **Find bank payment**, or open the bank line and link
    it. Check: the invoice shows **Paid**.
 
+### When the customer doesn't pay
+
+Open the **Overdue** tab and click **Draft reminder**, or **Draft all
+overdue**. See [Payment reminders](payment-reminders.md).
+
 ### Attach supporting documents
 
 Use the **Attachments** card on the invoice for the customer's purchase order,

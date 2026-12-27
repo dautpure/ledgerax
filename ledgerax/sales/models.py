@@ -17,6 +17,7 @@ import datetime as dt
 from decimal import Decimal
 from typing import ClassVar
 
+from django.conf import settings
 from django.core.validators import MaxValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Q
@@ -223,6 +224,57 @@ class InvoiceLine(TaxedLineMixin, TenantModel):
         apply_tax_rate(self)
         self.net_amount = money(self.quantity * self.unit_price)
         super().save(*args, **kwargs)  # type: ignore[arg-type]
+
+
+class InvoiceReminder(TenantModel):
+    """A payment reminder the user drafted or sent for an overdue invoice.
+
+    Ledgerax writes the text and never sends it. The row is the note on the
+    invoice's timeline: what was asked, when and by whom.
+
+    Attributes:
+        invoice: The overdue invoice.
+        level: First, second or final reminder.
+        status: Drafted (text prepared) or sent (the user says they sent it).
+        language: Language of the text.
+        subject: Subject of the e-mail.
+        body: The text as the user left it.
+        amount: What was still open on the invoice.
+        created_at: When it was recorded.
+        created_by: Who recorded it.
+    """
+
+    class Level(models.IntegerChoices):
+        """How firm the reminder is."""
+
+        FIRST = 1, "Friendly reminder"
+        SECOND = 2, "Second reminder"
+        FINAL = 3, "Final notice"
+
+    class Status(models.TextChoices):
+        """What the user did with it."""
+
+        DRAFTED = "drafted", "Drafted"
+        SENT = "sent", "Sent"
+
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="reminders")
+    level = models.PositiveSmallIntegerField(choices=Level.choices)
+    status = models.CharField(max_length=8, choices=Status.choices)
+    language = models.CharField(max_length=2, choices=Contact.Language.choices)
+    subject = models.CharField(max_length=200)
+    body = models.TextField(max_length=5000)
+    amount = models.DecimalField(max_digits=18, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        """Return e.g. "Second reminder for Invoice 2026-0001"."""
+        return f"{self.get_level_display()} for {self.invoice}"
 
 
 class InvoiceSettings(TenantModel):

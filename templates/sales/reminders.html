@@ -1,0 +1,61 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Reminder drafts{% endblock %}
+{% block crumb %}Reminder drafts{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500"><a href="{% url 'sales:invoices' %}?status=overdue" class="hover:text-neutral-800">Overdue invoices</a></p>
+  <h1 class="page-title mt-1">Reminder drafts</h1>
+  <p class="page-subtitle">{% if drafts %}{{ drafts|length }} overdue invoice{{ drafts|length|pluralize }}, together {{ total|eur }}. Each text is in the invoice's language and gets firmer the longer it is overdue. Ledgerax never sends anything: copy the text or open it in your mail program.{% else %}Texts to remind customers who haven't paid on time.{% endif %}</p>
+</div>
+{% if drafts and not drafts.0.has_iban %}
+<div class="alert-warning mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>The texts can't name your bank account, because the company has no valid IBAN. <a class="font-medium underline" href="{% url 'web:company' %}">Check company details</a></div></div>
+{% endif %}
+{% if drafts %}
+{% if can_write %}<form id="bulk" method="post" action="{% url 'sales:reminders_mark' %}">{% csrf_token %}</form>{% endif %}
+<div class="space-y-4">
+  {% for d in drafts %}{% with i=d.invoice %}
+  <details class="card group" {% if forloop.first %}open{% endif %}>
+    <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 text-sm">
+      {% if can_write %}<input type="checkbox" class="checkbox" form="bulk" name="invoice" value="{{ i.pk }}" aria-label="Select {{ i }}">{% endif %}
+      <span class="font-medium text-neutral-900">{{ i.number }}</span>
+      <span class="min-w-0 flex-1 truncate text-neutral-700">{{ i.contact.name }}</span>
+      <span class="badge {% if d.level == 3 %}badge-overdue{% elif d.level == 2 %}badge-warning{% else %}badge-sent{% endif %}">{{ d.level.label }}</span>
+      <span class="text-danger-text tabular-nums">{{ d.days_overdue }} day{{ d.days_overdue|pluralize }} overdue</span>
+      <span class="w-28 text-right font-medium tabular-nums">{{ d.amount|eur }}</span>
+    </summary>
+    <div class="space-y-3 border-t border-neutral-100 px-5 py-4">
+      {% if d.history %}<p class="text-xs text-neutral-500">Last: {{ d.history.0.get_level_display }} {{ d.history.0.get_status_display|lower }} on {{ d.history.0.created_at|date:"j F Y" }}{% if d.history.0.created_by %} by {{ d.history.0.created_by }}{% endif %}</p>{% endif %}
+      <label class="label" for="subject-{{ i.pk }}">Subject</label>
+      <input id="subject-{{ i.pk }}" class="input" value="{{ d.subject }}" readonly>
+      <textarea id="body-{{ i.pk }}" class="input h-auto py-2" rows="13" readonly aria-label="Text of the reminder">{{ d.body }}</textarea>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-copy="body-{{ i.pk }}">Copy text</button>
+        <a class="btn btn-secondary btn-sm" href="{{ d.mailto }}">Open in email app</a>
+        <a class="btn btn-secondary btn-sm" href="{% url 'sales:print' i.pk %}" target="_blank">Print / PDF to attach</a>
+        <a class="btn btn-ghost btn-sm" href="{% url 'sales:reminder' i.pk %}">Change tone or text</a>
+      </div>
+      {% if not i.contact.email %}<p class="text-xs text-warning-text">This customer has no e-mail address yet. <a class="underline" href="{% url 'crm:detail' i.contact_id %}">Add it</a></p>{% endif %}
+    </div>
+  </details>
+  {% endwith %}{% endfor %}
+</div>
+{% if can_write %}
+<div class="card sticky bottom-4 mt-6 flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
+  <label class="flex items-center gap-2.5"><input type="checkbox" class="checkbox" id="all"> Select all</label>
+  <div class="flex gap-2">
+    <button form="bulk" name="status" value="drafted" class="btn btn-secondary btn-sm">Mark as drafted</button>
+    <button form="bulk" name="status" value="sent" class="btn btn-primary btn-sm">Mark as sent</button>
+  </div>
+</div>
+{% endif %}
+{% else %}
+<section class="card"><div class="empty"><span class="empty-icon">{% icon 'check' 'size-5' %}</span><p class="mt-4 text-sm font-semibold text-neutral-900">No overdue invoices</p><p class="mt-1 text-sm text-neutral-500">Everyone paid on time, or their due date hasn't passed yet.</p></div></section>
+{% endif %}
+{% include "sales/_reminder_script.html" %}
+<script>
+  document.getElementById("all")?.addEventListener("change", (e) => {
+    document.querySelectorAll('[name="invoice"]').forEach((box) => { box.checked = e.target.checked; });
+  });
+</script>
+{% endblock %}

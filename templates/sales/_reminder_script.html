@@ -1,0 +1,18 @@
+<script>
+  // Copy buttons, and mail links that follow what the user typed.
+  document.querySelectorAll("[data-copy]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const field = document.getElementById(button.dataset.copy);
+      field.select();
+      try { await navigator.clipboard.writeText(field.value); } catch { document.execCommand("copy"); }
+      button.textContent = "Copied";
+    });
+  });
+  document.querySelectorAll("[data-mail-body]").forEach((link) => {
+    link.addEventListener("click", () => {
+      const body = document.getElementById(link.dataset.mailBody).value.replace(/\r?\n/g, "\r\n");
+      const subject = document.getElementById(link.dataset.mailSubject).value;
+      link.href = link.href.split("?")[0] + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+    });
+  });
+</script>

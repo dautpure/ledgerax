@@ -62,7 +62,7 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
   extend `sales/lines.py` `SalesLine`; `copy_lines` turns them into invoice lines
 - `ledgerax/crm`: customers and suppliers; `ledgerax/sales`: invoices and credit notes (`layout.py` builds the
   `PrintDocument` that `sales/print.html` prints, `texts.py` the Dutch/English texts, `InvoiceSettings` the design,
-  `credit.py` the credit check); `ledgerax/timesheets`: time to invoice;
+  `credit.py` the credit check, `reminders.py` the reminder texts, never sent by Ledgerax); `ledgerax/timesheets`: time to invoice;
   `ledgerax/purchases`: bills and expenses; `ledgerax/bank`: statement import (CSV, CAMT.053, MT940; `statement_files.py`), bank
   links (`BankMatch`), transfers via 1190 Money in transit, balance checks (`reconcile.py`) and the Match buttons
   (never automatic, never overwrite a link). VAT returns, locking and btw-eenheid live in

@@ -243,6 +243,7 @@ def detail(request: HttpRequest, pk: int) -> HttpResponse:
         "payment_form": PaymentForm(initial={"date": dt.date.today()}),
         "credit_notes": invoice.credit_notes.all(),
         "credit": check_draft(invoice),
+        "reminders": invoice.reminders.select_related("created_by"),
         "bank": None if invoice.is_draft else document_box(invoice),
         "qr_needs_iban": awaits_payment(invoice) and not is_valid_iban(invoice.company.iban),
     }

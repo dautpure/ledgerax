@@ -31,7 +31,9 @@ payment details next to the code. See
    bank line and click **Link** next to the right invoice.
 4. Check: the invoice shows **Paid**.
 5. Go to *Sales → Invoices* → **Overdue** tab. These customers are past the
-   due date: send them a reminder.
+   due date. Click **Draft all overdue**: Ledgerax writes a reminder per
+   invoice, friendly at first and firmer later. Copy it or click **Open in
+   email app**, attach the invoice, send it, and click **Mark as sent**.
 6. On the *Dashboard*, the **Receivable** figure shows the total owed and the
    overdue part.
 
@@ -51,5 +53,6 @@ Not yet. The money goes straight to your bank, so the invoice becomes Paid once 
 
 ## Learn more
 
+[Payment reminders](../../help/payment-reminders.md) ·
 [Bank and reconciliation](../../help/bank.md) · Course:
 [Bank reconciliation](../bank-reconciliation/index.md)
