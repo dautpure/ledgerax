@@ -20,13 +20,18 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 
-from ledgerax.plans.usage import check_plan_alert
 from ledgerax.signup.models import JoinRequest
 from ledgerax.tenancy import impersonation
 from ledgerax.tenancy.models import AccountUser, Company, Membership
-from ledgerax.users.models import User
 from ledgerax.web.access import shell
-from ledgerax.web.team import AccessForm, InviteForm, role_field_name, save_access, send_invite
+from ledgerax.web.team import (
+    AccessForm,
+    AccountantInviteForm,
+    InviteForm,
+    invite_person,
+    role_field_name,
+    save_access,
+)
 
 
 def customer_admin_view(view: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:
@@ -110,24 +115,37 @@ def user_invite(request: HttpRequest) -> HttpResponse:
     account = request.tenant.account  # type: ignore[attr-defined]
     form = InviteForm(request.POST or None, companies=_account_companies(request), account=account)
     if request.method == "POST" and form.is_valid():
-        data = form.cleaned_data
-        with transaction.atomic():
-            user = User.objects.filter(email__iexact=data["email"]).first()
-            if user is None:
-                user = User.objects.create_user(
-                    data["email"], None, first_name=data["first_name"], last_name=data["last_name"]
-                )
-            save_access(account, user, data["is_admin"], form.roles())
-        link = send_invite(request, account, user)
-        check_plan_alert(account)
-        text = f"Invitation sent to {user.email}."
-        if settings.LEDGERAX_EMAIL_REDIRECT_TO:
-            text += f" On {settings.LEDGERAX_ENV} it goes to {settings.LEDGERAX_EMAIL_REDIRECT_TO}."
-        if link and settings.LEDGERAX_ENV != "prod":
-            text += f" Set-password link: {link}"
+        text = invite_person(
+            request,
+            account,
+            form.cleaned_data,
+            form.roles(),
+            is_admin=form.cleaned_data["is_admin"],
+        )
         messages.success(request, text)
         return redirect("web:users")
     return shell(request, "web/user_form.html", {"form": form, "member": None}, "users")
+
+
+@customer_admin_view
+def accountant_invite(request: HttpRequest) -> HttpResponse:
+    """Invite an accountant, read-only unless the customer admin chooses otherwise.
+
+    Args:
+        request: GET for the form, POST to send the invitation.
+
+    Returns:
+        The form, or a redirect to the user list.
+    """
+    account = request.tenant.account  # type: ignore[attr-defined]
+    form = AccountantInviteForm(
+        request.POST or None, companies=_account_companies(request), account=account
+    )
+    if request.method == "POST" and form.is_valid():
+        messages.success(request, invite_person(request, account, form.cleaned_data, form.roles()))
+        return redirect("web:users")
+    context = {"form": form, "accountants_free": settings.LEDGERAX_ACCOUNTANTS_FREE}
+    return shell(request, "web/accountant_form.html", context, "users")
 
 
 @customer_admin_view

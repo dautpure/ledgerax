@@ -129,8 +129,8 @@ class JoinDecisionForm(StyledFormMixin, forms.Form):
     role = forms.ChoiceField(
         choices=Membership.Role.choices,
         initial=Membership.Role.MEMBER,
-        help_text="Owner: everything. Accountant and Member: day-to-day bookkeeping. "
-        "Read-only: can look, not change.",
+        help_text="Owner: everything. Member: day-to-day bookkeeping. Accountant: also payroll "
+        "and year-end, or only looking. Read-only: can look, not change, no payroll.",
     )
 
     def __init__(self, *args: Any, companies: list[Company], **kwargs: Any) -> None:

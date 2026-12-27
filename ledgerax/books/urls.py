@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from ledgerax.books import vat_views, views, year_views
+from ledgerax.books import audit_file_views, vat_views, views, year_views
 
 app_name = "books"
 
@@ -12,6 +12,12 @@ urlpatterns = [
     path("ledger/entries/<int:pk>/", views.entry_detail, name="entry"),
     path("ledger/entries/<int:pk>/reverse/", views.entry_reverse, name="entry_reverse"),
     path("ledger/trial-balance/", views.trial_balance, name="trial_balance"),
+    path("ledger/audit-file/", audit_file_views.audit_files, name="audit_files"),
+    path(
+        "ledger/audit-file/<int:year>/download/",
+        audit_file_views.audit_file_download,
+        name="audit_file_download",
+    ),
     path("vat/", vat_views.vat_returns, name="vat_returns"),
     path("vat/<int:year>/q<int:quarter>/", vat_views.vat_period, name="vat_period"),
     path("vat/<int:year>/q<int:quarter>/finalise/", vat_views.vat_finalise, name="vat_finalise"),

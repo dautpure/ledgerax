@@ -1,0 +1,42 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Invite accountant{% endblock %}
+{% block crumb %}Invite accountant{% endblock %}
+{% block content %}
+<div class="mb-6"><p class="text-[13px] font-medium text-neutral-500"><a href="{% url 'web:users' %}" class="hover:text-neutral-700">Users &amp; access</a></p>
+  <h1 class="page-title mt-1">Invite your accountant</h1>
+  <p class="page-subtitle">They get their own login by e-mail and see the books as they are now.{% if accountants_free %} An accountant does not count as a user of your plan.{% endif %}</p></div>
+<form method="post" class="card max-w-3xl">{% csrf_token %}
+  <div class="card-body space-y-6">
+    {% include "web/_form_errors.html" %}
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {% include "web/_field.html" with field=form.email wrap="sm:col-span-2" %}
+      {% include "web/_field.html" with field=form.first_name %}
+      {% include "web/_field.html" with field=form.last_name %}
+    </section>
+    <fieldset class="border-t border-neutral-100 pt-6">
+      <legend class="eyebrow float-left mb-3 w-full">{{ form.role.label }}</legend>
+      <div class="clear-both space-y-3 text-sm">
+        {% for option in form.role %}
+        <label for="{{ option.id_for_label }}" class="flex items-start gap-2.5 text-neutral-800">{{ option.tag }}
+          <span class="font-medium text-neutral-900">{{ option.choice_label }}<span class="block text-xs font-normal text-neutral-500">{% if option.data.value == "accountant_read" %}Sees everything, including payroll, and can download the audit file. Can't change anything.{% else %}Also books entries, runs payroll and closes the year.{% endif %}</span></span></label>
+        {% endfor %}
+        {% for e in form.role.errors %}<p class="text-xs font-medium text-danger-text">{{ e }}</p>{% endfor %}
+      </div>
+    </fieldset>
+    <fieldset class="border-t border-neutral-100 pt-6">
+      <legend class="eyebrow float-left mb-3 w-full">{{ form.companies.label }}</legend>
+      <div class="clear-both space-y-2 text-sm">
+        {% for option in form.companies %}
+        <label for="{{ option.id_for_label }}" class="flex items-center gap-2.5 text-neutral-900">{{ option.tag }} {{ option.choice_label }}</label>
+        {% empty %}<p class="text-neutral-500">Your account has no companies yet.</p>{% endfor %}
+        {% for e in form.companies.errors %}<p class="text-xs font-medium text-danger-text">{{ e }}</p>{% endfor %}
+      </div>
+    </fieldset>
+  </div>
+  <div class="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <a href="{% url 'web:users' %}" class="btn btn-secondary">Cancel</a>
+    <button class="btn btn-primary">Send invitation</button>
+  </div>
+</form>
+{% endblock %}

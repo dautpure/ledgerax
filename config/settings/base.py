@@ -187,6 +187,9 @@ MAILERS = {"default": {"BACKEND": "ledgerax.core.mail.RedirectingEmailBackend"}}
 LEDGERAX_EMAIL_REDIRECT_TO = env("LEDGERAX_EMAIL_REDIRECT_TO", default="")
 #: Self sign-up at /signup/. Off in production until go-live (see prod.py).
 LEDGERAX_SIGNUP_ENABLED = env.bool("LEDGERAX_SIGNUP_ENABLED", default=True)
+#: Accountants (people with only an accountant role) don't count toward a
+#: plan's user limit. Set to false to count them like everyone else.
+LEDGERAX_ACCOUNTANTS_FREE = env.bool("LEDGERAX_ACCOUNTANTS_FREE", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Ledgerax <no-reply@ledgerax.test>")
 #: Public address of the app, e.g. https://app.ledgerax.nl, for links in
 #: e-mails sent by background jobs (no request to take the host from).

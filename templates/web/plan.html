@@ -6,7 +6,7 @@
 <div class="mb-6">
   <p class="text-[13px] font-medium text-neutral-500">{{ tenant.account.name }}</p>
   <h1 class="page-title mt-1">Plan</h1>
-  <p class="page-subtitle">Each plan includes everything in the one before it. You use {{ usage.companies }} compan{{ usage.companies|pluralize:"y,ies" }} and {{ usage.users }} user{{ usage.users|pluralize }}. Limits are shown but not enforced yet.</p>
+  <p class="page-subtitle">Each plan includes everything in the one before it. You use {{ usage.companies }} compan{{ usage.companies|pluralize:"y,ies" }} and {{ usage.users }} user{{ usage.users|pluralize }}{% if usage.accountants %}, plus {{ usage.accountants }} accountant{{ usage.accountants|pluralize }} for free{% endif %}. Limits are shown but not enforced yet.</p>
 </div>
 <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
   {% for p, over in plans %}

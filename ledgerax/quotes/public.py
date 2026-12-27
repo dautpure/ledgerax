@@ -21,6 +21,7 @@ from ledgerax.quotes import services
 from ledgerax.quotes.forms import PublicAcceptForm, PublicDeclineForm
 from ledgerax.quotes.models import Quote
 from ledgerax.sales.services import vat_breakdown
+from ledgerax.tenancy.models import AccountUser
 
 logger = logging.getLogger(__name__)
 
@@ -92,8 +93,11 @@ def _page(request: HttpRequest, quote: Quote) -> HttpResponse:
     decline = PublicDeclineForm(initial=initial, prefix="decline")
     problem = ""
     own_account = getattr(request.tenant, "account", None)  # type: ignore[attr-defined]
-    # A colleague of the seller sees what the client sees, but can't sign for them.
-    preview = own_account is not None and own_account.pk == quote.account_id
+    # A colleague of the seller sees what the client sees, but can't sign for them. That
+    # includes an accountant who has another customer's books open at the moment.
+    preview = (own_account is not None and own_account.pk == quote.account_id) or (
+        AccountUser.objects.filter(account_id=quote.account_id, user=request.user.pk).exists()
+    )
     if request.method == "POST" and preview:
         problem = "You are signed in at the seller, so you can't answer for the customer here."
     elif request.method == "POST":

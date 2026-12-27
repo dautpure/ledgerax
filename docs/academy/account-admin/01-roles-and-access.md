@@ -24,5 +24,5 @@ that lets them do their work, only in the companies they work in.
 ## Check yourself
 
 <details><summary>Which roles can see payroll?</summary>
-Owners, accountants and customer admins.
+Owners, accountants (also read-only ones) and customer admins.
 </details>
