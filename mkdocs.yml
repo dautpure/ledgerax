@@ -59,7 +59,9 @@ nav:
       - Sales:
           - Customers and suppliers: help/customers-and-suppliers.md
           - Products and services: help/products-and-services.md
+          - Quotes: help/quotes.md
           - Invoices: help/invoices.md
+          - Recurring invoices: help/recurring-invoices.md
           - Credit notes: help/credit-notes.md
           - Timesheets: help/timesheets.md
           - Hours criterion (urencriterium): help/hours-criterion.md
@@ -121,6 +123,11 @@ nav:
           - 4. Correct an invoice with a credit note: academy/invoicing/04-correct-with-a-credit-note.md
           - 5. Get paid and chase late payers: academy/invoicing/05-get-paid.md
           - 6. Your own design, terms and credit check: academy/invoicing/06-design-terms-credit.md
+      - Quotes and fixed fees:
+          - Overview: academy/quotes-and-fixed-fees/index.md
+          - 1. Agree on the price first: academy/quotes-and-fixed-fees/01-why-a-quote.md
+          - 2. Send a quote and invoice it: academy/quotes-and-fixed-fees/02-send-and-invoice.md
+          - 3. Bill a fixed fee automatically: academy/quotes-and-fixed-fees/03-fixed-fees.md
       - From hours to invoice:
           - Overview: academy/time-to-invoice/index.md
           - 1. Why track time: academy/time-to-invoice/01-why-track-time.md
@@ -212,6 +219,8 @@ nav:
       - Customers and suppliers: reference/crm.md
       - Products and services: reference/catalog.md
       - Invoices: reference/sales.md
+      - Quotes: reference/quotes.md
+      - Recurring invoices: reference/recurring.md
       - Timesheets: reference/timesheets.md
       - Bills and expenses: reference/purchases.md
       - Bank and VAT returns: reference/bank.md

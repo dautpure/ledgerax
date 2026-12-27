@@ -37,6 +37,10 @@ finished transfer and one still in transit. The statement balances agree with
 the books once every line is matched. A few lines stay unmatched on purpose. The holding and the
 first operating B.V. form a VAT unity.
 
+`ledgerax/demo/quotes_demo.py` adds six quotes per operating company, one in
+each status, and three recurring invoices; the monthly one is due today and has
+made its first draft.
+
 `ledgerax/demo/attachments_demo.py` attaches small generated PDFs (marked
 *DEMO DOCUMENT*) to a few bills and expenses, one customer and each
 operating B.V. *Delete all demo data* removes the attachment rows; on staging

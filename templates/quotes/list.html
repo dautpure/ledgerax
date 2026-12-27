@@ -1,0 +1,54 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Quotes{% endblock %}
+{% block crumb %}Quotes{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Quotes</h1>
+    <p class="page-subtitle">Send a link, let your customer accept online, then turn the quote into an invoice.</p>
+  </div>
+  {% if can_write %}<a href="{% url 'quotes:create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New quote</a>{% endif %}
+</div>
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <nav class="flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Filter by status">
+    {% for value, label in tabs %}
+    <a href="?status={{ value }}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if status == value %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <form method="get" class="flex items-center gap-2">
+    <input type="hidden" name="status" value="{{ status }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Number, subject or customer" aria-label="Search quotes" class="input h-9 w-64">
+  </form>
+</div>
+
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Number</th><th>Subject</th><th>Customer</th><th>Date</th><th>Valid until</th><th>Status</th><th class="num">Excl. VAT</th><th class="num">Total</th></tr></thead>
+    <tbody>
+      {% for d in quotes %}
+      <tr>
+        <td><a href="{% url 'quotes:detail' d.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ d.number|default:"Draft" }}</a></td>
+        <td class="text-neutral-700">{{ d.title }}</td>
+        <td class="text-neutral-700">{{ d.contact.name }}</td>
+        <td class="text-neutral-600 tabular-nums">{{ d.issue_date|date:"d-m-Y" }}</td>
+        <td class="tabular-nums {% if d.is_expired %}font-medium text-danger-text{% else %}text-neutral-600{% endif %}">{{ d.valid_until|date:"d-m-Y" }}</td>
+        <td><span class="badge {{ d.display_status|status_badge }}">{{ d.display_status }}</span></td>
+        <td class="num text-neutral-600">{{ d.subtotal|eur }}</td>
+        <td class="num font-medium">{{ d.total|eur }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8"><div class="empty"><span class="empty-icon">{% icon 'pencil' 'size-5' %}</span>
+        <p class="mt-4 text-sm font-semibold text-neutral-900">No quotes here</p>
+        {% if can_write %}<p class="mt-1 text-sm text-neutral-500">Make a quote, send its link and see here when your customer accepts.</p>{% endif %}
+      </div></td></tr>
+      {% endfor %}
+    </tbody>
+    {% if quotes %}
+    <tfoot><tr><td colspan="6" class="px-4 py-3 text-right text-[13px] font-medium text-neutral-500">Total of quotes shown, excl. VAT</td><td class="num px-4 py-3 font-semibold">{{ total|eur }}</td><td></td></tr></tfoot>
+    {% endif %}
+  </table>
+</div>
+{% endblock %}

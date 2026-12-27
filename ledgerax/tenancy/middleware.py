@@ -27,7 +27,7 @@ from ledgerax.tenancy.context import TenantContext, company_session_key, resolve
 from ledgerax.tenancy.impersonation import is_platform_path
 
 #: Paths a platform admin may use outside the platform area.
-_PLATFORM_USER_PATHS = ("/static/", "/oidc/", "/logout/", "/login/", "/healthz")
+_PLATFORM_USER_PATHS = ("/static/", "/oidc/", "/logout/", "/login/", "/healthz", "/offer/")
 
 
 class TenantContextMiddleware:

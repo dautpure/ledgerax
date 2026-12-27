@@ -1,0 +1,47 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{% if quote %}Edit {{ quote }}{% else %}New quote{% endif %}{% endblock %}
+{% block crumb %}{% if quote %}{{ quote }}{% else %}New quote{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500"><span class="badge badge-draft">Draft</span></p>
+  <h1 class="page-title mt-2">{% if quote %}Edit quote{% if quote.number %} {{ quote.number }}{% endif %}{% else %}New quote{% endif %}</h1>
+  <p class="page-subtitle">Prices are excluding VAT. Your customer sees the VAT and the total.</p>
+</div>
+<form method="post" class="space-y-6">{% csrf_token %}
+  {% include "web/_form_errors.html" %}
+  <section class="card"><div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-4">
+    {% include "web/_field.html" with field=form.contact wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.issue_date %}
+    {% include "web/_field.html" with field=form.valid_until %}
+    {% include "web/_field.html" with field=form.title wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.reference wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.intro wrap="sm:col-span-4" %}
+  </div></section>
+
+  <section class="card overflow-hidden" data-formset="{{ formset.prefix }}" data-prefill='{"description": "description", "price": "unit_price", "rate": "tax_rate", "account": "revenue_account"}'>
+    {{ formset.management_form }}
+    {% for e in formset.non_form_errors %}<p class="alert-error m-4">{{ e }}</p>{% endfor %}
+    <table class="table">
+      <thead><tr><th class="w-44">Item</th><th class="w-[28%]">Description</th><th class="w-24 text-right">Qty</th><th class="w-32 text-right">Price</th><th class="w-56">VAT</th><th>Revenue account</th><th class="w-10"><span class="sr-only">Remove</span></th></tr></thead>
+      <tbody data-formset-body>
+        {% for f in formset %}{% include "sales/_line_row.html" with f=f %}{% endfor %}
+      </tbody>
+    </table>
+    <template>{% include "sales/_line_row.html" with f=formset.empty_form %}</template>
+    <div class="border-t border-neutral-100 px-4 py-3"><button type="button" class="btn btn-ghost btn-sm" data-formset-add>{% icon 'plus' 'size-4' %} Add line</button></div>
+  </section>
+
+  <section class="card"><div class="card-body">{% include "web/_field.html" with field=form.terms %}</div></section>
+
+  <div class="flex flex-wrap justify-end gap-2">
+    <a href="{% if quote %}{% url 'quotes:detail' quote.pk %}{% else %}{% url 'quotes:list' %}{% endif %}" class="btn btn-secondary">Cancel</a>
+    <button class="btn btn-secondary" name="save">Save draft</button>
+    <button class="btn btn-primary" name="send" value="1">Save and get the link</button>
+  </div>
+</form>
+{{ item_data|json_script:"item-data" }}
+{{ contact_rates|json_script:"contact-rates" }}
+{% include "sales/_lines_script.html" %}
+{% include "catalog/_line_prefill_script.html" %}
+{% endblock %}

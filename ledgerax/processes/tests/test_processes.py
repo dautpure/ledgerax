@@ -164,9 +164,9 @@ def test_status_done_and_ongoing(ops):
 
 def test_coming_soon_and_counts(ops):
     board = build_board(ops, modules_for(ops), TODAY)
-    quote = _row(board, "send-quote")
-    assert quote.state == "coming_soon" and quote.start_url == ""
-    assert "soon" in quote.filters
+    peppol = _row(board, "e-invoicing")
+    assert peppol.state == "coming_soon" and peppol.start_url == ""
+    assert "soon" in peppol.filters
     assert board.coming_soon == sum(1 for r in board.rows if not r.process.built)
     assert board.needs_action == board.overdue + board.due >= 1
     assert [s.title for s in board.sections] == [
@@ -237,7 +237,7 @@ def test_detail_panel_htmx_and_full_page(client, two_tenants):
     page = client.get(url).content.decode()
     assert 'id="process-detail"' in page and "Process timeline" in page
     assert client.get(reverse("processes:detail", args=["income-tax"])).status_code == 404
-    soon = client.get(reverse("processes:detail", args=["send-quote"]), HTTP_HX_REQUEST="true")
+    soon = client.get(reverse("processes:detail", args=["e-invoicing"]), HTTP_HX_REQUEST="true")
     assert "Ask for it" in soon.content.decode()
 
 

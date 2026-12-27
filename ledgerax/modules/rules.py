@@ -74,7 +74,7 @@ class Module:
 MODULES: tuple[Module, ...] = (
     Module(
         "sales",
-        "Sales: customers, invoices, credit notes",
+        "Sales: customers, quotes, invoices, credit notes",
         needs={"sells_to_customers": True},
         why="Switch on Sells to customers.",
     ),
