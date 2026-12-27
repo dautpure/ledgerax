@@ -151,10 +151,10 @@ SECTIONS: tuple[Section, ...] = (
     ),
     Section(
         "sales",
-        "Invoices and credit notes",
-        "Sales invoices and credit notes of every customer.",
+        "Quotes and invoices",
+        "Quotes, sales invoices, recurring invoices and credit notes of every customer.",
         "document",
-        models=("sales.invoice",),
+        models=("sales.invoice", "quotes.quote", "recurring.recurringinvoice"),
     ),
     Section(
         "purchases",

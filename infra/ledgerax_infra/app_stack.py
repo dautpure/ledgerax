@@ -133,7 +133,7 @@ class AppStack(Stack):
     Every task has two containers: ``migrate`` runs ``manage.py
     migrate_locked`` (advisory-locked, so concurrent tasks are safe) and exits;
     ``web`` starts only after it succeeds. A scheduled task runs the daily
-    jobs (compliance reminders at 06:00 UTC) with the web container's
+    jobs (recurring invoices and compliance reminders at 06:00 UTC) with the web container's
     settings and database login. The image tag is the git SHA passed
     as ``-c imageTag=<sha>``, so deploying an older tag is a rollback. The ECS
     deployment circuit breaker rolls back automatically when the new tasks
@@ -839,7 +839,7 @@ class AppStack(Stack):
         host: str,
         site_url: str,
     ) -> None:
-        """Run ``send_compliance_reminders`` every day at 06:00 UTC on Fargate.
+        """Run ``run_daily_jobs`` every day at 06:00 UTC on Fargate.
 
         Args:
             cluster: The ECS cluster.
@@ -863,7 +863,7 @@ class AppStack(Stack):
         task.add_container(
             "reminders",
             image=image,
-            command=["python", "manage.py", "send_compliance_reminders"],
+            command=["python", "manage.py", "run_daily_jobs"],
             environment={**env, "DJANGO_ALLOWED_HOSTS": host, "LEDGERAX_SITE_URL": site_url},
             secrets=secrets,
             logging=ecs.LogDriver.aws_logs(stream_prefix="jobs", log_group=log_group),

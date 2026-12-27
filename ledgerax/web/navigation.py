@@ -75,7 +75,15 @@ NAVIGATION: tuple[NavSection, ...] = (
             NavItem(
                 "Products & services", "items", "tag", url_name="catalog:items", module="sales"
             ),
+            NavItem("Quotes", "quotes", "pencil", url_name="quotes:list", module="sales"),
             NavItem("Invoices", "invoices", "document", url_name="sales:invoices", module="sales"),
+            NavItem(
+                "Recurring invoices",
+                "recurring",
+                "repeat",
+                url_name="recurring:list",
+                module="sales",
+            ),
             NavItem(
                 "Credit notes",
                 "credit-notes",

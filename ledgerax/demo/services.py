@@ -38,6 +38,7 @@ from ledgerax.demo.factories import (
 )
 from ledgerax.demo.owner_demo import seed_company_owner
 from ledgerax.demo.payroll_demo import seed_company_payroll
+from ledgerax.demo.quotes_demo import seed_company_quotes
 from ledgerax.demo.receipts_demo import seed_company_receipts
 from ledgerax.payroll.models import Employee
 from ledgerax.plans.models import Plan
@@ -251,6 +252,7 @@ def _seed_account() -> DemoSummary:
     for company in operating:
         c = seed_company_books(company, owner)  # type: ignore[arg-type]
         books = BooksCounts(*(getattr(books, f) + getattr(c, f) for f in vars(books)))
+        seed_company_quotes(company, owner)  # type: ignore[arg-type]
     # The first werk-BV owns its office, a van and leases a car (OZB and road tax).
     seed_company_assettax(werk_bvs[0], owner)  # type: ignore[arg-type]
     # The holding and the first werk-BV file VAT together (btw-eenheid).

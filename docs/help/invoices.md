@@ -2,7 +2,7 @@
 title: Invoices
 summary: Bill a customer with a legally correct, gap-free numbered invoice that posts itself to the books and the VAT quarter.
 section: Sales
-order: 3
+order: 4
 screens: [sales:invoices, sales:create, sales:detail, sales:edit, sales:print]
 keywords: [factuur, facturen, verkoopfactuur, sales invoice, factuurnummer, debiteuren, receivable, finalise, qr-code, betaal-qr, payment QR]
 ---
@@ -112,4 +112,7 @@ Finalising cannot be undone. It:
   again.
 * *Paid another way* → **Mark paid** is only for a payment that will never
   show on a bank statement, such as cash.
+* Same invoice every month? Click **Make recurring** on a final invoice. See
+  [Recurring invoices](recurring-invoices.md). An accepted [quote](quotes.md)
+  becomes a draft invoice with one click.
 * **Credit** on a final invoice starts a [credit note](credit-notes.md).
