@@ -57,12 +57,21 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
   the percentage when saved), `post_entry` (the only way to write to the ledger), reports,
   and the XAF 4.0 audit file (`audit_file.py`, schema in `books/tests/schemas`)
 - `ledgerax/catalog`: products and services (`Item`) with default price, tax rate and account for line prefill
-- `ledgerax/crm`: customers and suppliers; `ledgerax/sales`: invoices and credit notes; `ledgerax/timesheets`: time to invoice;
+- `ledgerax/quotes`: quotes with a public accept page (`public.py`, link = account id + secret, no RLS bypass);
+  `ledgerax/recurring`: schedules that make invoices (`run_daily_jobs`, 06:00 UTC; one run per date). Lines of both
+  extend `sales/lines.py` `SalesLine`; `copy_lines` turns them into invoice lines
+- `ledgerax/crm`: customers and suppliers; `ledgerax/sales`: invoices and credit notes (`layout.py` builds the
+  `PrintDocument` that `sales/print.html` prints, `texts.py` the Dutch/English texts, `InvoiceSettings` the design,
+  `credit.py` the credit check); `ledgerax/timesheets`: time to invoice;
   `ledgerax/purchases`: bills and expenses; `ledgerax/bank`: statement import (CSV, CAMT.053, MT940; `statement_files.py`), bank
   links (`BankMatch`), transfers via 1190 Money in transit, balance checks (`reconcile.py`) and the Match buttons
   (never automatic, never overwrite a link). VAT returns, locking and btw-eenheid live in
   `books/vat_return.py`. Module screens use `ledgerax.web.access.company_view`
-- `ledgerax/payroll`: employees, pay runs and payslips (`calc.py`, rates per year in `rates.py`), wage tax return
+- `ledgerax/mileage`: mileage log: vehicles (`Car`, linked by plate to the road tax register), trips, allowance per km
+  for private vehicles (`rates.py`, booked on 4220), odometer/500 km check for business vehicles (`car_log`, feeds private
+  use), free PDOK address lookup (`lookup.py`; no paid map service)
+- `ledgerax/payroll`: employees, pay runs and payslips (`calc.py`, rates per year in `rates.py`), travel at the company's own
+  km rate (`PayrollProfile.km_rate`; above the legal maximum it is taxed as wage), wage tax return
   figures (prepared, never filed), jaaropgave, WKR, DGA customary salary (`dga.py`) and the group management fee
   (`fees.py`: draft invoice in the provider, draft bill in the client; no VAT inside a VAT unity, code `SFE`).
   Payroll screens (own sidebar section) are open only to owners, accountants and customer admins (`TenantContext.sees_payroll`).

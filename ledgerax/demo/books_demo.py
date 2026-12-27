@@ -25,7 +25,7 @@ from ledgerax.demo.factories import fake
 from ledgerax.purchases.models import Bill, BillLine, Expense
 from ledgerax.purchases.services import approve_bill, post_expense
 from ledgerax.sales.models import Invoice, InvoiceLine
-from ledgerax.sales.services import create_credit_note, finalise
+from ledgerax.sales.services import create_credit_note, finalise, recalculate
 from ledgerax.tenancy.models import Company
 from ledgerax.timesheets.models import TimeEntry
 from ledgerax.timesheets.services import invoice_time
@@ -127,6 +127,13 @@ def _contacts(company: Company) -> tuple[list[Contact], list[tuple[Contact, tupl
             contact=c, name=fake.name(), role="Accounts payable", email=c.email, is_primary=True
         )
         customers.append(c)
+    # One customer pays at month end, one has room left, and the customer of the
+    # draft invoice goes over their limit with it.
+    customers[0].payment_terms_basis = Contact.TermsBasis.END_OF_MONTH
+    customers[1].credit_limit = D("50000.00")
+    customers[5].credit_limit = D("750.00")
+    for c in (customers[0], customers[1], customers[5]):
+        c.save(update_fields=["payment_terms_basis", "credit_limit"])
     suppliers = [
         (
             Contact.objects.create(
@@ -300,6 +307,7 @@ def seed_company_books(company: Company, owner: User, today: dt.date | None = No
         unit_price=D("110.00"),
         tax_rate=rate(customers[5].sales_vat_code),
     )
+    recalculate(draft)
     counts.invoices += 1
 
     # Monthly bills from each supplier; the latest month still open.

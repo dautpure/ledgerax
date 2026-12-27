@@ -110,9 +110,22 @@ SALES: tuple[Process, ...] = (
         "Offer with price, scope and validity that becomes an invoice once accepted.",
         "Per deal",
         document=Document("Offerte", "Quote", "Sets the price and terms before the work starts."),
+        why="An accepted quote settles price and scope, so there is no argument afterwards.",
+        steps=(
+            Step(
+                "Make the quote and send the link",
+                "Sales → Quotes → New quote.",
+                "quotes:list",
+                "Quotes",
+            ),
+            Step("The customer accepts online", "You see who accepted and when."),
+            Step("Turn it into an invoice", "Click Make invoice on the accepted quote."),
+        ),
+        url_name="quotes:list",
+        start_label="Quotes",
+        badge="Per deal",
         module="sales",
-        built=False,
-        keywords=("offerte",),
+        keywords=("offerte", "akkoord"),
     ),
     Process(
         "recurring-invoices",
@@ -120,9 +133,24 @@ SALES: tuple[Process, ...] = (
         "Sales",
         "Subscriptions, retainers and rent invoiced automatically each period.",
         "Monthly or yearly",
-        document=Document("Periodieke factuur", "Recurring invoice"),
+        why="The same invoice every month costs time, and a forgotten one costs money.",
+        document=Document(
+            "Periodieke factuur", "Recurring invoice", "Bills an agreed amount each period."
+        ),
+        steps=(
+            Step(
+                "Set up the customer, lines and dates",
+                "Sales → Recurring invoices → New.",
+                "recurring:list",
+                "Recurring invoices",
+            ),
+            Step("Check and finalise each draft", "Or let Ledgerax finalise it for you."),
+            Step("Send the invoice", "Open it, click Print / PDF and send the PDF."),
+        ),
+        url_name="recurring:list",
+        start_label="Recurring invoices",
+        badge="Each period",
         module="sales",
-        built=False,
         keywords=("abonnement", "periodiek"),
     ),
     Process(
@@ -707,6 +735,24 @@ TEAM: tuple[Process, ...] = (
         module="income_tax",
         forms=INCOME_TAX,
         keywords=("urencriterium",),
+    ),
+    Process(
+        "mileage-log",
+        "Keep the mileage log",
+        "Team",
+        "Every business trip with a private vehicle, and every trip with a business vehicle.",
+        "After every trip; book the allowance monthly or yearly",
+        why="Private vehicle: a cost per business kilometre. Business vehicle: proof of at most "
+        "500 private kilometres a year.",
+        document=Document("Rittenregistratie", "Mileage log"),
+        steps=(
+            Step("Log the trip", "Team → Mileage log.", "mileage:log", "Mileage log"),
+            Step("Book the allowance", "Private vehicles: click Book on the mileage log."),
+        ),
+        url_name="mileage:log",
+        start_label="Mileage log",
+        badge="After every trip",
+        keywords=("kilometerregistratie", "rittenregistratie", "kilometervergoeding", "auto"),
     ),
     Process(
         "dba-check",

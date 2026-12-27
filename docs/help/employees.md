@@ -40,8 +40,9 @@ and pension. The employee record holds exactly those facts.
    salary above the franchise; the 30% ruling and its end date; the car's
    list price, whether it is zero-emission and what the employee pays for
    private use.
-7. **Tax-free allowances**: usual kilometres and working-from-home days per
-   month.
+7. **Travel and home allowances**: usual kilometres and working-from-home days
+   per month. The rate per kilometre is a company setting; see
+   [Payroll](payroll.md).
 8. Click **Save**. Check: the employee is in the list with their salary.
 
 ### Copy of ID, contract and other files

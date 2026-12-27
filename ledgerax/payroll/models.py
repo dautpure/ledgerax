@@ -7,6 +7,7 @@ from decimal import Decimal
 from typing import Any, ClassVar
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
@@ -61,6 +62,8 @@ class PayrollProfile(TenantModel):
             yearly notice; empty uses the average rate.
         holiday_pay_month: Month in which the reserved holiday allowance is paid.
         pay_day: Day of the month salaries are paid.
+        km_rate: What the company pays its employees per kilometre. The part
+            above the year's tax-free maximum is taxed as wage.
     """
 
     company = models.OneToOneField(Company, on_delete=models.CASCADE, related_name="payroll")
@@ -85,6 +88,18 @@ class PayrollProfile(TenantModel):
         "Holiday allowance paid in month", default=5
     )
     pay_day = models.PositiveSmallIntegerField("Salary paid on day", default=25)
+    km_rate = models.DecimalField(
+        "Travel allowance per km (€)",
+        max_digits=4,
+        decimal_places=2,
+        default=Decimal("0.23"),
+        db_default=Decimal("0.23"),
+        validators=[
+            MinValueValidator(Decimal(0)),
+            MaxValueValidator(Decimal(1), "Enter euros per kilometre, for example 0.23."),
+        ],
+        help_text="What you pay employees per kilometre, in euros. For example 0.19 or 0.23.",
+    )
 
     def __str__(self) -> str:
         """Return e.g. "Payroll Holding B.V."."""
@@ -134,7 +149,7 @@ class Employee(TenantModel):
             for private use.
         car_electric: The car has zero emissions (lower addition).
         car_contribution: What the employee pays per month for private use.
-        travel_km: Commuting and business kilometres per month paid tax-free.
+        travel_km: Commuting and business kilometres paid per month.
         home_days: Working-from-home days per month paid tax-free.
         iban: Bank account for the net salary.
         notes: Free text.
@@ -209,7 +224,7 @@ class Employee(TenantModel):
     car_electric = models.BooleanField("Zero-emission car", default=False)
     car_contribution = _money("Own contribution for the car per month")
     travel_km = models.DecimalField(
-        "Tax-free kilometres per month", max_digits=8, decimal_places=1, default=Decimal(0)
+        "Kilometres paid per month", max_digits=8, decimal_places=1, default=Decimal(0)
     )
     home_days = models.PositiveSmallIntegerField("Working-from-home days per month", default=0)
     iban = models.CharField("IBAN", max_length=34, blank=True)
@@ -352,8 +367,11 @@ class Payslip(TenantModel):
         aof: Employer disability premium.
         whk: Employer return-to-work premium.
         zvw: Employer health insurance levy.
-        travel_km: Tax-free kilometres this month.
+        travel_km: Kilometres paid this month.
+        travel_rate: Company rate per kilometre used; zero on payslips made
+            before the rate was a setting.
         travel_allowance: Tax-free travel allowance.
+        travel_taxed: Travel allowance above the tax-free maximum, taxed as wage.
         home_days: Working-from-home days this month.
         home_allowance: Tax-free working-from-home allowance.
         other_allowance: Other tax-free cost reimbursements.
@@ -391,9 +409,13 @@ class Payslip(TenantModel):
     whk = _money()
     zvw = _money()
     travel_km = models.DecimalField(
-        "Tax-free kilometres", max_digits=8, decimal_places=1, default=Decimal(0)
+        "Kilometres paid", max_digits=8, decimal_places=1, default=Decimal(0)
+    )
+    travel_rate = models.DecimalField(
+        max_digits=4, decimal_places=2, default=Decimal(0), db_default=Decimal(0)
     )
     travel_allowance = _money()
+    travel_taxed = _money(db_default=ZERO)
     home_days = models.PositiveSmallIntegerField("Working-from-home days", default=0)
     home_allowance = _money()
     other_allowance = _money("Other tax-free reimbursements")
@@ -422,8 +444,8 @@ class Payslip(TenantModel):
 
     @property
     def gross_total(self) -> Decimal:
-        """Salary, one-off pay and holiday allowance paid."""
-        return self.salary + self.bonus + self.holiday_paid
+        """Salary, one-off pay, holiday allowance and taxed travel allowance paid."""
+        return self.salary + self.bonus + self.holiday_paid + self.travel_taxed
 
     @property
     def tax_free_total(self) -> Decimal:
@@ -444,6 +466,7 @@ class Payslip(TenantModel):
             + self.holiday_accrual
             + self.employer_premiums
             + self.pension_employer
+            + self.travel_taxed
             + self.tax_free_total
         )
 

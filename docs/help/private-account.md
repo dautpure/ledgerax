@@ -25,7 +25,9 @@ Business assets you also use privately need a correction once a year:
   (bijtelling: 22%, or 18% up to € 30,000 for a fully electric car in 2026),
   but never more than the car costs. VAT on the private use is also due:
   **2.7% of the list price** (1.5% from the fifth year after first use), in
-  **box 1d** of the last VAT return of the year.
+  **box 1d** of the last VAT return of the year. With a complete
+  [mileage log](mileage-log.md) that shows at most 500 private kilometres
+  there is no addition, and the VAT can follow the real kilometres instead.
 * **Phone and internet**: the private share of the costs.
 
 ## How to do it in Ledgerax
@@ -48,7 +50,11 @@ Business assets you also use privately need a correction once a year:
    was on the books, and the year it was first used. Enter the private share
    of the phone. Click **Save**. Check: the *Correction* table shows the car
    addition, the phone share and the VAT.
-3. Click **Book**. One entry on 31 December takes the amount off the costs
+3. Do you keep a [mileage log](mileage-log.md) for the car? The card **From
+   the trip log** shows the private kilometres; click **Use it** to take over
+   the outcome. For VAT by the real kilometres, tick **VAT by the kilometres
+   in the trip log** and enter the VAT you deducted on the car this year.
+4. Click **Book**. One entry on 31 December takes the amount off the costs
    (4590) and adds the VAT to box 1d, against private withdrawals.
    Check: the Q4 VAT return shows the amount in box 1d.
 

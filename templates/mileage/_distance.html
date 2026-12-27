@@ -1,0 +1,6 @@
+{% load ui %}<div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
+  {% if known %}<span>Last time: <strong class="tabular-nums text-neutral-900">{{ known|km }} km</strong></span><button type="button" class="font-medium text-brand-600 hover:text-brand-700" data-use-km="{{ known|floatformat:'-1u' }}">Use it</button>
+  {% elif estimate %}<span>About <strong class="tabular-nums text-neutral-900">{{ estimate }} km</strong> (rough estimate, check it)</span><button type="button" class="font-medium text-brand-600 hover:text-brand-700" data-use-km="{{ estimate }}">Use it</button>
+  {% else %}<span>New route. Look up the distance or use the odometer.</span>{% endif %}
+  <a href="{{ route }}" target="_blank" rel="noopener noreferrer" class="ml-auto font-medium text-brand-600 hover:text-brand-700">See the route in Google Maps</a>
+</div>

@@ -267,6 +267,14 @@ def payslip_pdf(slip: Payslip, profile: PayrollProfile | None = None) -> bytes:
         rows.append(
             _row("Holiday allowance (vakantiegeld)", slip.holiday_paid, paid=slip.holiday_paid)
         )
+    if slip.travel_taxed:
+        rows.append(
+            _row(
+                "Travel allowance above the tax-free maximum",
+                slip.travel_taxed,
+                paid=slip.travel_taxed,
+            )
+        )
     if slip.car_addition:
         rows.append(_row("Company car addition (bijtelling)", slip.car_addition))
     if slip.pension_employee:
@@ -285,7 +293,9 @@ def payslip_pdf(slip: Payslip, profile: PayrollProfile | None = None) -> bytes:
         rows.append(_row("Own contribution company car", deduction=slip.car_contribution))
     if slip.travel_allowance:
         km = f"{slip.travel_km.normalize():f}"
-        rows.append(_row(f"Travel allowance, {km} km (tax-free)", paid=slip.travel_allowance))
+        # With a taxed part the tax-free row is not km x rate, so leave the rate out.
+        rate = f" at {eur(slip.travel_rate)}" if slip.travel_rate and not slip.travel_taxed else ""
+        rows.append(_row(f"Travel allowance, {km} km{rate} (tax-free)", paid=slip.travel_allowance))
     if slip.home_allowance:
         rows.append(
             _row(f"Working from home, {slip.home_days} days (tax-free)", paid=slip.home_allowance)

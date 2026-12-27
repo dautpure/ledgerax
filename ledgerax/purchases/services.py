@@ -130,7 +130,7 @@ def approve_bill(bill: Bill, user: User | None = None) -> Bill:
             user=user,
         )
         if bill.due_date is None:
-            bill.due_date = bill.bill_date + dt.timedelta(days=bill.contact.payment_terms_days)
+            bill.due_date = bill.contact.due_date_for(bill.bill_date)
         bill.journal_entry = entry
         bill.vat_period = entry.vat_period
         bill.status = Bill.Status.OPEN

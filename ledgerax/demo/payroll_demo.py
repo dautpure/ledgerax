@@ -83,6 +83,8 @@ def seed_company_payroll(
     for company in (holding, werk_bv):
         profile = services.profile_for(company)
         profile.payroll_tax_number = f"{fake.numerify('#########')}L01"
+        # The two companies pay a different amount per kilometre.
+        profile.km_rate = D("0.19") if company == werk_bv else D("0.23")
         profile.save()
         cp = compliance_profile(company)
         cp.runs_payroll, cp.has_management_fee = True, True

@@ -8,6 +8,7 @@ LEDGERAX_DEMO_TOOLS_ENABLED = True
 LEDGERAX_DEMO_IN_BACKGROUND = False
 LEDGERAX_RECEIPTS_IN_BACKGROUND = False
 LEDGERAX_RECEIPT_AI = "off"
+LEDGERAX_ADDRESS_LOOKUP = "off"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 STORAGES["staticfiles"]["BACKEND"] = "django.contrib.staticfiles.storage.StaticFilesStorage"
 DATABASES["default"]["CONN_MAX_AGE"] = 0

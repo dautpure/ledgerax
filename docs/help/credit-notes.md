@@ -2,7 +2,7 @@
 title: Credit notes
 summary: Correct or cancel a final invoice, fully or partly, with its own numbered credit note.
 section: Sales
-order: 4
+order: 6
 screens: [sales:credit_notes]
 keywords: [creditnota, creditfactuur, correction, correctie, refund, terugbetaling]
 ---

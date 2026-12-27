@@ -75,7 +75,15 @@ NAVIGATION: tuple[NavSection, ...] = (
             NavItem(
                 "Products & services", "items", "tag", url_name="catalog:items", module="sales"
             ),
+            NavItem("Quotes", "quotes", "pencil", url_name="quotes:list", module="sales"),
             NavItem("Invoices", "invoices", "document", url_name="sales:invoices", module="sales"),
+            NavItem(
+                "Recurring invoices",
+                "recurring",
+                "repeat",
+                url_name="recurring:list",
+                module="sales",
+            ),
             NavItem(
                 "Credit notes",
                 "credit-notes",
@@ -160,6 +168,7 @@ NAVIGATION: tuple[NavSection, ...] = (
             NavItem(
                 "Timesheets", "timesheets", "clock", url_name="timesheets:list", module="timesheets"
             ),
+            NavItem("Mileage log", "mileage", "car", url_name="mileage:log"),
             NavItem(
                 "Hours criterion", "hours", "clock", url_name="owner:hours", module="income_tax"
             ),
@@ -248,6 +257,13 @@ NAVIGATION: tuple[NavSection, ...] = (
         (
             NavItem("Companies", "companies", "building", url_name="web:companies"),
             NavItem("Company details", "company", "settings", url_name="web:company"),
+            NavItem(
+                "Invoice design",
+                "invoice-settings",
+                "document",
+                url_name="sales:settings",
+                module="sales",
+            ),
             NavItem("Users & access", "users", "users", url_name="web:users", admin_only=True),
             NavItem("Plan", "plan", "sparkles", url_name="web:plan", admin_only=True),
             NavItem("Tax rates", "tax-rates", "percent", url_name="books:tax_rates"),

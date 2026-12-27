@@ -244,7 +244,15 @@ def calculate(
     ruling_regular = min(money(ruling_regular), slip.ruling_allowance)
     ruling_special = slip.ruling_allowance - ruling_regular
 
-    regular = slip.salary + slip.car_addition - slip.pension_employee - ruling_regular
+    # Travel at the company's own rate; the part above the legal maximum is wage.
+    slip.travel_rate = profile.km_rate
+    travel = money(slip.travel_km * slip.travel_rate)
+    slip.travel_allowance = min(travel, money(slip.travel_km * rates.km_allowance))
+    slip.travel_taxed = travel - slip.travel_allowance
+
+    regular = (
+        slip.salary + slip.car_addition + slip.travel_taxed - slip.pension_employee - ruling_regular
+    )
     special_taxable = max(ZERO, special - ruling_special)
     annual = (max(D(0), regular) * 12).quantize(D(1), rounding=ROUND_DOWN)
     credits = e.apply_tax_credit
@@ -278,12 +286,12 @@ def calculate(
     slip.whk = pick("whk", slip.sv_wage * whk_rate / 100)
     slip.zvw = pick("zvw", slip.zvw_wage * rates.zvw_employer / 100)
 
-    slip.travel_allowance = money(slip.travel_km * rates.km_allowance)
     slip.home_allowance = money(slip.home_days * rates.home_allowance)
     slip.net_pay = (
         slip.salary
         + slip.bonus
         + slip.holiday_paid
+        + slip.travel_taxed
         + slip.tax_free_total
         - slip.wage_tax
         - slip.pension_employee

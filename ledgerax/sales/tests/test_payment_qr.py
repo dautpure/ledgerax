@@ -15,7 +15,7 @@ from ledgerax.sales.payment_qr import is_valid_iban, payment_qr
 from ledgerax.sales.services import create_credit_note, finalise, record_payment
 
 IBAN = "NL91 ABNA 0417 1643 00"
-CAPTION = "Scan to pay with your banking app"
+CAPTION = "Scan en betaal met uw bankapp"
 
 
 @pytest.fixture
@@ -91,7 +91,7 @@ def test_partly_paid_invoice_asks_for_the_rest(invoice, owner):
     qr = payment_qr(invoice)
     assert qr is not None and qr.amount == Decimal("149.50")
     page = owner.get(reverse("sales:print", args=[invoice.pk])).content.decode()
-    assert "€ 149,50 still open" in page
+    assert "€ 149,50 nog te betalen" in page
 
 
 def test_no_qr_when_there_is_nothing_to_pay(invoice):
@@ -118,7 +118,7 @@ def test_without_valid_iban_the_invoice_prints_without_qr(invoice, owner, iban):
     invoice.company.iban = iban
     invoice.company.save()
     page = owner.get(reverse("sales:print", args=[invoice.pk])).content.decode()
-    assert CAPTION not in page and "Please pay € 1.149,50" in page
+    assert CAPTION not in page and "Wij verzoeken u € 1.149,50" in page
     assert "no valid IBAN" in owner.get(reverse("sales:detail", args=[invoice.pk])).text
 
 

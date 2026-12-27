@@ -1,0 +1,27 @@
+{% extends "layouts/app.html" %}
+{% block title %}{% if car.pk %}{{ car }}{% else %}New vehicle{% endif %}{% endblock %}
+{% block crumb %}{% if car.pk %}{{ car }}{% else %}New vehicle{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500"><a href="{% url 'mileage:log' %}" class="hover:text-neutral-800">Mileage log</a></p>
+  <h1 class="page-title mt-1">{% if car.pk %}Edit vehicle{% else %}Add a vehicle to the log{% endif %}</h1>
+  <p class="page-subtitle">Private: you own or lease it yourself. Business: it is on the balance sheet of the business, or the business leases it.</p>
+</div>
+<form method="post" class="card max-w-3xl">{% csrf_token %}
+  <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-3">
+    {% if form.non_field_errors %}<div class="sm:col-span-3">{% include "web/_form_errors.html" %}</div>{% endif %}
+    {% include "web/_field.html" with field=form.ownership wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.kind %}
+    {% include "web/_field.html" with field=form.description wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.plate hide_optional=1 %}
+    {% include "web/_field.html" with field=form.driver wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.start_odometer hide_optional=1 %}
+    {% include "web/_field.html" with field=form.used_from %}
+    {% include "web/_field.html" with field=form.used_until %}
+  </div>
+  <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <div>{% if car.pk and can_write %}<button name="delete" value="1" class="btn btn-ghost btn-sm text-danger-text" formnovalidate onclick="return confirm('Remove this vehicle from the log?')">Remove</button>{% endif %}</div>
+    <div class="flex gap-2"><a href="{% url 'mileage:log' %}" class="btn btn-secondary">Cancel</a>{% if can_write %}<button class="btn btn-primary">Save</button>{% endif %}</div>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Recurring invoices{% endblock %}
+{% block crumb %}Recurring invoices{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Recurring invoices</h1>
+    <p class="page-subtitle">For retainers, subscriptions and rent. Ledgerax makes the invoice each morning it is due.{% if schedules %} Active now: {{ monthly|eur }} per month excl. VAT.{% endif %}</p>
+  </div>
+  {% if can_write %}
+  <div class="flex gap-2">
+    {% if due %}<form method="post" action="{% url 'recurring:run' %}">{% csrf_token %}<button class="btn btn-secondary">Create due invoices ({{ due }})</button></form>{% endif %}
+    <a href="{% url 'recurring:create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} New recurring invoice</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Customer</th><th>How often</th><th>Next invoice</th><th>On that date</th><th>Status</th><th class="num">Excl. VAT</th></tr></thead>
+    <tbody>
+      {% for s in schedules %}
+      <tr>
+        <td><a href="{% url 'recurring:detail' s.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ s.name }}</a>{% if s.problem %}<span class="block text-xs font-medium text-danger-text">{{ s.problem }}</span>{% endif %}</td>
+        <td class="text-neutral-700">{{ s.contact.name }}</td>
+        <td class="text-neutral-600">{{ s.get_every_months_display }}</td>
+        <td class="text-neutral-600 tabular-nums">{% if s.is_active %}{{ s.next_date|date:"d-m-Y" }}{% else %}—{% endif %}</td>
+        <td class="text-neutral-600">{% if s.on_due == "draft" %}Draft to check{% else %}Finalised{% endif %}</td>
+        <td><span class="badge {{ s.status|status_badge }}">{{ s.get_status_display }}</span></td>
+        <td class="num font-medium">{{ s.subtotal|eur }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7"><div class="empty"><span class="empty-icon">{% icon 'repeat' 'size-5' %}</span>
+        <p class="mt-4 text-sm font-semibold text-neutral-900">No recurring invoices yet</p>
+        {% if can_write %}<p class="mt-1 text-sm text-neutral-500">Set one up for a customer you bill the same amount every month, quarter or year.</p>{% endif %}
+      </div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -2,7 +2,7 @@
 title: Timesheets
 summary: Record the hours you work per customer and turn unbilled hours into an invoice in one click.
 section: Sales
-order: 5
+order: 7
 screens: [timesheets:list, timesheets:create, timesheets:edit]
 keywords: [uren, urenregistratie, hours, time, billable, declarabel, unbilled]
 ---

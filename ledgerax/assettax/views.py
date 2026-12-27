@@ -293,7 +293,12 @@ def vehicle_detail(request: HttpRequest, pk: int) -> HttpResponse:
         for start, end in vehicle.periods(add_months(today, -12), add_months(today, 6))
     ]
     periods.reverse()
-    context = {"vehicle": vehicle, "periods": periods, "today": today}
+    context = {
+        "vehicle": vehicle,
+        "periods": periods,
+        "today": today,
+        "mileage_car": vehicle.mileage_cars.first(),  # type: ignore[attr-defined]
+    }
     return shell(request, "assettax/vehicle.html", context, NAV)
 
 

@@ -1,0 +1,99 @@
+{% extends "layouts/app.html" %}
+{% load attachments %}
+{% load ui %}
+{% block title %}{{ quote }}{% endblock %}
+{% block crumb %}{{ quote }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="flex items-center gap-2 text-[13px] font-medium text-neutral-500"><span class="badge {{ quote.display_status|status_badge }}">{{ quote.display_status }}</span>{% if quote.version > 1 %}<span>Version {{ quote.version }}</span>{% endif %}</p>
+    <h1 class="page-title mt-2">{{ quote.number|default:"Draft" }} · {{ quote.title }}</h1>
+    <p class="page-subtitle">{{ quote.contact.name }} · {{ quote.issue_date|date:"j F Y" }} · valid until {{ quote.valid_until|date:"j F Y" }}{% if quote.reference %} · ref. {{ quote.reference }}{% endif %}</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="{% url 'quotes:print' quote.pk %}" target="_blank" class="btn btn-secondary">{% icon 'document' 'size-4 text-neutral-500' %} Print / PDF</a>
+    {% if can_write %}
+      {% if quote.is_draft %}
+        {% if not quote.number %}<form method="post" action="{% url 'quotes:delete' quote.pk %}" onsubmit="return confirm('Delete this draft?')">{% csrf_token %}<button class="btn btn-ghost">Delete draft</button></form>{% endif %}
+        <a href="{% url 'quotes:edit' quote.pk %}" class="btn btn-secondary">Edit</a>
+        <form method="post" action="{% url 'quotes:send' quote.pk %}">{% csrf_token %}<button class="btn btn-primary">Get the link</button></form>
+      {% else %}
+        <form method="post" action="{% url 'quotes:copy' quote.pk %}">{% csrf_token %}<button class="btn btn-secondary">Copy</button></form>
+        {% if quote.status != "accepted" %}<form method="post" action="{% url 'quotes:revise' quote.pk %}">{% csrf_token %}<button class="btn btn-secondary">Change</button></form>{% endif %}
+        {% if quote.status == "accepted" %}
+          <form method="post" action="{% url 'recurring:from_quote' quote.pk %}">{% csrf_token %}<button class="btn btn-secondary">{% icon 'repeat' 'size-4 text-neutral-500' %} Make recurring</button></form>
+          {% if not quote.invoice %}<form method="post" action="{% url 'quotes:invoice' quote.pk %}">{% csrf_token %}<button class="btn btn-primary">{% icon 'arrow-right' 'size-4' %} Make invoice</button></form>{% endif %}
+        {% endif %}
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <div class="space-y-6 lg:col-span-2">
+    {% if quote.intro %}<section class="card card-body text-sm whitespace-pre-line text-neutral-700">{{ quote.intro }}</section>{% endif %}
+    {% include "quotes/_lines_card.html" with subtotal=quote.subtotal total=quote.total empty="No lines yet. Edit the draft to add some." %}
+    {% if quote.terms %}<section class="card card-body text-sm whitespace-pre-line text-neutral-700">{{ quote.terms }}</section>{% endif %}
+  </div>
+
+  <div class="space-y-6">
+    {% if quote.is_open %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Send this link to your customer</h2></div>
+      <div class="space-y-3 px-5 py-4 text-sm">
+        <input id="quote-link" class="input font-mono text-xs" readonly value="{{ link }}" aria-label="Link for your customer" onclick="this.select()">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-primary btn-sm" data-copy="quote-link">Copy link</button>
+          <a href="{{ mailto }}" class="btn btn-secondary btn-sm">Open in my mail program</a>
+          <a href="{{ link }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">See what they see</a>
+        </div>
+        <p class="text-xs text-neutral-500">Ledgerax doesn't send the e-mail for you. Anyone with this link can read and accept the quote, so send it only to your customer.</p>
+        <p class="text-xs text-neutral-600">{% if quote.opened_at %}First opened on {{ quote.opened_at|date:"j F Y, H:i" }}.{% else %}Not opened yet.{% endif %}</p>
+      </div>
+    </section>
+    {% endif %}
+    {% if quote.status == "sent" and can_write %}
+    <details class="card group">
+      <summary class="card-header cursor-pointer list-none"><h2 class="card-title">Answered another way</h2><span class="text-xs text-neutral-500 group-open:hidden">Phone, e-mail or paper</span></summary>
+      <form method="post" action="{% url 'quotes:decide' quote.pk %}" class="space-y-3 px-5 py-4">{% csrf_token %}
+        {% include "web/_field.html" with field=decision_form.name %}
+        {% include "web/_field.html" with field=decision_form.note %}
+        <div class="flex gap-2"><button class="btn btn-secondary btn-sm" name="decision" value="accept">Mark accepted</button><button class="btn btn-ghost btn-sm" name="decision" value="decline">Mark declined</button></div>
+        <p class="text-xs text-neutral-500">Attach the e-mail or signed quote as proof.</p>
+      </form>
+    </details>
+    {% endif %}
+    {% if quote.decided_at %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">{{ quote.get_status_display }}</h2></div>
+      <dl class="divide-y divide-neutral-100 text-sm">
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">By</dt><dd class="text-right">{{ quote.decided_by }}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">On</dt><dd>{{ quote.decided_at|date:"d-m-Y H:i" }}</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">How</dt><dd>{% if quote.decided_online %}Online{% if quote.decided_ip %} · {{ quote.decided_ip }}{% endif %}{% else %}Recorded by you{% endif %}</dd></div>
+        {% if quote.decision_note %}<div class="px-5 py-2.5 whitespace-pre-line text-neutral-700">{{ quote.decision_note }}</div>{% endif %}
+        {% if quote.invoice %}<div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Invoice</dt><dd><a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'sales:detail' quote.invoice_id %}">{{ quote.invoice.number|default:"Draft" }}</a></dd></div>{% endif %}
+      </dl>
+    </section>
+    {% endif %}
+    {% attachments_card quote %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Customer</h2><a href="{% url 'crm:detail' quote.contact_id %}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Open</a></div>
+      <div class="px-5 py-3 text-sm text-neutral-700">
+        <p class="font-medium text-neutral-900">{{ quote.contact.name }}</p>
+        {% for l in quote.contact.address_lines %}<p>{{ l }}</p>{% endfor %}
+        {% if quote.contact.email %}<p class="mt-1">{{ quote.contact.email }}</p>{% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+  document.querySelectorAll("[data-copy]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const field = document.getElementById(button.dataset.copy);
+      field.select();
+      try { await navigator.clipboard.writeText(field.value); } catch { document.execCommand("copy"); }
+      button.textContent = "Copied";
+    });
+  });
+</script>
+{% endblock %}

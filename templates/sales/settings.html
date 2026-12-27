@@ -1,0 +1,82 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Invoice design{% endblock %}
+{% block crumb %}Invoice design{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+  <h1 class="page-title mt-1">Invoice design</h1>
+  <p class="page-subtitle">How your invoices and credit notes look when you print them or save them as PDF.{% if not may_edit %} Only owners can change it.{% endif %}</p>
+</div>
+<div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[26rem_minmax(0,1fr)]">
+<form method="post" enctype="multipart/form-data" class="card" id="design-form">{% csrf_token %}
+  <div class="card-body space-y-6">
+    {% include "web/_form_errors.html" %}
+    <section>
+      <p class="label">Design</p>
+      <div class="grid grid-cols-3 gap-2">
+        {% for r in form.template %}
+        <label class="cursor-pointer rounded-lg border border-neutral-200 px-3 py-2.5 text-center text-[13px] text-neutral-700 transition hover:border-neutral-300 has-[:checked]:border-transparent has-[:checked]:bg-brand-50/60 has-[:checked]:font-semibold has-[:checked]:text-neutral-900 has-[:checked]:ring-2 has-[:checked]:ring-brand-600 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600">
+          <input type="radio" name="{{ r.data.name }}" value="{{ r.data.value }}" class="sr-only" {% if r.data.selected %}checked{% endif %} {% if not may_edit %}disabled{% endif %}>{{ r.choice_label }}
+        </label>
+        {% endfor %}
+      </div>
+      <p class="mt-1.5 text-xs text-neutral-500">Compact uses smaller type, so more lines fit on a page.</p>
+    </section>
+    {% include "web/_field.html" with field=form.accent %}
+    <section>
+      {% if saved.logo_uri %}<div class="mb-3 flex items-center gap-4 rounded-lg bg-neutral-50 p-3 ring-1 ring-neutral-200"><img src="{{ saved.logo_uri }}" alt="Current logo" class="max-h-12 max-w-40">{% if may_edit %}{% include "web/_field.html" with field=form.remove_logo %}{% endif %}</div>{% endif %}
+      {% if may_edit %}{% include "web/_field.html" with field=form.logo_file %}
+      <p class="mt-1 text-xs text-neutral-500">The preview shows a new logo after you save.</p>{% endif %}
+    </section>
+    {% include "web/_field.html" with field=form.footer_nl %}
+    {% include "web/_field.html" with field=form.footer_en %}
+    <section class="border-t border-neutral-100 pt-6">{% include "web/_field.html" with field=form.default_payment_days %}</section>
+  </div>
+  {% if may_edit %}<div class="flex justify-end border-t border-neutral-100 px-5 py-3.5"><button class="btn btn-primary">Save</button></div>{% endif %}
+</form>
+
+<section class="card overflow-hidden xl:sticky xl:top-20" aria-labelledby="preview-title">
+  <div class="card-header">
+    <h2 id="preview-title" class="card-title">Preview</h2>
+    <span class="inline-flex rounded-lg bg-neutral-100 p-0.5 text-[13px] font-medium" role="group" aria-label="Preview language">
+      {% for code, label in languages %}<button type="button" data-language="{{ code }}" aria-pressed="{{ forloop.first|yesno:'true,false' }}" class="rounded-md px-3 py-1 text-neutral-500 aria-pressed:bg-white aria-pressed:text-neutral-900 aria-pressed:shadow-card">{{ label }}</button>{% endfor %}
+    </span>
+  </div>
+  <div class="relative overflow-hidden bg-neutral-100" id="preview-box">
+    <iframe id="preview" title="Sample invoice" src="{% url 'sales:settings_preview' %}" class="origin-top-left border-0 bg-white" style="width: 794px; height: 1123px"></iframe>
+  </div>
+</section>
+</div>
+<script>
+(() => {
+  const form = document.getElementById("design-form");
+  const frame = document.getElementById("preview");
+  const box = document.getElementById("preview-box");
+  const buttons = [...document.querySelectorAll("[data-language]")];
+  const fields = ["template", "accent", "footer_nl", "footer_en", "default_payment_days"];
+  let language = "nl";
+  let timer;
+  const refresh = () => {
+    const query = new URLSearchParams({ language });
+    const data = new FormData(form);
+    for (const name of fields) if (data.has(name)) query.set(name, data.get(name));
+    // replace() keeps the preview out of the browser history.
+    frame.contentWindow.location.replace(`{% url 'sales:settings_preview' %}?${query}`);
+  };
+  const fit = () => {
+    const scale = Math.min(1, box.clientWidth / 794);
+    frame.style.transform = `scale(${scale})`;
+    box.style.height = `${1123 * scale}px`;
+  };
+  form.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(refresh, 300); });
+  buttons.forEach((b) => b.addEventListener("click", () => {
+    language = b.dataset.language;
+    buttons.forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+    refresh();
+  }));
+  new ResizeObserver(fit).observe(box);
+  fit();
+})();
+</script>
+{% endblock %}
