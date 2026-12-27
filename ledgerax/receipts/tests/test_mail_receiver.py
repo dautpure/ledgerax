@@ -48,7 +48,8 @@ def notice(recipients=("receipts+x@in.ledgerax.test",), spam="PASS", virus="PASS
 def test_the_app_accepts_what_the_receiver_sends(client, two_tenants, receiver, monkeypatch):
     address = inbound.address_for(two_tenants["acme_ops"])
     to = inbound.full_address(address)
-    monkeypatch.setattr(receiver, "read_mail", lambda bucket, key: sample_mail("a@b.test", to))
+    raw = sample_mail("a@b.test", to)
+    monkeypatch.setattr(receiver, "read_mail", lambda bucket, key: raw)
 
     def post(url, headers, body):
         headers = dict(headers)
