@@ -53,6 +53,7 @@ nav:
           - Switching company: help/switch-company.md
           - Companies: help/companies.md
           - Company details: help/company-details.md
+          - Invoice design: help/invoice-design.md
           - Modules and your legal form: help/modules-and-legal-form.md
           - Group structure: help/group-structure.md
       - Sales:
@@ -121,6 +122,7 @@ nav:
           - 3. Send your first invoice: academy/invoicing/03-your-first-invoice.md
           - 4. Correct an invoice with a credit note: academy/invoicing/04-correct-with-a-credit-note.md
           - 5. Get paid and chase late payers: academy/invoicing/05-get-paid.md
+          - 6. Your own design, terms and credit check: academy/invoicing/06-design-terms-credit.md
       - From hours to invoice:
           - Overview: academy/time-to-invoice/index.md
           - 1. Why track time: academy/time-to-invoice/01-why-track-time.md

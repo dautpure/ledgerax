@@ -18,11 +18,15 @@ from ledgerax.books.tax import contact_rate_map
 from ledgerax.catalog.services import sales_picker_data
 from ledgerax.crm.models import Contact
 from ledgerax.sales import services
+from ledgerax.sales.credit import check_draft, credit_checks
 from ledgerax.sales.forms import InvoiceForm, InvoiceLineFormSet, PaymentForm
+from ledgerax.sales.layout import invoice_context
 from ledgerax.sales.models import Invoice
-from ledgerax.sales.payment_qr import awaits_payment, is_valid_iban, payment_qr
+from ledgerax.sales.payment_qr import awaits_payment, is_valid_iban
+from ledgerax.sales.settings_views import may_edit_design
 from ledgerax.vatschemes.checks import invoice_warnings
 from ledgerax.web.access import company_view, shell
+from ledgerax.web.templatetags.ui import eur
 
 #: Status filter tabs on the list pages.
 TABS = (
@@ -113,6 +117,32 @@ def credit_notes(request: HttpRequest) -> HttpResponse:
     return _list(request, Invoice.Kind.CREDIT_NOTE, "credit-notes")
 
 
+def _customer_info(customers: QuerySet[Contact]) -> dict[str, dict[str, object]]:
+    """What the form shows once a customer is picked: terms, language and credit check.
+
+    Args:
+        customers: The customers in the picker.
+
+    Returns:
+        Contact id (as text) to the details, for a JSON block on the page.
+    """
+    people = list(customers)
+    checks = credit_checks(people)
+    return {
+        str(c.pk): {
+            "terms": c.payment_terms_label,
+            "days": c.payment_terms_days,
+            "endOfMonth": c.payment_terms_basis == Contact.TermsBasis.END_OF_MONTH,
+            "language": Contact.Language(c.document_language).label,
+            "rating": checks[c.pk].label,
+            "badge": checks[c.pk].badge,
+            "open": eur(checks[c.pk].open_amount),
+            "warnings": checks[c.pk].warnings(),
+        }
+        for c in people
+    }
+
+
 def _edit(request: HttpRequest, invoice: Invoice | None) -> HttpResponse:
     """Shared create/edit screen for a draft and its lines.
 
@@ -153,6 +183,7 @@ def _edit(request: HttpRequest, invoice: Invoice | None) -> HttpResponse:
         "formset": formset,
         "invoice": invoice,
         "contact_rates": contact_rate_map(company, customers, "sales"),
+        "customer_info": _customer_info(customers),
         "item_data": sales_picker_data(company),
     }
     return shell(request, "sales/form.html", context, active)
@@ -211,6 +242,7 @@ def detail(request: HttpRequest, pk: int) -> HttpResponse:
         "time_entries": sum(len(ln.time_entries.all()) for ln in lines),
         "payment_form": PaymentForm(initial={"date": dt.date.today()}),
         "credit_notes": invoice.credit_notes.all(),
+        "credit": check_draft(invoice),
         "bank": None if invoice.is_draft else document_box(invoice),
         "qr_needs_iban": awaits_payment(invoice) and not is_valid_iban(invoice.company.iban),
     }
@@ -230,18 +262,12 @@ def print_view(request: HttpRequest, pk: int) -> HttpResponse:
         A standalone page without the app shell.
     """
     invoice = get_object_or_404(_invoices(request), pk=pk)
-    lines = list(invoice.lines.select_related("tax_rate"))
-    return render(
-        request,
-        "sales/print.html",
-        {
-            "invoice": invoice,
-            "lines": lines,
-            "vat_rows": services.vat_breakdown(lines),
-            "company": request.company,  # type: ignore[attr-defined]
-            "qr": payment_qr(invoice),
-        },
-    )
+    context = {
+        **invoice_context(invoice),
+        "invoice": invoice,
+        "may_edit_design": may_edit_design(request),
+    }
+    return render(request, "sales/print.html", context)
 
 
 def _finalise(request: HttpRequest, invoice: Invoice) -> HttpResponse:
@@ -254,12 +280,15 @@ def _finalise(request: HttpRequest, invoice: Invoice) -> HttpResponse:
     Returns:
         A redirect to the invoice (or back to the form on error).
     """
+    credit = check_draft(invoice)
     try:
         invoice = services.finalise(invoice, request.user)  # type: ignore[arg-type]
     except PostingError as exc:
         messages.error(request, str(exc))
         return redirect("sales:detail", pk=invoice.pk)
     messages.success(request, f"{invoice} is final and posted to the ledger.")
+    if credit and credit.warnings:
+        messages.warning(request, " ".join(credit.warnings))
     for warning in invoice_warnings(invoice):
         messages.warning(request, warning)
     return redirect("sales:detail", pk=invoice.pk)

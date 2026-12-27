@@ -11,6 +11,7 @@ from ledgerax.books.chart import revenue_account
 from ledgerax.crm.models import Contact
 from ledgerax.sales.models import Invoice, InvoiceLine
 from ledgerax.sales.services import recalculate
+from ledgerax.sales.texts import text
 from ledgerax.tenancy.models import Company
 from ledgerax.timesheets.models import TimeEntry
 from ledgerax.vatschemes.rates import sales_rate_for
@@ -77,7 +78,9 @@ def invoice_time(
             account_id=company.account_id,
             company=company,
             contact=contact,
-            notes=f"Hours worked {todo[0].date:%d-%m-%Y} to {todo[-1].date:%d-%m-%Y}.",
+            notes=text(contact.document_language, "hours_worked").format(
+                start=f"{todo[0].date:%d-%m-%Y}", end=f"{todo[-1].date:%d-%m-%Y}"
+            ),
         )
         for pos, entry in enumerate(todo, start=1):
             line = InvoiceLine.objects.create(

@@ -1,0 +1,38 @@
+{% comment %}Shows the picked customer's terms, language and credit check above the lines, and the due date they give.{% endcomment %}
+<script>
+(() => {
+  const info = JSON.parse(document.getElementById("customer-info-data").textContent);
+  const box = document.getElementById("customer-info");
+  const contact = document.getElementById("id_contact");
+  const issued = document.getElementById("id_issue_date");
+  const due = document.getElementById("id_due_date");
+  const part = (name) => box.querySelector(`[data-${name}]`);
+  const dueDate = (c) => {
+    // Same rule as Contact.due_date_for, in UTC so summer time can't shift the day.
+    const [y, m, d] = issued.value.split("-").map(Number);
+    if (!y) return "";
+    let date = new Date(Date.UTC(y, m - 1, d + c.days));
+    if (c.endOfMonth) date = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0));
+    return date.toISOString().slice(0, 10).split("-").reverse().join("-");
+  };
+  const render = () => {
+    const c = info[contact.value];
+    box.classList.toggle("hidden", !c);
+    if (!c) return;
+    part("rating").className = `badge ${c.badge}`;
+    part("rating").textContent = c.rating;
+    part("open").textContent = c.open;
+    part("terms").textContent = c.terms;
+    part("lang").textContent = c.language;
+    const date = due.value ? "" : dueDate(c);
+    part("due").textContent = date ? `Due ${date}` : "";
+    part("warnings").replaceChildren(...c.warnings.map((text) => {
+      const li = document.createElement("li");
+      li.textContent = text;
+      return li;
+    }));
+  };
+  [contact, issued, due].forEach((el) => el.addEventListener("change", render));
+  render();
+})();
+</script>

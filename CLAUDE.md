@@ -56,7 +56,9 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
 - `ledgerax/books`: chart of accounts, VAT codes and quarters, per-company `TaxRate`s (`books/tax.py`; lines copy
   the percentage when saved), `post_entry` (the only way to write to the ledger), reports
 - `ledgerax/catalog`: products and services (`Item`) with default price, tax rate and account for line prefill
-- `ledgerax/crm`: customers and suppliers; `ledgerax/sales`: invoices and credit notes; `ledgerax/timesheets`: time to invoice;
+- `ledgerax/crm`: customers and suppliers; `ledgerax/sales`: invoices and credit notes (`layout.py` builds the
+  `PrintDocument` that `sales/print.html` prints, `texts.py` the Dutch/English texts, `InvoiceSettings` the design,
+  `credit.py` the credit check); `ledgerax/timesheets`: time to invoice;
   `ledgerax/purchases`: bills and expenses; `ledgerax/bank`: statement import (CSV, CAMT.053, MT940; `statement_files.py`), bank
   links (`BankMatch`), transfers via 1190 Money in transit, balance checks (`reconcile.py`) and the Match buttons
   (never automatic, never overwrite a link). VAT returns, locking and btw-eenheid live in

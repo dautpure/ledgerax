@@ -12,10 +12,12 @@ direction of the posting and the sign shown on screen.
 
 from __future__ import annotations
 
+import base64
 import datetime as dt
 from decimal import Decimal
 from typing import ClassVar
 
+from django.core.validators import MaxValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Q
 
@@ -39,6 +41,8 @@ class Invoice(TenantModel):
         due_date: Payment deadline.
         reference: Customer's purchase order or project reference.
         notes: Text printed under the lines.
+        language: Language it is printed in. Taken from the customer when
+            empty, and kept from then on.
         credited_invoice: For credit notes, the invoice being corrected.
         subtotal: Total excluding VAT.
         vat_total: Total VAT.
@@ -74,6 +78,10 @@ class Invoice(TenantModel):
     due_date = models.DateField(null=True, blank=True)
     reference = models.CharField("Your reference", max_length=100, blank=True)
     notes = models.TextField(blank=True)
+    # Rows from before this field were printed in English, hence the database default.
+    language = models.CharField(
+        max_length=2, choices=Contact.Language.choices, blank=True, default="", db_default="en"
+    )
     credited_invoice = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.RESTRICT, related_name="credit_notes"
     )
@@ -111,6 +119,17 @@ class Invoice(TenantModel):
         """Return the number, or "Draft" with the customer for drafts."""
         label = "Credit note" if self.is_credit_note else "Invoice"
         return f"{label} {self.number}" if self.number else f"Draft {label.lower()} {self.contact}"
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        """Take the language from the customer when none is set.
+
+        Args:
+            *args: Passed to ``Model.save``.
+            **kwargs: Passed to ``Model.save``.
+        """
+        if not self.language and self.contact_id:
+            self.language = self.contact.document_language
+        super().save(*args, **kwargs)  # type: ignore[arg-type]
 
     @property
     def is_credit_note(self) -> bool:
@@ -204,3 +223,87 @@ class InvoiceLine(TaxedLineMixin, TenantModel):
         apply_tax_rate(self)
         self.net_amount = money(self.quantity * self.unit_price)
         super().save(*args, **kwargs)  # type: ignore[arg-type]
+
+
+class InvoiceSettings(TenantModel):
+    """How a company's invoices look, and the payment term new customers start with.
+
+    A company without a row uses the defaults (:func:`ledgerax.sales.layout.settings_for`).
+    The design applies to every print, also of older invoices; what an invoice
+    says (lines, amounts, dates, language) is fixed when it is finalised.
+
+    Attributes:
+        company: The seller.
+        template: The page design.
+        accent: Colour of the headings, lines and bands, as ``#rrggbb``.
+        logo: The logo as a PNG file, resized on upload; empty for none. Kept in
+            the database because it is small and row-level security covers it.
+        footer_nl: Closing text on Dutch documents.
+        footer_en: Closing text on English documents.
+        default_payment_days: Payment term filled in for a new customer.
+    """
+
+    class Template(models.TextChoices):
+        """Page designs."""
+
+        CLASSIC = "classic", "Classic"
+        MODERN = "modern", "Modern"
+        COMPACT = "compact", "Compact"
+
+    company = models.OneToOneField(
+        Company, on_delete=models.CASCADE, related_name="invoice_settings"
+    )
+    template = models.CharField(max_length=10, choices=Template.choices, default=Template.CLASSIC)
+    accent = models.CharField(
+        "Colour",
+        max_length=7,
+        default="#111827",
+        validators=[RegexValidator(r"\A#[0-9a-fA-F]{6}\Z", "Use a colour such as #3d4df5.")],
+    )
+    logo = models.BinaryField(blank=True, default=bytes)
+    footer_nl = models.TextField("Closing text, Dutch", max_length=500, blank=True)
+    footer_en = models.TextField("Closing text, English", max_length=500, blank=True)
+    default_payment_days = models.PositiveSmallIntegerField(
+        "Payment term for new customers (days)", default=30, validators=[MaxValueValidator(365)]
+    )
+
+    class Meta:
+        verbose_name_plural = "invoice settings"
+
+    def __str__(self) -> str:
+        """Return "Invoice design of company"."""
+        return f"Invoice design of {self.company}"
+
+    @property
+    def logo_uri(self) -> str:
+        """The logo as a ``data:`` address for an ``<img>``, or an empty string."""
+        if not self.logo:
+            return ""
+        return f"data:image/png;base64,{base64.b64encode(bytes(self.logo)).decode()}"
+
+    def _contrast_with_white(self) -> float:
+        """Contrast ratio of the accent colour against white (WCAG 2), 1 to 21."""
+        parts = [int(self.accent[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b = (p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts)
+        return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)
+
+    @property
+    def text_on_accent(self) -> str:
+        """Text colour that stays readable on a band in the accent colour."""
+        return "#ffffff" if self._contrast_with_white() >= 4.5 else "#111827"
+
+    @property
+    def accent_text(self) -> str:
+        """The accent colour for text on white, or near-black when it is too light to read."""
+        return self.accent if self._contrast_with_white() >= 4.5 else "#111827"
+
+    def footer(self, language: str) -> str:
+        """The closing text in a language.
+
+        Args:
+            language: ``nl`` or ``en``.
+
+        Returns:
+            The text; empty when none is set for that language.
+        """
+        return self.footer_nl if language == "nl" else self.footer_en

@@ -48,11 +48,22 @@ def _list(request: HttpRequest, role: str) -> HttpResponse:
             | Q(kvk_number__icontains=q)
         )
     archived = request.GET.get("archived") == "1"
-    qs = qs.filter(is_active=not archived)
+    contacts = list(qs.filter(is_active=not archived))
+    if role == "customers":
+        from ledgerax.sales.credit import credit_checks
+
+        checks = credit_checks(contacts)
+        for contact in contacts:
+            contact.credit = checks[contact.pk]  # type: ignore[attr-defined]
     return shell(
         request,
         "crm/list.html",
-        {"contacts": qs, "role": role, "q": q, "archived": archived},
+        {
+            "contacts": contacts,
+            "role": role,
+            "q": q,
+            "archived": archived,
+        },
         role,
     )
 
@@ -95,6 +106,10 @@ def create(request: HttpRequest) -> HttpResponse:
     """
     is_supplier = request.GET.get("role") == "supplier"
     initial = {"is_customer": not is_supplier, "is_supplier": is_supplier, "country": "NL"}
+    if not is_supplier:
+        from ledgerax.sales.layout import settings_for
+
+        initial["payment_terms_days"] = settings_for(request.company).default_payment_days  # type: ignore[attr-defined]
     form = ContactForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         contact = form.save(commit=False)
@@ -119,11 +134,13 @@ def detail(request: HttpRequest, pk: int) -> HttpResponse:
         The detail page.
     """
     contact = get_object_or_404(_contacts(request), pk=pk)
+    from ledgerax.sales.credit import credit_check
     from ledgerax.timesheets.services import unbilled
 
     unbilled_time = list(unbilled(request.company, contact))  # type: ignore[attr-defined]
     context = {
         "contact": contact,
+        "credit": credit_check(contact) if contact.is_customer else None,
         "people": contact.people.all(),
         "person_form": ContactPersonForm(),
         "invoices": contact.invoices.order_by("-issue_date", "-id")[:10],

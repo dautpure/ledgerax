@@ -1,0 +1,17 @@
+{% load invoice_print %}
+{% if doc.qr %}
+<section class="mt-8 flex break-inside-avoid items-center gap-6 rounded-lg border border-neutral-200 p-4">
+  <div class="w-[36mm] shrink-0" role="img" aria-label="{{ doc|qr_label }}">{{ doc.qr.svg }}</div>
+  <div>
+    <p class="font-semibold text-neutral-900">{{ t.scan_to_pay }}</p>
+    <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
+      <dt class="text-neutral-500">{{ t.amount }}</dt><dd class="font-medium tabular-nums">{{ doc.qr.amount|amount:lang }}{% if doc.qr.amount != doc.total %} {{ t.still_open }}{% endif %}</dd>
+      {% if doc.due %}<dt class="text-neutral-500">{{ t.pay_before }}</dt><dd>{{ doc.due }}</dd>{% endif %}
+      <dt class="text-neutral-500">IBAN</dt><dd>{{ doc.company.iban }}</dd>
+      <dt class="text-neutral-500">{{ t.account_name }}</dt><dd>{{ doc.company.name }}</dd>
+      <dt class="text-neutral-500">{{ t.payment_description }}</dt><dd>{{ doc.qr.reference }}</dd>
+    </dl>
+    <p class="mt-2 text-xs text-neutral-500">{{ t.qr_hint }}</p>
+  </div>
+</section>
+{% elif doc.payment_line %}<p class="mt-6">{{ doc.payment_line }}</p>{% endif %}

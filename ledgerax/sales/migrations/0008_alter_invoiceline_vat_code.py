@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("sales", "0005_alter_invoiceline_vat_code"),
+        ("sales", "0007_invoice_settings_rls"),
     ]
 
     operations = [
