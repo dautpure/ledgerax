@@ -31,6 +31,7 @@ AUDITED_MODELS = (
     "signup.JoinRequest",
     "crm.Contact",
     "recurring.RecurringInvoice",
+    "sales.InvoiceSettings",
     "books.TaxRate",
     "catalog.Item",
     "books.LedgerAccount",

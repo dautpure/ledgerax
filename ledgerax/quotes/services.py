@@ -22,6 +22,7 @@ from ledgerax.sales.lines import copy_lines
 from ledgerax.sales.models import Invoice, InvoiceLine
 from ledgerax.sales.services import recalculate as recalculate_invoice
 from ledgerax.sales.services import vat_breakdown
+from ledgerax.sales.texts import format_date, text
 
 _LINK_KEY = re.compile(r"\A(\d{1,18})-([\w-]{43})\Z", re.ASCII)
 
@@ -276,13 +277,17 @@ def to_invoice(quote: Quote) -> Invoice:
         if quote.invoice_id:
             raise QuoteError(f"{quote} is already on {quote.invoice}.")
         ensure_chart(quote.company)
+        language = quote.contact.document_language
         invoice = Invoice.objects.create(
             account_id=quote.account_id,
             company=quote.company,
             contact=quote.contact,
             issue_date=timezone.localdate(),
             reference=quote.reference,
-            notes=f"As agreed in quote {quote.number} of {quote.issue_date:%d-%m-%Y}.",
+            language=language,
+            notes=text(language, "as_agreed_in_quote").format(
+                number=quote.number, date=format_date(quote.issue_date, language)
+            ),
         )
         lines = quote.lines.select_related("tax_rate", "item", "revenue_account")
         copy_lines(lines, InvoiceLine, {"invoice": invoice})

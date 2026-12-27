@@ -25,6 +25,9 @@
       {% include "web/_field.html" with field=form.kvk_number %}
       {% include "web/_field.html" with field=form.vat_number %}
       {% include "web/_field.html" with field=form.payment_terms_days %}
+      {% include "web/_field.html" with field=form.payment_terms_basis %}
+      {% include "web/_field.html" with field=form.credit_limit %}
+      {% include "web/_field.html" with field=form.invoice_language %}
       {% include "web/_field.html" with field=form.hourly_rate %}
       {% include "web/_field.html" with field=form.notes wrap="sm:col-span-2" %}
       {% if contact %}{% include "web/_field.html" with field=form.is_active wrap="sm:col-span-2" %}{% endif %}

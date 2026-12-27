@@ -256,6 +256,13 @@ NAVIGATION: tuple[NavSection, ...] = (
         (
             NavItem("Companies", "companies", "building", url_name="web:companies"),
             NavItem("Company details", "company", "settings", url_name="web:company"),
+            NavItem(
+                "Invoice design",
+                "invoice-settings",
+                "document",
+                url_name="sales:settings",
+                module="sales",
+            ),
             NavItem("Users & access", "users", "users", url_name="web:users", admin_only=True),
             NavItem("Plan", "plan", "sparkles", url_name="web:plan", admin_only=True),
             NavItem("Tax rates", "tax-rates", "percent", url_name="books:tax_rates"),

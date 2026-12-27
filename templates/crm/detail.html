@@ -65,6 +65,7 @@
   </div>
 
   <div class="space-y-6">
+    {% if credit %}{% include "crm/_credit_check.html" %}{% endif %}
     {% attachments_card contact %}
     <section class="card">
       <div class="card-header"><h2 class="card-title">Details</h2></div>
@@ -74,7 +75,8 @@
         <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Phone</dt><dd class="text-neutral-900">{{ contact.phone|default:"—" }}</dd></div>
         <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">KvK</dt><dd class="font-mono text-[13px] text-neutral-900">{{ contact.kvk_number|default:"—" }}</dd></div>
         <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">VAT number</dt><dd class="font-mono text-[13px] text-neutral-900">{{ contact.vat_number|default:"—" }}</dd></div>
-        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Payment terms</dt><dd class="text-neutral-900">{{ contact.payment_terms_days }} days</dd></div>
+        <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Payment terms</dt><dd class="text-neutral-900">{{ contact.payment_terms_label }}</dd></div>
+        {% if contact.is_customer %}<div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Invoice language</dt><dd class="text-neutral-900">{% if contact.document_language == "nl" %}Dutch{% else %}English{% endif %}{% if not contact.invoice_language %} <span class="text-neutral-500">(automatic)</span>{% endif %}</dd></div>{% endif %}
         {% if contact.hourly_rate %}<div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Hourly rate</dt><dd class="tabular-nums text-neutral-900">{{ contact.hourly_rate|eur }}</dd></div>{% endif %}
       </dl>
       {% if contact.notes %}<p class="border-t border-neutral-100 px-5 py-3 text-sm whitespace-pre-line text-neutral-700">{{ contact.notes }}</p>{% endif %}

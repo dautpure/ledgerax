@@ -23,6 +23,7 @@ from ledgerax.core.money import ZERO
 from ledgerax.crm.models import Contact
 from ledgerax.sales.lines import SalesLine
 from ledgerax.sales.models import Invoice
+from ledgerax.sales.texts import format_months
 from ledgerax.tenancy.models import Company, TenantModel
 
 #: Text in a line description that is replaced by the period billed.
@@ -187,25 +188,19 @@ class RecurringInvoice(TenantModel):
         return dates
 
     def period_label(self, date: dt.date) -> str:
-        """The calendar months an invoice bills, in words.
+        """The calendar months an invoice bills, in the language of the customer's invoices.
 
         Args:
             date: The scheduled invoice date.
 
         Returns:
-            E.g. "January 2027", "January to March 2027" or "2027".
+            E.g. "januari 2027", "January to March 2027" or "2027".
         """
         first = date.replace(day=1)
         if self.billed_period == self.BilledPeriod.PREVIOUS:
             first = add_months(first, -self.every_months)
         last = add_months(first, self.every_months - 1)
-        if self.every_months == 1:
-            return f"{first:%B %Y}"
-        if first.year != last.year:
-            return f"{first:%B %Y} to {last:%B %Y}"
-        if self.every_months == 12:
-            return str(first.year)
-        return f"{first:%B} to {last:%B %Y}"
+        return format_months(first, last, self.contact.document_language)
 
 
 class RecurringLine(SalesLine):

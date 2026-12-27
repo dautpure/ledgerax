@@ -4,7 +4,7 @@ summary: Keep the organisations you sell to and buy from, with the country and V
 section: Sales
 order: 1
 screens: [crm:customers, crm:suppliers, crm:create, crm:detail, crm:edit, crm:person_create]
-keywords: [klant, leverancier, relatie, contact, debiteur, crediteur, vat number, btw-nummer, payment terms]
+keywords: [klant, leverancier, relatie, contact, debiteur, crediteur, vat number, btw-nummer, payment terms, betaaltermijn, betalingstermijn, credit check, kredietlimiet, kredietcheck]
 ---
 
 # Customers and suppliers
@@ -29,11 +29,53 @@ invoice is due) and a default hourly rate for timesheets.
    customer** (**New supplier**).
 2. Enter the **name** and **country**. For an EU business also enter the
    **VAT number**; reverse charge needs it.
-3. Set the **payment terms** in days (for example 14 or 30) and, for
-   customers you bill by the hour, the **default hourly rate**.
+3. Set the **payment terms** (see below) and, for customers you bill by the
+   hour, the **default hourly rate**.
 4. Click **Save**. Check: the contact page opens and shows the details.
 5. Under *People* click **Add person** for the people you deal with there and
    mark one as primary.
+
+### Agree payment terms per customer
+
+1. Open the customer, click **Edit** and fill in **Payment terms (days)**. New
+   customers start with the term from [Invoice design](invoice-design.md).
+2. Under **Payment is due** choose how to count:
+    * *That many days after the invoice date*: 30 days from 10 January
+      is 9 February;
+    * *Then at the end of that month*: the same invoice is
+      due on 28 February.
+3. Click **Save**. Check: the next invoice you finalise without a due date
+   gets the right one. Invoices that are already final keep theirs.
+
+What the law says, according to the
+[Ondernemersplein](https://ondernemersplein.overheid.nl/wetten-en-regels/betalingstermijn-incassokosten-en-wettelijke-rente/)
+(checked December 2026): between businesses the term is **30 days** if you
+agreed nothing, and at most **60 days** unless a longer one harms neither
+side. A **large company** must pay a small one within **30 days**, and the
+government normally must too. For consumers there is no legal term.
+
+### Check a customer's credit
+
+The **Credit check** card on the customer shows what they owe you, what is
+overdue and how fast they paid in the last two years. It uses only your own
+invoices and matched payments, so it is free.
+
+| Rating | Meaning |
+| --- | --- |
+| No history yet | No paid invoices, and nothing more than 7 days overdue |
+| Pays on time | On average at most 7 days late, and nothing more than 7 days overdue |
+| Pays late | More than 7 days late on average, or an invoice more than 7 days overdue |
+| Payment risk | The same, but more than 30 days |
+
+To get a warning before a customer owes you too much, click **Edit** and set a
+**credit limit** (including VAT). Check: a draft that goes over the limit shows
+a warning. You can still finalise it.
+
+Ledgerax can't see what a customer owes to others. For a new or large customer,
+also search the free
+[insolvency register](https://insolventies.rechtspraak.nl/) of the Dutch
+courts, linked on the card, to see if they are bankrupt or have a suspension
+of payments.
 
 ### Keep contracts with the contact
 

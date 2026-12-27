@@ -36,7 +36,8 @@ schedule itself is not in the books.
     * *Finalise it*. The invoice gets its number and is posted to the books
       without you.
 6. Add the lines. Type `{period}` where the period should be printed:
-   *Retainer {period}* becomes *Retainer January 2027*.
+   *Retainer {period}* becomes *Retainer January 2027*. A customer
+   whose invoices are in Dutch gets *januari 2027*.
 7. Click **Save and start**.
    Check: the status is *Active* and **Coming invoices** shows the right dates.
 

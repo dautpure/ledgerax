@@ -236,7 +236,8 @@ def test_accepted_quote_becomes_one_invoice(owner, books, sent):
     owner.post(url)
     invoice = Invoice.objects.get()
     assert invoice.is_draft and invoice.total == sent.total and invoice.reference == "PO-7"
-    assert sent.number in invoice.notes
+    assert invoice.language == "nl"
+    assert invoice.notes.startswith(f"Zoals overeengekomen in offerte {sent.number} van ")
     line = invoice.lines.get()
     assert (line.description, line.quantity, line.unit_price) == ("Design", D(10), D(95))
     sent.refresh_from_db()

@@ -1,0 +1,12 @@
+{% load invoice_print %}
+<table class="{% if design.template == 'compact' %}mt-5{% else %}mt-10{% endif %} w-full text-left">
+  <thead><tr class="{% if design.template == 'modern' %}sheet-band{% else %}sheet-rule border-b text-neutral-500{% endif %} text-[11px] tracking-wider uppercase [&>th]:py-2 {% if design.template == 'modern' %}[&>th]:px-3{% endif %}"><th>{{ t.description }}</th><th class="text-right">{{ t.quantity }}</th><th class="text-right">{{ t.price }}</th><th class="text-right">{{ t.vat }}</th><th class="text-right">{{ t.amount }}</th></tr></thead>
+  <tbody class="{% if design.template == 'compact' %}[&_td]:py-1{% else %}[&_td]:py-2{% endif %} {% if design.template == 'modern' %}[&_td]:px-3{% endif %}">
+    {% for ln in doc.lines %}<tr class="break-inside-avoid border-b border-neutral-100"><td>{{ ln.description }}</td><td class="text-right tabular-nums">{{ ln.quantity|number:lang }}</td><td class="text-right whitespace-nowrap tabular-nums">{{ ln.unit_price|amount:lang }}</td><td class="text-right">{{ ln.vat_percent|number:lang }}%</td><td class="text-right whitespace-nowrap tabular-nums">{{ ln.net_amount|amount:lang }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+<dl class="mt-6 ml-auto w-80 break-inside-avoid space-y-1 {% if design.template == 'modern' %}px-3{% endif %}">
+  <div class="flex justify-between"><dt>{{ t.subtotal }}</dt><dd class="tabular-nums">{{ doc.subtotal|amount:lang }}</dd></div>
+  {% for r in doc.vat_rows %}<div class="flex justify-between"><dt>{{ r|vat_label:lang }}</dt><dd class="tabular-nums">{{ r.vat|amount:lang }}</dd></div>{% endfor %}
+  <div class="sheet-rule flex justify-between border-t pt-2 text-base font-semibold text-neutral-900"><dt>{{ t.total }}</dt><dd class="tabular-nums">{{ doc.total|amount:lang }}</dd></div>
+</dl>

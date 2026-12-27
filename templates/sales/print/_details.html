@@ -1,0 +1,3 @@
+<dl class="grid grid-cols-[auto_auto] justify-between gap-x-4 gap-y-1 self-start">
+  {% for label, value in doc.details %}<dt class="text-neutral-500">{{ label }}</dt><dd class="text-right">{{ value }}</dd>{% endfor %}
+</dl>

@@ -21,6 +21,7 @@ from segno import helpers
 from ledgerax.bank.csv_import import looks_like_iban, normalise_iban
 from ledgerax.bank.services import invoice_open_amount
 from ledgerax.sales.models import Invoice
+from ledgerax.tenancy.models import Company
 
 #: Longest beneficiary name the standard allows.
 MAX_NAME = 70
@@ -81,6 +82,27 @@ def awaits_payment(invoice: Invoice) -> bool:
     return invoice.status == Invoice.Status.OPEN and not invoice.is_credit_note
 
 
+def transfer_qr(company: Company, amount: Decimal, reference: str) -> PaymentQr:
+    """Make the QR code of a transfer to a company with a valid IBAN.
+
+    Args:
+        company: Who receives the money.
+        amount: What to pay.
+        reference: The payment description.
+
+    Returns:
+        The QR code.
+    """
+    code = helpers.make_epc_qr(
+        name=" ".join(company.name.split())[:MAX_NAME],
+        iban=normalise_iban(company.iban),
+        amount=amount,
+        text=reference,
+        encoding=UTF_8,
+    )
+    return PaymentQr(code, amount, reference)
+
+
 def payment_qr(invoice: Invoice) -> PaymentQr | None:
     """Build the payment QR code of an invoice.
 
@@ -97,11 +119,4 @@ def payment_qr(invoice: Invoice) -> PaymentQr | None:
     amount = invoice_open_amount(invoice)
     if not 0 < amount <= MAX_AMOUNT:
         return None
-    code = helpers.make_epc_qr(
-        name=" ".join(company.name.split())[:MAX_NAME],
-        iban=normalise_iban(company.iban),
-        amount=amount,
-        text=invoice.number,
-        encoding=UTF_8,
-    )
-    return PaymentQr(code, amount, invoice.number)
+    return transfer_qr(company, amount, invoice.number)

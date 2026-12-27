@@ -14,6 +14,7 @@ from django.utils import timezone
 from ledgerax.books.tax import default_tax_rate
 from ledgerax.core.management.commands import run_daily_jobs
 from ledgerax.core.rls import tenant_context
+from ledgerax.crm.models import Contact
 from ledgerax.quotes.models import Quote, QuoteLine
 from ledgerax.recurring import services
 from ledgerax.recurring.models import RecurringInvoice, RecurringLine, RecurringRun, add_months
@@ -62,19 +63,33 @@ def test_add_months():
 
 
 @pytest.mark.parametrize(
-    ("months", "billed", "date", "label"),
+    ("months", "billed", "date", "english", "dutch"),
     [
-        (1, "current", Date(2027, 1, 31), "January 2027"),
-        (1, "previous", Date(2027, 1, 1), "December 2026"),
-        (3, "current", Date(2027, 1, 1), "January to March 2027"),
-        (3, "previous", Date(2027, 2, 1), "November 2026 to January 2027"),
-        (12, "current", Date(2027, 1, 1), "2027"),
-        (12, "current", Date(2027, 3, 1), "March 2027 to February 2028"),
+        (1, "current", Date(2027, 1, 31), "January 2027", "januari 2027"),
+        (1, "previous", Date(2027, 1, 1), "December 2026", "december 2026"),
+        (3, "current", Date(2027, 1, 1), "January to March 2027", "januari tot en met maart 2027"),
+        (
+            3,
+            "previous",
+            Date(2027, 2, 1),
+            "November 2026 to January 2027",
+            "november 2026 tot en met januari 2027",
+        ),
+        (12, "current", Date(2027, 1, 1), "2027", "2027"),
+        (
+            12,
+            "current",
+            Date(2027, 3, 1),
+            "March 2027 to February 2028",
+            "maart 2027 tot en met februari 2028",
+        ),
     ],
 )
-def test_period_label(months, billed, date, label):
-    schedule = RecurringInvoice(every_months=months, billed_period=billed)
-    assert schedule.period_label(date) == label
+def test_period_label_in_the_customers_language(months, billed, date, english, dutch):
+    for country, label in (("DE", english), ("NL", dutch)):
+        contact = Contact(country=country)
+        schedule = RecurringInvoice(contact=contact, every_months=months, billed_period=billed)
+        assert schedule.period_label(date) == label
 
 
 def test_end_of_month_schedule_returns_to_the_31st(books):
@@ -92,8 +107,8 @@ def test_run_makes_a_draft_once(books):
     assert services.run_one(schedule, Date(2026, 12, 31)) == []
     [invoice] = services.run_one(schedule, Date(2027, 1, 1))
     assert invoice.is_draft and invoice.number == "" and invoice.total == D("1210.00")
-    assert (invoice.reference, invoice.notes) == ("PO-1", "For January 2027.")
-    assert invoice.lines.get().description == "Retainer January 2027"
+    assert (invoice.reference, invoice.notes) == ("PO-1", "For januari 2027.")
+    assert invoice.lines.get().description == "Retainer januari 2027"
     schedule.refresh_from_db()
     assert schedule.next_date == Date(2027, 2, 1)
     assert services.run_one(schedule, Date(2027, 1, 1)) == []
@@ -133,9 +148,9 @@ def test_invoice_that_cannot_be_finalised_stays_a_draft(books):
 def test_late_job_makes_every_missed_invoice_dated_today(books):
     invoices = services.run_one(_schedule(books), Date(2027, 3, 5))
     assert [i.lines.get().description for i in invoices] == [
-        "Retainer January 2027",
-        "Retainer February 2027",
-        "Retainer March 2027",
+        "Retainer januari 2027",
+        "Retainer februari 2027",
+        "Retainer maart 2027",
     ]
     assert {i.issue_date for i in invoices} == {Date(2027, 3, 5)}
 
@@ -282,7 +297,7 @@ def test_from_quote_and_from_invoice(owner, books):
     assert schedule.subtotal == D(500)
     [invoice] = services.run_one(_schedule(books), Date(2027, 1, 1))
     owner.post(reverse("recurring:from_invoice", args=[invoice.pk]))
-    assert RecurringInvoice.objects.filter(name="Retainer January 2027").exists()
+    assert RecurringInvoice.objects.filter(name="Retainer januari 2027").exists()
 
 
 def test_other_tenants_cannot_reach_a_schedule(client, books):
