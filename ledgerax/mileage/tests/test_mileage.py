@@ -498,6 +498,13 @@ def test_foreign_address_is_not_taken_for_a_dutch_one(pdok):
     assert lookup.estimate_km(HOME, "Messeallee 11, Essen") is None
 
 
+def test_town_may_have_its_everyday_name(monkeypatch):
+    place = lookup.Place("Stationsplein 1, 2515BT 's-Gravenhage", 52.07, 4.32, "'s-Gravenhage")
+    monkeypatch.setattr(lookup, "search", lambda text, rows=6: [place])
+    assert lookup.locate("Stationsplein 1, Den Haag") == place
+    assert lookup.locate("Stationsplein 1, Den Bosch") is None
+
+
 def test_lookup_fails_quietly(settings, monkeypatch, pdok):
     def down(url, timeout):
         raise urllib.error.URLError("down")

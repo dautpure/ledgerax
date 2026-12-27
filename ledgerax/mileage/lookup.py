@@ -36,6 +36,8 @@ CACHE_SECONDS = 24 * 3600
 #: Road kilometres per kilometre in a straight line, a usual average.
 DETOUR = Decimal("1.3")
 FIELDS = "weergavenaam,centroide_ll,woonplaatsnaam,postcode"
+#: Everyday names of towns that the register lists under their formal name.
+TOWN_NAMES = {"'s-gravenhage": "den haag", "'s-hertogenbosch": "den bosch"}
 _POINT = re.compile(r"POINT\(([-\d.]+) ([-\d.]+)\)")
 
 
@@ -140,7 +142,8 @@ def locate(address: str) -> Place | None:
     """
     text = address.lower()
     for place in search(address, rows=1):
-        if (place.city and place.city.lower() in text) or (
+        city = place.city.lower()
+        if (city and (city in text or TOWN_NAMES.get(city, city) in text)) or (
             place.postcode and place.postcode.lower() in text.replace(" ", "")
         ):
             return place
