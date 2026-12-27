@@ -15,6 +15,12 @@ what. In the Netherlands the legal payment term between businesses is 30 days
 unless agreed otherwise (60 at most), and you may charge statutory interest
 when a customer pays late.
 
+Make paying easy, too. The printed invoice has a QR code that fills in the
+transfer in the customer's banking app, so nobody mistypes the IBAN or forgets
+the invoice number. It is free. Customers whose bank can't read it use the
+payment details next to the code. See
+[Let the customer pay with a QR code](../../help/invoices.md#let-the-customer-pay-with-a-qr-code).
+
 ## Do it in Ledgerax
 
 1. Upload your bank statement: *Bookkeeping → Bank & reconciliation* →
@@ -37,6 +43,10 @@ Open the bank line and link it to both invoices. One bank line can pay several i
 
 <details><summary>Will Ledgerax ever link a payment without you asking?</summary>
 No. It only links when you press Match all or Find bank payment, and only certain matches; it never overwrites a link you made.
+</details>
+
+<details><summary>A customer scanned the QR code and paid. Is the invoice now paid in Ledgerax?</summary>
+Not yet. The money goes straight to your bank, so the invoice becomes Paid once you upload the statement and match the payment.
 </details>
 
 ## Learn more

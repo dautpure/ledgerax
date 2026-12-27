@@ -14,7 +14,8 @@ keywords: [address, adres, iban, kvk, btw-nummer, vat number, invoice details]
 Dutch law (the factuurvereisten of the Belastingdienst) says what must be on
 every invoice: your company **name and address**, your **KvK number** and
 your **VAT number** (btw-id), among other things. Your **IBAN** tells the
-customer where to pay. Ledgerax prints these from one place, so fill them in
+customer where to pay and is needed for the
+[payment QR code](invoices.md#let-the-customer-pay-with-a-qr-code). Ledgerax prints these from one place, so fill them in
 before you send your first invoice.
 
 ## How to do it in Ledgerax

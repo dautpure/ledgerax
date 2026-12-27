@@ -4,7 +4,7 @@ summary: Bill a customer with a legally correct, gap-free numbered invoice that 
 section: Sales
 order: 3
 screens: [sales:invoices, sales:create, sales:detail, sales:edit, sales:print]
-keywords: [factuur, facturen, verkoopfactuur, sales invoice, factuurnummer, debiteuren, receivable, finalise]
+keywords: [factuur, facturen, verkoopfactuur, sales invoice, factuurnummer, debiteuren, receivable, finalise, qr-code, betaal-qr, payment QR]
 ---
 
 # Invoices
@@ -44,6 +44,28 @@ quarter of the invoice date, even if the customer pays later.
 6. Click **Print / PDF** and use your browser's *Save as PDF*. Send the PDF
    to the customer.
 
+### Let the customer pay with a QR code
+
+The printed invoice has a **payment QR code**. The customer scans it with
+their banking app and gets a filled-in transfer: your name and IBAN, the
+amount and the invoice number. They only check it and approve. The money goes
+straight to your bank account; there is no payment provider and no fee.
+
+1. Fill in your **IBAN** under *Settings → Company details*. You do this once.
+2. Finalise the invoice and click **Print / PDF**.
+   Check: *Scan to pay with your banking app* is on the invoice, with the
+   right amount and IBAN next to the code.
+
+Not every bank app can read the code. According to a
+[Dutch overview of July 2026](https://mijnqrcode.nl/blog/betaal-qr-code-maken),
+ING, bunq, Knab and ASN Bank can, and Rabobank, ABN AMRO and Triodos can't.
+The payment details stay next to the code, so those customers type them in as
+usual.
+
+There is no QR code on a draft, a credit note or a paid invoice, or when your
+IBAN is empty or mistyped. The invoice screen tells you when the IBAN is the
+reason.
+
 ### When the customer pays
 
 1. Upload your bank statement (see [Bank and reconciliation](bank.md)).
@@ -77,6 +99,10 @@ Finalising cannot be undone. It:
 
 ## Good to know
 
+* The QR code does not mark the invoice as paid. That happens when you upload
+  the bank statement and match the payment.
+* If the customer already paid part of the invoice and you linked that
+  payment, a new print asks for the amount that is **still open**.
 * VAT is calculated per rate on the total of the lines, as Dutch invoices
   normally show it.
 * New lines start at the customer's usual rate; for foreign customers that
