@@ -46,6 +46,7 @@ class Extraction:
         card_last4: Last four digits of the card used.
         lines: VAT lines.
         confidence: Per-field certainty from 0 to 1 (1 for e-invoices).
+        note: Warning to show with the details, e.g. that it may not be a receipt.
     """
 
     method: str
@@ -62,6 +63,7 @@ class Extraction:
     card_last4: str = ""
     lines: list[ReadLine] = field(default_factory=list)
     confidence: dict[str, float] = field(default_factory=dict)
+    note: str = ""
 
 
 def to_decimal(value: Any) -> Decimal | None:

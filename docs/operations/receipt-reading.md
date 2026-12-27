@@ -73,10 +73,17 @@ Check: *Read by* says *AI* and *AI scans this month* went up by one.
 
 ## When a receipt is not read
 
+The app's log has a line `Receipt AI answered` for every answer: the model,
+tokens, file size and the names of the fields that were filled, never what is on
+the receipt. If `input_tokens` is only slightly above what the instructions take
+(about a thousand, an estimate), the file did not reach the model.
+
 Open it: the yellow note says why.
 
 | Note | Meaning |
 |---|---|
 | *AI reading is not available right now* | AWS refused the request. Look in the app's log for `Receipt AI is not set up right`; the number behind it is the cause: 403 is access (do the steps above), 404 or 400 the model or the request. |
+| *The AI doubts that this is a receipt or invoice* | The AI answered, the details it read are filled in and the scan counts. The note says what the AI thinks the file is. |
+| *This does not look like a receipt or invoice, and no details could be read* | The AI answered but found nothing to read. The note says what the AI saw. The scan counts. |
 | *The reading service did not answer* | A short failure or too many requests. **Read again** later. |
 | *AI reading is off for your account* | The platform admin has not switched it on for this account, or `LEDGERAX_RECEIPT_AI` is not `bedrock`. |

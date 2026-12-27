@@ -316,6 +316,7 @@ def apply_extraction(receipt: Receipt, found: Extraction) -> None:
     )
     receipt.counts_as_scan = found.method == "ai"
     receipt.confidence = found.confidence
+    receipt.read_note = found.note
     receipt.supplier_name = found.supplier_name
     receipt.supplier_vat = found.supplier_vat
     receipt.supplier_kvk = found.supplier_kvk
