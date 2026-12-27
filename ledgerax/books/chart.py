@@ -134,6 +134,13 @@ DEFAULT_CHART: tuple[AccountTemplate, ...] = (
     AccountTemplate(
         "4210", "Road tax (motorrijtuigenbelasting)", T.EXPENSE, "road_tax", VatCode.PURCHASE_NONE
     ),
+    AccountTemplate(
+        "4220",
+        "Mileage allowance, private vehicles (kilometervergoeding)",
+        T.EXPENSE,
+        "km_allowance",
+        VatCode.PURCHASE_NONE,
+    ),
     AccountTemplate("4300", "Office costs", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
     AccountTemplate("4310", "Software and subscriptions", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),
     AccountTemplate("4320", "Telephone and internet", T.EXPENSE, vat=VatCode.PURCHASE_HIGH),

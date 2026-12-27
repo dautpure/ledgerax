@@ -7,7 +7,8 @@ so (see :func:`rates_for`).
 Sources for 2026: Belastingdienst "Heffingskortingen 2026" (fiscale
 informatie), and the 2026 payroll figures as published by the Belastingdienst
 in the Nieuwsbrief Loonheffingen 2026 (premiums, maximum premium wage,
-customary salary, company car, WKR).
+customary salary, company car, WKR). The kilometre maximum went from € 0.23 to
+€ 0.25 during 2026, with effect from 1 January 2026.
 """
 
 from __future__ import annotations
@@ -74,7 +75,8 @@ class YearRates:
         car_rate: Company car addition (bijtelling) in percent of the list price.
         car_rate_electric: Addition for a zero-emission car up to ``car_electric_cap``.
         car_electric_cap: List price up to which the lower electric rate applies.
-        km_allowance: Tax-free travel allowance per kilometre.
+        km_allowance: Most an employer may pay tax-free per kilometre. What a company
+            really pays is its own setting (``PayrollProfile.km_rate``).
         home_allowance: Tax-free working-from-home allowance per day.
         wkr_low: WKR free space over the wage bill up to ``wkr_threshold``.
         wkr_high: WKR free space over the rest of the wage bill.
@@ -162,7 +164,7 @@ RATES: dict[int, YearRates] = {
         car_rate=D(22),
         car_rate_electric=D(18),
         car_electric_cap=D(30000),
-        km_allowance=D("0.23"),
+        km_allowance=D("0.25"),
         home_allowance=D("2.45"),
         wkr_low=D("1.92"),
         wkr_high=D("1.18"),

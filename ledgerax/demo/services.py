@@ -37,6 +37,7 @@ from ledgerax.demo.factories import (
     fake,
 )
 from ledgerax.demo.invoice_design_demo import seed_invoice_design
+from ledgerax.demo.mileage_demo import seed_company_mileage
 from ledgerax.demo.owner_demo import seed_company_owner
 from ledgerax.demo.payroll_demo import seed_company_payroll
 from ledgerax.demo.quotes_demo import seed_company_quotes
@@ -279,6 +280,9 @@ def _seed_account() -> DemoSummary:
     _demo_unity(holding, werk_bvs[0])  # type: ignore[arg-type]
     # Before the bank statements, whose balances include what is booked here.
     seed_company_owner(sole, owner, werk_bvs[0])  # type: ignore[arg-type]
+    # A business car with a full trip log, and a private car paid per kilometre.
+    for company in (sole, werk_bvs[0]):
+        seed_company_mileage(company, owner)  # type: ignore[arg-type]
     bank_lines = 0
     for company in operating:
         bank_lines += seed_company_bank(company, owner)  # type: ignore[arg-type]

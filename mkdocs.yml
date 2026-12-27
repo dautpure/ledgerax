@@ -65,6 +65,7 @@ nav:
           - Credit notes: help/credit-notes.md
           - Timesheets: help/timesheets.md
           - Hours criterion (urencriterium): help/hours-criterion.md
+          - Mileage log (kilometerregistratie): help/mileage-log.md
       - Purchases:
           - Receipt inbox: help/receipts.md
           - Bills: help/bills.md
@@ -214,6 +215,7 @@ nav:
           - 3. Keep private money apart: academy/sole-trader/03-private-money.md
           - 4. Close the year of an eenmanszaak: academy/sole-trader/04-close-the-year.md
           - 5. Moving into a BV: academy/sole-trader/05-moving-into-a-bv.md
+          - 6. Keep a mileage log: academy/sole-trader/06-keep-a-mileage-log.md
   - Design:
       - Gemini design refresh (2026): design/gemini-design-refresh.md
       - Gemini design brief (original): design/gemini-design-brief.md
@@ -234,6 +236,7 @@ nav:
       - Corporate tax and dividends: reference/corporate.md
       - Property and vehicle taxes: reference/assettax.md
       - Fixed assets: reference/fixedassets.md
+      - Mileage log: reference/mileage.md
       - Owner (eenmanszaak): reference/owner.md
       - Payroll and management fee: reference/payroll.md
       - Compliance calendar: reference/compliance.md

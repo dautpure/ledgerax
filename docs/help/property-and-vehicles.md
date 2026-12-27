@@ -87,6 +87,12 @@ Both taxes are business costs without VAT. Ledgerax books them on
 4. Click **Save**. Check: with quarterly bills the calendar shows **Pay the
    road tax** for each period, 30 days after it starts.
 
+### Keep a mileage log for it
+
+Open the vehicle and click **Start a log** (or **Open**) to record its trips
+in the [mileage log](mileage-log.md). A complete log proves how little it is
+driven privately.
+
 ### Book road tax
 
 1. Open the vehicle. The table shows the periods of the last 12 months and the

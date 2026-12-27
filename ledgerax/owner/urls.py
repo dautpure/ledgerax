@@ -17,6 +17,7 @@ urlpatterns = [
     path("private/<int:year>/", views.private, name="private_year"),
     path("private/<int:year>/use/", views.private_use, name="private_use"),
     path("private/<int:year>/use/book/", views.private_use_book, name="private_use_book"),
+    path("private/<int:year>/use/from-log/", views.private_use_log, name="private_use_log"),
     path("private/<int:year>/use/undo/", views.private_use_undo, name="private_use_undo"),
     path("move-to-bv/", views.conversion, name="conversion"),
     path("move-to-bv/carry-over/", views.conversion_carry, name="conversion_carry"),

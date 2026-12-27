@@ -1,0 +1,10 @@
+{% load ui %}<div class="space-y-2">
+  <div class="flex items-center justify-between gap-3"><p class="font-medium text-neutral-900">{{ log.car }}</p>{% if log.proves_no_addition %}<span class="badge badge-paid">500 km proven</span>{% elif not log.complete %}<span class="badge badge-warning">Incomplete</span>{% else %}<span class="badge badge-overdue">Over 500 km</span>{% endif %}</div>
+  <dl class="space-y-1">
+    <div class="flex justify-between"><dt>Business and commuting</dt><dd class="tabular-nums">{{ log.business|add:log.commute|km }} km</dd></div>
+    <div class="flex justify-between"><dt>Private</dt><dd class="tabular-nums">{{ log.private|km }} km</dd></div>
+    {% if log.missing %}<div class="flex justify-between text-warning-text"><dt>Not logged, counts as private</dt><dd class="tabular-nums">{{ log.missing|km }} km</dd></div>{% endif %}
+    {% if not log.full_year %}<div class="flex justify-between"><dt>Private over a full year ({{ log.days_in_use }} days in use)</dt><dd class="tabular-nums">{{ log.yearly_private|km }} km</dd></div>{% endif %}
+    <div class="flex justify-between"><dt>Private for VAT, commuting included</dt><dd class="tabular-nums">{{ log.vat_private_percent|pct }}</dd></div>
+  </dl>
+</div>

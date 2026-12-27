@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 from django.urls import reverse
 
-from ledgerax.books.chart import ensure_chart
+from ledgerax.books.chart import ensure_chart, system_account
 from ledgerax.books.models import JournalEntry, VatUnity, VatUnityMember
 from ledgerax.books.posting import PostingError
 from ledgerax.books.reports import balance
@@ -343,3 +343,37 @@ def test_saving_forms_returns_to_the_same_page(client, group, agreement):
     r = c.post(url, {"market_hourly_rate": "125", "market_source": "x", "functions": "y",
                      "conclusion": "z", "reviewed_on": "2026-12-01"})  # fmt: skip
     assert r.status_code == 302 and r["Location"] == url
+
+
+def test_company_km_rate_setting(client, group):
+    ops = group["ops"]
+    c = _login(client, group["alice"], ops)
+    url = reverse("payroll:settings")
+    data = {"payroll_tax_number": "", "whk_rate": "", "holiday_pay_month": "5", "pay_day": "25"}
+    # Cents typed as euros are refused.
+    r = c.post(url, {**data, "km_rate": "19"})
+    assert r.status_code == 200 and "euros per kilometre" in r.content.decode()
+    assert c.post(url, {**data, "km_rate": "0.30"}).status_code == 302
+    assert services.profile_for(ops).km_rate == D("0.30")
+    assert services.profile_for(group["hold"]).km_rate == D("0.23")
+
+    Employee.objects.filter(company=ops).update(travel_km=D("400"))
+    run = services.prepare(ops, 2026, 1)
+    slip = run.payslips.all()[0]
+    assert slip.travel_allowance == D("100.00") and slip.travel_taxed == D("20.00")
+    page = c.get(reverse("payroll:payslips", args=[2026, 1])).content.decode()
+    assert "Travel allowance above the tax-free maximum" in page
+    # The entry balances, with the taxed part among the staff allowances.
+    services.book(run)
+    run.refresh_from_db()
+    n = run.payslips.count()
+    assert run.entry is not None
+    allowances = run.entry.lines.filter(ledger_account=system_account(ops, "staff_allowances"))
+    assert sum(line.debit for line in allowances) == n * D("120.00")
+
+    # A changed rate leaves booked payslips alone.
+    c.post(url, {**data, "km_rate": "0.19"})
+    slip.refresh_from_db()
+    assert slip.travel_rate == D("0.30")
+    later = services.prepare(ops, 2026, 2).payslips.all()[0]
+    assert later.travel_allowance == D("76.00") and later.travel_taxed == 0

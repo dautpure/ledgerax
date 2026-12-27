@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 
+from ledgerax.mileage.rates import km_rate
 from ledgerax.payroll.calc import calculate, months_old, yearly_tax
 from ledgerax.payroll.models import Employee, PayrollProfile, PayRun, Payslip
 from ledgerax.payroll.rates import RATES, bracket_tax, credit, rates_for
@@ -160,3 +161,28 @@ def test_tax_free_allowances_and_overrides():
     assert s.wage_tax == D("900.00") and s.zvw == 0
     assert s.special_tax > 0  # calculated, even though the total was typed over
     assert s.net_pay == D("4000") + D("500") + D("92.00") + D("19.60") + D("75.00") - D("900.00")
+
+
+def test_travel_is_paid_at_the_company_rate():
+    s = _slip(_employee(), profile=PayrollProfile(km_rate=D("0.19")), travel_km=D("400"))
+    assert s.travel_rate == D("0.19")
+    assert s.travel_allowance == D("76.00") and s.travel_taxed == 0
+    assert s.wage_tax == _slip(_employee()).wage_tax
+
+
+def test_travel_at_the_legal_maximum_is_tax_free():
+    assert R26.km_allowance == km_rate(2026)[0] == D("0.25")
+    s = _slip(_employee(), profile=PayrollProfile(km_rate=D("0.25")), travel_km=D("400"))
+    assert s.travel_allowance == D("100.00") and s.travel_taxed == 0
+
+
+def test_travel_above_the_legal_maximum_is_taxed_as_wage():
+    plain = _slip(_employee())
+    s = _slip(_employee(), profile=PayrollProfile(km_rate=D("0.30")), travel_km=D("400"))
+    assert s.travel_allowance == D("100.00") and s.travel_taxed == D("20.00")
+    assert s.taxable_wage == plain.taxable_wage + D("20.00")
+    assert s.sv_wage == plain.sv_wage + D("20.00")
+    assert s.wage_tax > plain.wage_tax
+    assert s.holiday_accrual == plain.holiday_accrual
+    assert s.net_pay == s.gross_total + s.travel_allowance - s.wage_tax
+    assert s.gross_total == D("4020.00")

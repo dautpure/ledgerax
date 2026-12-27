@@ -1,0 +1,19 @@
+{% extends "layouts/app.html" %}
+{% load static ui %}
+{% block title %}Trip on {{ trip.date|date:"j M Y" }}{% endblock %}
+{% block crumb %}Trip on {{ trip.date|date:"j M Y" }}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500"><a href="{{ back }}" class="hover:text-neutral-800">Mileage log</a></p>
+  <h1 class="page-title mt-1">Trip on {{ trip.date|date:"j M Y" }}</h1>
+</div>
+{% if trip.is_locked %}<div class="alert-info mb-6 max-w-2xl">{% icon 'lock' 'size-4 mt-0.5 shrink-0' %}<div>This trip is in the allowance booked in <a href="{% url 'books:entry' trip.claim.entry_id %}" class="font-mono underline">{{ trip.claim.entry.number }}</a>. Undo that booking on the mileage log to change it.</div></div>{% endif %}
+<form method="post" class="card max-w-2xl">{% csrf_token %}
+  <fieldset {% if trip.is_locked or not can_write %}disabled{% endif %}>{% include "mileage/_trip_fields.html" %}</fieldset>
+  <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-5 py-3.5">
+    <div>{% if can_write and not trip.is_locked %}<button name="delete" value="1" class="btn btn-ghost btn-sm text-danger-text" formnovalidate onclick="return confirm('Remove this trip from the log?')">Remove</button>{% endif %}</div>
+    <div class="flex gap-2"><a href="{{ back }}" class="btn btn-secondary">Back</a>{% if can_write and not trip.is_locked %}<button class="btn btn-primary">Save</button>{% endif %}</div>
+  </div>
+</form>
+<script src="{% static 'js/mileage.js' %}" defer></script>
+{% endblock %}

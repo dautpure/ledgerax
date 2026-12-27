@@ -335,6 +335,31 @@ def private_use_book(request: HttpRequest, year: int) -> HttpResponse:
 
 @company_view("private")
 @require_POST
+def private_use_log(request: HttpRequest, year: int) -> HttpResponse:
+    """Take over from the trip log whether the car was driven over 500 km privately.
+
+    Args:
+        request: POST.
+        year: Calendar year.
+
+    Returns:
+        A redirect to the page.
+    """
+    row = private_service.private_use_for(request.company, year)  # type: ignore[attr-defined]
+    log = private_service.calculate_private_use(row).log
+    if row.entry_id:
+        messages.error(request, "Undo the booking before you change the figures.")
+    elif log is None:
+        messages.error(request, "There is no trip log of one business vehicle for this year.")
+    else:
+        row.car_over_500_km = not log.proves_no_addition
+        row.save(update_fields=["car_over_500_km"])
+        messages.success(request, "Private use updated from the trip log.")
+    return redirect("owner:private_use", year)
+
+
+@company_view("private")
+@require_POST
 def private_use_undo(request: HttpRequest, year: int) -> HttpResponse:
     """Reverse the booked private use correction.
 
