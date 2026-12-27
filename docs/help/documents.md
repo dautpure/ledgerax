@@ -128,6 +128,14 @@ parties on 3 March* or *Accountant: please send the original*.
 3. You can **Delete** your own comments. Comments never change the file
    itself, and adding or deleting one is recorded in the activity log.
 
+### Download the accountant pack
+
+Owners, customer admins and accountants see **Accountant pack** at the top.
+Click it and choose a year. You get one zip file with the audit file, trial
+balance, open items and year-end notes (see
+[Year-end close](year-end.md#give-the-year-to-your-accountant)). Check: the
+download is listed in the [activity log](activity-log.md).
+
 ## Good to know
 
 * Files are stored in the Ledgerax documents vault on AWS in Frankfurt

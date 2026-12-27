@@ -11,7 +11,7 @@
 </div>
 <section class="card overflow-hidden">
   <table class="table">
-    <thead><tr><th>Year</th><th>Period</th><th>Status</th><th class="num">Result</th>{% if not is_owner %}<th>Adopted</th><th>Filed with KvK</th>{% endif %}</tr></thead>
+    <thead><tr><th>Year</th><th>Period</th><th>Status</th><th class="num">Result</th>{% if not is_owner %}<th>Adopted</th><th>Filed with KvK</th>{% endif %}{% if may_download_pack %}<th><span class="sr-only">Accountant pack</span></th>{% endif %}</tr></thead>
     <tbody>
       {% for r in rows %}{% with fy=r.fy %}
       <tr class="cursor-pointer hover:bg-neutral-50" onclick="window.location='{% url 'books:year' fy.year %}'">
@@ -21,6 +21,7 @@
         <td class="num font-medium {% if r.result < 0 %}text-danger-text{% endif %}">{{ r.result|eur }}{% if not fy.has_ended %} <span class="text-xs font-normal text-neutral-500">so far</span>{% endif %}</td>
         {% if not is_owner %}<td class="tabular-nums text-neutral-600">{{ fy.adopted_on|date:"d-m-Y"|default:"—" }}</td>
         <td class="tabular-nums text-neutral-600">{{ fy.kvk_filed_on|date:"d-m-Y"|default:"—" }}</td>{% endif %}
+        {% if may_download_pack %}<td class="text-right"><a href="{% url 'readiness:accountant_pack' fy.year %}" onclick="event.stopPropagation()" class="btn btn-secondary btn-sm">{% icon 'download' 'size-4' %} Accountant pack</a></td>{% endif %}
       </tr>
       {% endwith %}{% endfor %}
     </tbody>

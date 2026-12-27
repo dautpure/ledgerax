@@ -19,7 +19,11 @@ from django.views.decorators.http import require_POST
 from ledgerax.attachments import folders, services
 from ledgerax.attachments.models import Attachment, AttachmentComment, Folder
 from ledgerax.attachments.registry import TARGETS, Target, target_for
+from ledgerax.books.models import FiscalYear
+from ledgerax.books.year_end import fiscal_years
 from ledgerax.crm.models import Contact
+from ledgerax.readiness.accountant_pack import may_download
+from ledgerax.tenancy.impersonation import system_setup
 from ledgerax.web.access import company_view, may_write_in, shell
 
 
@@ -401,8 +405,24 @@ def archive(request: HttpRequest) -> HttpResponse:
         "tags": folders.tag_counts(company)[:30],
         "company": company,
         "accept": services.ACCEPT,
+        "pack_years": _pack_years(request),
     }
     return shell(request, "attachments/archive.html", context, "documents")
+
+
+def _pack_years(request: HttpRequest) -> list[FiscalYear]:
+    """The years whose accountant pack the user may download.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        The latest years, newest first; empty without permission.
+    """
+    if not may_download(request):
+        return []
+    with system_setup():
+        return fiscal_years(request.company)[:7]  # type: ignore[attr-defined]
 
 
 def _archive_url(folder: Folder | None) -> str:

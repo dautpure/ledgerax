@@ -11,6 +11,15 @@
   </div>
   <div class="flex flex-wrap items-center gap-2">
   {% include "processes/_docs_switch.html" with docs_view="folders" %}
+  {% if pack_years %}
+    <details class="relative">
+      <summary class="btn btn-secondary cursor-pointer list-none">{% icon 'download' 'size-4' %} Accountant pack</summary>
+      <div class="card absolute right-0 z-20 mt-2 w-80 space-y-3 p-4">
+        <p class="text-xs text-neutral-500">One zip file for your accountant: audit file (XAF), trial balance, open items and year-end notes. It holds no files from this page.</p>
+        <div class="flex flex-wrap gap-2">{% for y in pack_years %}<a href="{% url 'readiness:accountant_pack' y.year %}" class="btn btn-secondary btn-sm">{{ y }}</a>{% endfor %}</div>
+      </div>
+    </details>
+  {% endif %}
   {% if can_write %}
     <details class="relative">
       <summary class="btn btn-secondary cursor-pointer list-none">{% icon 'folder' 'size-4' %} New folder</summary>
