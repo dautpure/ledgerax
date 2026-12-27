@@ -22,6 +22,7 @@ urlpatterns = [
     path("settings/plan/", plan_views.plan, name="plan"),
     path("users/", team_views.users, name="users"),
     path("users/invite/", team_views.user_invite, name="user_invite"),
+    path("users/invite-accountant/", team_views.accountant_invite, name="accountant_invite"),
     path("users/<int:pk>/", team_views.user_edit, name="user_edit"),
     path("users/<int:pk>/remove/", team_views.user_remove, name="user_remove"),
     path("users/<int:pk>/login-as/", team_views.user_login_as, name="user_login_as"),

@@ -3,7 +3,7 @@ title: Users and access
 summary: Invite people, give them a role per company, make someone customer admin, and take access away again.
 section: Settings and access
 order: 1
-screens: [web:users, web:user_invite, web:user_edit, signup:join_request]
+screens: [web:users, web:user_invite, web:accountant_invite, web:user_edit, signup:join_request]
 audience: customer admins
 keywords: [gebruikers, rechten, rollen, roles, permissions, invite, uitnodigen, accountant, boekhouder, read-only, admin]
 ---
@@ -26,15 +26,33 @@ admins** manage the whole account.
 | **Owner** | Everything in that company, including its details and payroll |
 | **Accountant** | Day-to-day bookkeeping, payroll, year-end |
 | **Member** | Day-to-day bookkeeping (no payroll screens) |
-| **Read-only** | Look, change nothing |
+| **Accountant (read-only)** | See everything the accountant sees, payroll included, and download the [audit file](audit-file.md); change nothing |
+| **Read-only** | Look, change nothing; no payroll screens |
 
 A customer admin is one of your own users (usually the owner), not an extra
-login. Payroll screens are open only to owners, accountants and customer
-admins.
+login. Payroll screens are open only to owners, accountants (also
+read-only ones) and customer admins.
 
 ## How to do it in Ledgerax
 
-### Invite someone
+### Invite your accountant
+
+1. Go to *Settings → Users & access* and click **Invite accountant**.
+2. Enter their e-mail address and, optionally, their name.
+3. Choose **Look only** (the default) or **Look and book**. Looking is enough
+   for an accountant who checks the books or prepares your annual accounts in
+   their own software.
+4. Untick any company they should not see. Click **Send invitation**.
+   Check: they appear in the list with *Accountant (read-only)* per company.
+
+They get an e-mail with a one-time link to choose a password. An accountant
+who works for several customers keeps one login and picks the customer in the
+[company switcher](switch-company.md).
+
+An accountant does **not count as a user** of your [plan](plan.md), as long as
+they have no other role and are not customer admin.
+
+### Invite someone else
 
 1. Go to *Settings → Users & access* and click **Invite user**.
 2. Enter their e-mail address and, optionally, a name.

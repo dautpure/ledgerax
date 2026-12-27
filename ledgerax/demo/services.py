@@ -167,10 +167,11 @@ def _seed_account() -> DemoSummary:
     (:mod:`ledgerax.demo.assettax_demo`).
 
     The users are an owner of every company, who is also the customer admin,
-    an accountant, a member of one operating BV and a read-only viewer of the
-    holding. A fifth person signed up with the first operating BV's KvK
-    number and waits for the customer admin to approve their request. The
-    account is on the Advanced plan when it exists (the group needs it).
+    an accountant, an outside accountant who may only look, a member of one
+    operating BV and a read-only viewer of the holding. Another
+    person signed up with the first operating BV's KvK number and waits for
+    the customer admin to approve their request. The account is on the
+    Advanced plan when it exists (the group needs it).
 
     Returns:
         Counts of what was created.
@@ -227,14 +228,18 @@ def _seed_account() -> DemoSummary:
     member = UserFactory()
     accountant = UserFactory()
     viewer = UserFactory()
+    outside_accountant = UserFactory()
     AccountUserFactory(account=account, user=owner, is_admin=True)
-    for u in (member, accountant, viewer):
+    for u in (member, accountant, viewer, outside_accountant):
         AccountUserFactory(account=account, user=u)
     memberships = 0
     for company in companies:
         MembershipFactory(company=company, user=owner, role=Membership.Role.OWNER)
         MembershipFactory(company=company, user=accountant, role=Membership.Role.ACCOUNTANT)
-        memberships += 2
+        MembershipFactory(
+            company=company, user=outside_accountant, role=Membership.Role.ACCOUNTANT_READ
+        )
+        memberships += 3
     MembershipFactory(company=werk_bvs[0], user=member, role=Membership.Role.MEMBER)
     MembershipFactory(company=holding, user=viewer, role=Membership.Role.READ_ONLY)
     memberships += 2
@@ -282,7 +287,7 @@ def _seed_account() -> DemoSummary:
     return DemoSummary(
         accounts=1,
         companies=len(companies),
-        users=5,
+        users=6,
         memberships=memberships,
         contacts=Contact.objects.filter(account_id=account_id).count(),
         time_entries=books.time_entries,

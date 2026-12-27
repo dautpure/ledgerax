@@ -47,6 +47,8 @@ invoice number (`LXB-…`).
 
 ## Good to know
 
+* **Accountants are free**: someone who only has an accountant role is shown
+  apart and does not use up one of your users.
 * New sign-ups start on **Core**.
 * A plan change applies to the next monthly invoice; an invoice already sent
   is not changed.

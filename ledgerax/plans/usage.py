@@ -6,6 +6,10 @@ one e-mail, so they can talk to the customer about upgrading. The alert is
 sent again only after usage changes (more users, another company, or a
 different plan); the last alert sent is kept on ``Account.plan_alert``.
 
+Accountants are free: someone whose only roles in the account are accountant
+roles is counted apart and not held against the user limit. The setting
+``LEDGERAX_ACCOUNTANTS_FREE`` switches that off.
+
 The alert is checked after a customer admin adds a user or a company, approves
 a join request, or changes plan. A brand-new sign-up on Core starts at 1 of 1
 company; that is not an alert.
@@ -20,7 +24,7 @@ from django.core.mail import send_mail
 
 from ledgerax.core.rls import bypass_rls
 from ledgerax.plans.models import Plan
-from ledgerax.tenancy.models import Account, AccountUser, Company
+from ledgerax.tenancy.models import ACCOUNTANT_ROLES, Account, AccountUser, Company, Membership
 from ledgerax.users.models import User
 
 #: Share of a limit that triggers the alert.
@@ -33,15 +37,17 @@ class Usage:
 
     Attributes:
         companies: Companies in the account.
-        users: Users with access to the account.
+        users: Users with access to the account who count toward the limit.
         max_companies: The plan's company limit, or None for no limit.
         max_users: The plan's user limit, or None for no limit.
+        accountants: Accountants with access who don't count toward the limit.
     """
 
     companies: int
     users: int
     max_companies: int | None
     max_users: int | None
+    accountants: int = 0
 
     def over(self, plan: Plan | None = None) -> list[str]:
         """Describe the limits this usage goes over.
@@ -77,6 +83,29 @@ class Usage:
         return out
 
 
+def free_accountants(account: Account) -> int:
+    """Count the people who only have accountant roles in an account.
+
+    A customer admin always counts as a user, and so does someone who also
+    has another role in one of the companies.
+
+    Args:
+        account: The customer account.
+
+    Returns:
+        The number; zero when ``LEDGERAX_ACCOUNTANTS_FREE`` is off.
+    """
+    if not settings.LEDGERAX_ACCOUNTANTS_FREE:
+        return 0
+    roles = Membership.objects.filter(account=account)
+    return (
+        AccountUser.objects.filter(account=account, is_admin=False)
+        .filter(user__in=roles.filter(role__in=ACCOUNTANT_ROLES).values("user"))
+        .exclude(user__in=roles.exclude(role__in=ACCOUNTANT_ROLES).values("user"))
+        .count()
+    )
+
+
 def usage(account: Account) -> Usage:
     """Count an account's companies and users against its plan.
 
@@ -89,11 +118,13 @@ def usage(account: Account) -> Usage:
         The usage.
     """
     plan = account.plan
+    accountants = free_accountants(account)
     return Usage(
         companies=Company.objects.filter(account=account).count(),
-        users=AccountUser.objects.filter(account=account).count(),
+        users=AccountUser.objects.filter(account=account).count() - accountants,
         max_companies=plan.max_companies if plan else None,
         max_users=plan.max_users if plan else None,
+        accountants=accountants,
     )
 
 

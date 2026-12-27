@@ -54,7 +54,8 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
 - `ledgerax/plans`: pricing plans and features (platform tables, no RLS)
 - `ledgerax/demo`: factories, `seed_demo` / `purge_demo`, admin buttons
 - `ledgerax/books`: chart of accounts, VAT codes and quarters, per-company `TaxRate`s (`books/tax.py`; lines copy
-  the percentage when saved), `post_entry` (the only way to write to the ledger), reports
+  the percentage when saved), `post_entry` (the only way to write to the ledger), reports,
+  and the XAF 4.0 audit file (`audit_file.py`, schema in `books/tests/schemas`)
 - `ledgerax/catalog`: products and services (`Item`) with default price, tax rate and account for line prefill
 - `ledgerax/quotes`: quotes with a public accept page (`public.py`, link = account id + secret, no RLS bypass);
   `ledgerax/recurring`: schedules that make invoices (`run_daily_jobs`, 06:00 UTC; one run per date). Lines of both

@@ -17,7 +17,8 @@ activity log).
 | Role | Typical person |
 |---|---|
 | Owner | You, the director |
-| Accountant | Your boekhouder or accounting firm |
+| Accountant | A boekhouder who keeps your books |
+| Accountant (read-only) | An accountant who checks them, or makes the annual accounts |
 | Member | A colleague doing invoices and bills (no payroll) |
 | Read-only | A co-shareholder, a bank, an auditor |
 
@@ -25,10 +26,13 @@ activity log).
 
 1. Go to *Settings → Users & access* and click **Invite user**.
 2. Enter the e-mail address and name.
-3. For each company pick a role, or *No access*. For your accountant, pick
-   *Accountant* in every company they keep the books for.
+3. For each company pick a role, or *No access*.
 4. Click **Send invitation**. Check: the person is listed as invited.
 5. They get an e-mail with a link to choose a password.
+
+For your accountant, click **Invite accountant** instead: choose *Look only* or
+*Look and book* and tick the companies. Accountants don't count as users of
+your plan.
 
 To change roles later, click **Edit** next to the user. To take access away,
 click **Remove access**.
