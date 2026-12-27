@@ -18,8 +18,9 @@ it once a week.
    e-invoice). Or forward the supplier's mail to your company's own
    [receipt address](../../help/receipts-by-email.md).
 2. **Read**: e-invoices are read exactly; photos and PDFs by AI.
-3. **Check**: Ledgerax checks that the VAT lines add up to the total, that
-   the VAT matches the rate, and that you didn't book it before.
+3. **Check**: you check the total including VAT and the VAT rate; Ledgerax
+   works out the VAT. It also checks that several lines add up to the total,
+   and that you didn't book it before.
 4. **Book**: you confirm the cost account and press **Book**. A paid receipt
    becomes an expense per VAT rate; an invoice still to pay becomes a bill.
 5. **Match**: when the bank statement comes in, the payment is suggested.
