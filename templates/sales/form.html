@@ -15,6 +15,11 @@
     {% include "web/_field.html" with field=form.issue_date %}
     {% include "web/_field.html" with field=form.due_date %}
     {% include "web/_field.html" with field=form.reference wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.language wrap="sm:col-span-2" %}
+    <div id="customer-info" class="hidden rounded-lg bg-neutral-50 px-4 py-3 text-sm text-neutral-700 ring-1 ring-neutral-200 sm:col-span-4" aria-live="polite">
+      <p class="flex flex-wrap items-center gap-x-4 gap-y-1"><span data-rating class="badge"></span><span>Owes you <strong data-open class="font-medium text-neutral-900 tabular-nums"></strong></span><span>Terms: <span data-terms></span></span><span data-due></span><span>Prints in <span data-lang></span></span></p>
+      <ul data-warnings class="mt-1.5 space-y-0.5 font-medium text-warning-text"></ul>
+    </div>
   </div></section>
 
   <section class="card overflow-hidden" data-formset="{{ formset.prefix }}" data-prefill='{"description": "description", "price": "unit_price", "rate": "tax_rate", "account": "revenue_account"}'>
@@ -40,6 +45,8 @@
 </form>
 {{ item_data|json_script:"item-data" }}
 {{ contact_rates|json_script:"contact-rates" }}
+{{ customer_info|json_script:"customer-info-data" }}
+{% include "sales/_customer_info_script.html" %}
 {% include "sales/_lines_script.html" %}
 {% include "catalog/_line_prefill_script.html" %}
 {% endblock %}

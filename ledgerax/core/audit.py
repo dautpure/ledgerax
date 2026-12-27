@@ -30,6 +30,7 @@ AUDITED_MODELS = (
     "tenancy.Membership",
     "signup.JoinRequest",
     "crm.Contact",
+    "sales.InvoiceSettings",
     "books.TaxRate",
     "catalog.Item",
     "books.LedgerAccount",

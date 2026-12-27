@@ -19,6 +19,7 @@ from ledgerax.books.vat import rule, vat_account_key
 from ledgerax.core import audit
 from ledgerax.core.money import ZERO, money, vat_on_net
 from ledgerax.sales.models import Invoice, InvoiceLine
+from ledgerax.sales.texts import text
 from ledgerax.tenancy.models import Company
 
 if TYPE_CHECKING:
@@ -158,9 +159,7 @@ def finalise(invoice: Invoice, user: User | None = None) -> Invoice:
         else:
             invoice.number = f"{year}-{next_number(company, f'invoice-{year}'):04d}"
         if invoice.due_date is None:
-            invoice.due_date = invoice.issue_date + dt.timedelta(
-                days=invoice.contact.payment_terms_days
-            )
+            invoice.due_date = invoice.contact.due_date_for(invoice.issue_date)
         flip = invoice.is_credit_note
         postings: list[Line] = []
 
@@ -299,7 +298,8 @@ def create_credit_note(invoice: Invoice) -> Invoice:
             kind=Invoice.Kind.CREDIT_NOTE,
             issue_date=dt.date.today(),
             reference=invoice.reference,
-            notes=f"Credit note for invoice {invoice.number}.",
+            language=invoice.language,
+            notes=text(invoice.language, "credit_note_for").format(number=invoice.number),
             credited_invoice=invoice,
         )
         for ln in invoice.lines.all():
