@@ -100,7 +100,7 @@ def case_csv(case: Case) -> bytes:
     return csv_bytes(rows)
 
 
-def _status(case: Case) -> str:
+def status_text(case: Case) -> str:
     """One line that says how the correction is declared.
 
     Args:
@@ -166,7 +166,7 @@ def case_pdf(case: Case, today: dt.date) -> bytes:
             ],
         ),
         Spacer(1, 6 * mm),
-        para(_status(case)),
+        para(status_text(case)),
         para("Whole euros, rounded as on the return form.", MUTED_STYLE),
         Spacer(1, 4 * mm),
         amounts(table, [56 * mm, *([19 * mm] * 6)], totals),

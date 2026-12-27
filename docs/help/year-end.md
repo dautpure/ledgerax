@@ -4,7 +4,7 @@ summary: Close a financial year step by step, lock it, and record when the annua
 section: Accounting
 order: 7
 screens: [books:years, books:year, readiness:missing_proof]
-keywords: [jaarafsluiting, boekjaar, afsluiten, year end, closing, slotboeking, readiness, compleet, ontbrekende bonnen, vaststelling, deponering]
+keywords: [accountant pack, accountantspakket, saldibalans, openstaande posten, jaarafsluiting, boekjaar, afsluiten, year end, closing, slotboeking, readiness, compleet, ontbrekende bonnen, vaststelling, deponering]
 ---
 
 # Year-end close
@@ -39,6 +39,31 @@ Dutch B.V. is:
 4. After the shareholders' meeting, enter the **adoption date**, and after
    filing, the **KvK filing date**. Click **Save dates**. Check: the
    compliance calendar ticks off both tasks.
+
+### Give the year to your accountant
+
+Owners, customer admins and accountants (also with a look-only login) can
+download everything an accountant asks for in one zip file.
+
+1. Open the year and click **Download accountant pack**. The button is also in
+   the list of years, and under **Accountant pack** on *Documents*.
+2. Open the zip file. Check: it holds four folders.
+
+| Folder | What is in it |
+|---|---|
+| 1 Audit file | The [audit file](audit-file.md) (XAF), for the accountant's own software. |
+| 2 Trial balance | Every account with opening balance, debit, credit and closing balance, as CSV and PDF. |
+| 3 Open items | Unpaid invoices, unpaid bills and bank lines that are not linked, as CSV and one PDF. |
+| 4 Year-end notes | The readiness score, VAT returns, VAT corrections (suppletie) and private use. |
+
+3. Send it in a safe way: it holds names and amounts of your customers and
+   suppliers. Ledgerax sends nothing itself.
+
+*Open items* shows what was unpaid on the **last day of the year**, also when
+it was paid later. Under each list you see whether the total agrees with the
+ledger. For a running year you get the figures up to today. Receipts and
+invoices themselves are not in the pack; your accountant can open those in
+Ledgerax. Each download is in the [activity log](activity-log.md).
 
 ### Is the year complete?
 

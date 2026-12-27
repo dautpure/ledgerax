@@ -76,7 +76,13 @@ def years(request: HttpRequest) -> HttpResponse:
             {"fy": fy, "result": year_end.net_result(company, fy.start, fy.end)}
             for fy in year_end.fiscal_years(company)
         ]
-    context = {"rows": rows, "is_owner": year_end.is_owner_business(company)}
+    from ledgerax.readiness.accountant_pack import may_download
+
+    context = {
+        "rows": rows,
+        "is_owner": year_end.is_owner_business(company),
+        "may_download_pack": may_download(request),
+    }
     return shell(request, "books/years.html", context, "year-end")
 
 
@@ -127,12 +133,14 @@ def year_detail(request: HttpRequest, year: int) -> HttpResponse:
     from ledgerax.corporate.models import Dividend, VpbEstimate
     from ledgerax.fixedassets.models import DepreciationRun, FixedAsset
     from ledgerax.modules.rules import FILES_ACCOUNTS
+    from ledgerax.readiness.accountant_pack import may_download
     from ledgerax.readiness.services import check_year
 
     owner = year_end.is_owner_business(company)
     readiness = check_year(fy)
     context = {
         "readiness": readiness,
+        "may_download_pack": may_download(request),
         "is_owner": owner,
         "files_accounts": company.legal_form in FILES_ACCOUNTS,
         "equity_account": "0700 Owner's capital" if owner else "0600 Other reserves",

@@ -21,7 +21,8 @@ the KvK version (often via SBR software).
    (assets = equity + liabilities) and the profit and loss account against last
    year.
 2. Click **Printable version**, print or save as PDF, and give it to your
-   accountant.
+   accountant. **Download accountant pack** on the year page gives the
+   figures behind it: audit file, trial balance, open items and notes.
 3. When the shareholders have adopted the accounts, enter the **adoption date**
    on the year page and click **Save dates**.
 4. After your accountant has filed with the KvK, enter the **KvK filing date**

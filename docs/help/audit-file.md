@@ -35,7 +35,9 @@ version the Belastingdienst accepts, also for earlier years.
    and amounts, so prefer their client portal to plain e-mail.
 
 An accountant with their own [login](users-and-access.md) can download it
-themselves; a read-only role is enough.
+themselves; a read-only role is enough. The **accountant pack** on
+[Year-end](year-end.md#give-the-year-to-your-accountant) holds this file together
+with the trial balance and the open items.
 
 ## Good to know
 

@@ -74,7 +74,8 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
   for private vehicles (`rates.py`, booked on 4220), odometer/500 km check for business vehicles (`car_log`, feeds private
   use), free PDOK address lookup (`lookup.py`; no paid map service)
 - `ledgerax/readiness`: year-end score (5 points for an eenmanszaak/VOF, 3 for others), shown on Year-end and Move to a BV;
-  `check_year(fy)`. It only warns: closing with open points needs a ticked box; hard rules stay in `year_end.close_blockers`
+  `check_year(fy)`. It only warns: closing with open points needs a ticked box; hard rules stay in `year_end.close_blockers`.
+  `accountant_pack.py`: zip with XAF, trial balance, open items on the last day of the year and notes (not for members)
 - `ledgerax/reserves`: money set aside for tax: `reserve_for(company)` gives the target (all unpaid VAT + IB/Zvw or Vpb
   estimate), what people marked, and what the books show has left the bank; the dashboard's free cash uses it. Never pays
 - `ledgerax/payroll`: employees, pay runs and payslips (`calc.py`, rates per year in `rates.py`), travel at the company's own
