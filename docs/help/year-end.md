@@ -2,7 +2,7 @@
 title: Year-end close
 summary: Close a financial year step by step, lock it, and record when the annual accounts were adopted and filed.
 section: Accounting
-order: 4
+order: 7
 screens: [books:years, books:year]
 keywords: [jaarafsluiting, boekjaar, afsluiten, year end, closing, slotboeking, vaststelling, deponering]
 ---
@@ -39,6 +39,11 @@ Dutch B.V. is:
 4. After the shareholders' meeting, enter the **adoption date**, and after
    filing, the **KvK filing date**. Click **Save dates**. Check: the
    compliance calendar ticks off both tasks.
+
+### Hand the books to your accountant
+
+Click **Audit file (XAF)** at the top of the year to download all postings of
+the year in one file. See [Audit file](audit-file.md).
 
 ### Keep the signed accounts
 

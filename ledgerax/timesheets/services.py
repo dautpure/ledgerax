@@ -8,13 +8,13 @@ from collections.abc import Iterable
 from django.db import transaction
 
 from ledgerax.books.chart import revenue_account
-from ledgerax.books.tax import default_tax_rate
 from ledgerax.crm.models import Contact
 from ledgerax.sales.models import Invoice, InvoiceLine
 from ledgerax.sales.services import recalculate
 from ledgerax.sales.texts import text
 from ledgerax.tenancy.models import Company
 from ledgerax.timesheets.models import TimeEntry
+from ledgerax.vatschemes.rates import sales_rate_for
 
 
 class NothingToInvoiceError(ValueError):
@@ -70,8 +70,8 @@ def invoice_time(
     todo = list(qs)
     if not todo:
         raise NothingToInvoiceError(f"There is no unbilled time for {contact}.")
-    vat_code = contact.sales_vat_code
-    tax_rate = default_tax_rate(company, vat_code)
+    tax_rate = sales_rate_for(company, contact, dt.date.today())
+    vat_code = tax_rate.treatment
     account = revenue_account(company, vat_code)
     with transaction.atomic():
         invoice = Invoice.objects.create(

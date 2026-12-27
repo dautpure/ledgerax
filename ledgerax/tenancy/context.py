@@ -38,7 +38,7 @@ def company_session_key(request: HttpRequest) -> str:
 
 
 #: Roles that may see salaries and payroll screens.
-PAYROLL_ROLES = frozenset({"owner", "accountant", "admin"})
+PAYROLL_ROLES = frozenset({"owner", "accountant", "accountant_read", "admin"})
 
 
 @dataclass
@@ -54,6 +54,9 @@ class TenantContext:
             account.
         companies: Companies the user can switch to in the active account.
         accounts: All accounts the user belongs to.
+        other_clients: Companies the user can open in their other accounts,
+            per account. An accountant who works for several customers
+            switches between them here.
     """
 
     account: Account | None = None
@@ -62,6 +65,7 @@ class TenantContext:
     is_account_admin: bool = False
     companies: list[Company] = field(default_factory=list)
     accounts: list[Account] = field(default_factory=list)
+    other_clients: list[tuple[Account, list[Company]]] = field(default_factory=list)
     _modules: CompanyModules | None = field(default=None, repr=False, compare=False)
 
     @property
@@ -77,6 +81,45 @@ class TenantContext:
     def sees_payroll(self) -> bool:
         """True for owners, accountants and customer admins, who may see salaries."""
         return self.role in PAYROLL_ROLES
+
+    @property
+    def role_label(self) -> str:
+        """The role in plain words, e.g. "Accountant (read-only)"; "" without one."""
+        if self.role == "admin":
+            return "Customer admin"
+        return str(dict(Membership.Role.choices).get(self.role or "", ""))
+
+
+def _other_clients(
+    user: User, links: list[AccountUser], active: AccountUser
+) -> list[tuple[Account, list[Company]]]:
+    """List the companies a user can open outside the active account.
+
+    One query covers every membership; only accounts where the user is
+    customer admin (who sees companies without a membership) need their own.
+    Must run with the user's RLS context and no active account.
+
+    Args:
+        user: The signed-in user.
+        links: All the user's account links.
+        active: The link of the active account, which is left out.
+
+    Returns:
+        ``(account, companies)`` in account order, without empty accounts.
+    """
+    others = [link for link in links if link.pk != active.pk]
+    if not others:
+        return []
+    found: dict[int, list[Company]] = {link.account_id: [] for link in others}
+    for company in Company.objects.filter(memberships__user=user, account__in=found).order_by(
+        "name"
+    ):
+        found[company.account_id].append(company)
+    for link in others:
+        if link.is_admin:
+            with tenant_context(link.account_id, user.pk):
+                found[link.account_id] = companies_for(user, link.account)
+    return [(link.account, found[link.account_id]) for link in others if found[link.account_id]]
 
 
 def companies_for(user: User, account: Account) -> list[Company]:
@@ -140,6 +183,8 @@ def resolve(
     if not links:
         return TenantContext()
     link = next((lk for lk in links if lk.account_id == preferred_account_id), links[0])
+    with tenant_context(None, user.pk):
+        other_clients = _other_clients(user, links, link)
     with tenant_context(link.account_id, user.pk):
         companies = companies_for(user, link.account)
         company = next((c for c in companies if c.pk == requested_company_id), None)
@@ -155,4 +200,5 @@ def resolve(
         is_account_admin=link.is_admin,
         companies=companies,
         accounts=accounts,
+        other_clients=other_clients,
     )

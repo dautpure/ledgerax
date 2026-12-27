@@ -18,7 +18,7 @@
     </section>
     <section class="border-t border-neutral-100 pt-6">
       <p class="eyebrow">Role per company</p>
-      <p class="mt-1 text-xs text-neutral-500">Owner: everything, including company details. Accountant and Member: day-to-day bookkeeping. Read-only: can look, not change.</p>
+      <p class="mt-1 text-xs text-neutral-500">Owner: everything, including company details. Member: day-to-day bookkeeping. Accountant: the same plus payroll and year-end; the read-only variant looks at all of that and changes nothing. Read-only: can look, not change, and sees no payroll.</p>
       <div class="mt-4 divide-y divide-neutral-100 rounded-lg ring-1 ring-neutral-200">
         {% for field in form.role_fields %}
         <div class="flex items-center justify-between gap-4 px-4 py-2.5">

@@ -105,6 +105,7 @@ class ComplianceTask(TenantModel):
 
         VAT = "vat", "VAT return"
         ICP = "icp", "ICP listing"
+        OSS = "oss", "OSS return"
         ANNUAL_ACCOUNTS = "annual_accounts", "Annual accounts"
         KVK_FILING = "kvk_filing", "KvK filing"
         YEAR_CLOSE = "year_close", "Year-end close"

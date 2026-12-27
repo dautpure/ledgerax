@@ -2,7 +2,7 @@
 title: Annual accounts
 summary: A draft balance sheet and profit and loss account straight from the ledger, with last year beside it and a printable version to sign.
 section: Accounting
-order: 5
+order: 8
 screens: [books:annual_accounts]
 keywords: [jaarrekening, balans, winst-en-verliesrekening, balance sheet, profit and loss, deponeren, kvk]
 ---

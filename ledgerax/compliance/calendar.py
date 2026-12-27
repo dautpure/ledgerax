@@ -12,7 +12,8 @@ If that is undone (a year reopened), the task opens again.
 
 Deadlines used (calendar-year companies; other years shift with them):
 
-* VAT return and ICP listing: end of the month after each quarter.
+* VAT return, ICP listing and one-stop-shop (OSS) return: end of the month
+  after each quarter (the ICP listing per month above EUR 50,000 of goods).
 * Wage tax return: end of the month after each month; salary statements
   (jaaropgave) by 31 January.
 * Year-end close (suggested): 4 months after the year end.
@@ -123,7 +124,12 @@ def _month_end(year: int, month: int) -> dt.date:
 
 
 def _vat_tasks(company: Company, profile: ComplianceProfile, years: range) -> list[Wanted]:
-    """VAT returns and ICP listings per quarter.
+    """VAT returns, ICP listings and one-stop-shop returns per quarter.
+
+    A quarter under the small business scheme (KOR) has a VAT return only when
+    something must be declared in it (see :mod:`ledgerax.vatschemes.kor`). The
+    ICP listing is wanted when the setting says so or when there are EU sales,
+    and is split per month above EUR 50,000 of goods.
 
     Args:
         company: The company.
@@ -134,7 +140,17 @@ def _vat_tasks(company: Company, profile: ComplianceProfile, years: range) -> li
         The tasks.
     """
     from ledgerax.books.vat_return import unity_of
+    from ledgerax.vatschemes.icp import listings_for
+    from ledgerax.vatschemes.kor import duty_quarters
+    from ledgerax.vatschemes.models import OssFiling
+    from ledgerax.vatschemes.periods import quarter_bounds
+    from ledgerax.vatschemes.status import VS, oss_active, scheme_of, status_from
 
+    quarters = [(y, q) for y in years for q in range(1, 5)]
+    scheme = scheme_of(company)
+    duties = duty_quarters(company, scheme)
+    icp = listings_for(company, quarters)
+    oss_filed = {f.start: f for f in OssFiling.objects.filter(company=company)}
     periods = {
         (p.year, p.quarter): p
         for p in VatPeriod.objects.filter(company=company, year__in=list(years))
@@ -148,6 +164,44 @@ def _vat_tasks(company: Company, profile: ComplianceProfile, years: range) -> li
             p = periods.get((year, q))
             filed = bool(p and p.status == VatPeriod.Status.FILED)
             label = f"Q{q} {year}"
+            start, end = quarter_bounds(year, q)
+            charges = any(status_from(company, scheme, d) == VS.CHARGES for d in (start, end))
+            if oss_active(scheme, start, end):
+                sent = oss_filed.get(start)
+                out.append(
+                    Wanted(
+                        key=f"oss-{year}-Q{q}",
+                        kind=K.OSS,
+                        title=f"File and pay the OSS return {label}",
+                        due_date=due,
+                        period_label=label,
+                        detail="VAT of other EU countries on sales to consumers. File it in Mijn "
+                        "Belastingdienst Zakelijk, also when there were no sales.",
+                        link=reverse("vatschemes:oss_return", args=[year, q]),
+                        done=bool(sent),
+                        done_on=sent.filed_at.date() if sent else None,
+                    )
+                )
+            for listing in icp[(year, q)]:
+                if not (listing.is_needed or listing.filing or (charges and profile.files_icp)):
+                    continue
+                whole = listing.start == start and listing.end == end
+                out.append(
+                    Wanted(
+                        key=f"icp-{year}-Q{q}" if whole else f"icp-{listing.start:%Y-%m}",
+                        kind=K.ICP,
+                        title=f"File the ICP listing {listing.label}",
+                        due_date=listing.due_date,
+                        period_label=listing.label,
+                        detail="List supplies to EU businesses (box 3b) per customer VAT number.",
+                        link=reverse("vatschemes:icp_quarter", args=[year, q]),
+                        # Without a filing the user may still have ticked it off by hand.
+                        done=True if listing.filing else None,
+                        done_on=listing.filing.filed_at.date() if listing.filing else None,
+                    )
+                )
+            if not charges and (year, q) not in duties:
+                continue
             out.append(
                 Wanted(
                     key=f"vat-{year}-Q{q}",
@@ -162,18 +216,6 @@ def _vat_tasks(company: Company, profile: ComplianceProfile, years: range) -> li
                     done_on=p.filed_at.date() if filed and p and p.filed_at else None,
                 )
             )
-            if profile.files_icp:
-                out.append(
-                    Wanted(
-                        key=f"icp-{year}-Q{q}",
-                        kind=K.ICP,
-                        title=f"File the ICP listing {label}",
-                        due_date=due,
-                        period_label=label,
-                        detail="List supplies to EU businesses (box 3b) per customer VAT number.",
-                        link=reverse("books:vat_period", args=[year, q]),
-                    )
-                )
     return out
 
 
@@ -523,7 +565,8 @@ def _generate(company: Company, years: range, fy_years: range) -> list[Wanted]:
 
     profile = profile_for(company)
     on = modules_for(company)
-    tasks = _vat_tasks(company, profile, years) if on.has("vat") else []
+    vat = on.has("vat") or on.has("kor")
+    tasks = _vat_tasks(company, profile, years) if vat else []
     tasks += _yearly_checks(company, profile, years)
     if on.has("property"):
         tasks += assettax_tasks(company, years)
@@ -531,7 +574,11 @@ def _generate(company: Company, years: range, fy_years: range) -> list[Wanted]:
         tasks += _year_tasks(company, fy_years)
     if on.has("dividends"):
         tasks += _dividend_tasks(company)
-    return [t for t in tasks if on.has(MODULE_OF_KIND.get(t.kind, ""))]
+    return [
+        t
+        for t in tasks
+        if on.has(MODULE_OF_KIND.get(t.kind, "")) or (vat and MODULE_OF_KIND.get(t.kind) == "vat")
+    ]
 
 
 #: Deadlines that belong to a module: they leave the calendar and the
@@ -539,6 +586,7 @@ def _generate(company: Company, years: range, fy_years: range) -> list[Wanted]:
 MODULE_OF_KIND: dict[str, str] = {
     K.VAT: "vat",
     K.ICP: "vat",
+    K.OSS: "vat",
     K.ANNUAL_ACCOUNTS: "year_end",
     K.KVK_FILING: "year_end",
     K.YEAR_CLOSE: "year_end",

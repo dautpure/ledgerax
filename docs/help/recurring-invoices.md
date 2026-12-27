@@ -78,3 +78,6 @@ morning run has not happened yet. Click it to make them now.
   dated later than planned, but the period in the text is still right.
 * A draft that you delete is not made again.
 * If you archive the customer, the schedule pauses by itself.
+* If the VAT no longer fits, for example after you joined the [KOR](kor.md),
+  the invoice stays a draft and the schedule says why. Change the VAT on the
+  schedule's lines.

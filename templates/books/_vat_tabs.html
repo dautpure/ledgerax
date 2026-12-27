@@ -1,4 +1,7 @@
-<nav class="mb-6 flex w-fit gap-1 rounded-lg bg-neutral-100 p-1" aria-label="VAT views">
+<nav class="mb-6 flex w-fit flex-wrap gap-1 rounded-lg bg-neutral-100 p-1" aria-label="VAT views">
   <a href="{% url 'books:vat_returns' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'returns' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">Quarterly returns</a>
+  <a href="{% url 'vatschemes:icp' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'icp' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">ICP (EU businesses)</a>
+  <a href="{% url 'vatschemes:oss' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'oss' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">OSS (EU consumers)</a>
+  <a href="{% url 'vatschemes:kor' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'kor' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">KOR (small business)</a>
   <a href="{% url 'books:vat_unities' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'unity' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">VAT unity (btw-eenheid)</a>
 </nav>

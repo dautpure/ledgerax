@@ -118,13 +118,14 @@ def sales_picker_data(company: Company) -> dict[str, dict[str, str]]:
         company: The company.
 
     Returns:
-        ``{item id: {description, price, rate, account}}`` for active sold items.
+        ``{item id: {description, price, rate, kind, account}}`` for active sold items.
     """
     return {
         str(i.pk): {
             "description": i.line_text,
             "price": _str(i.sales_price),
             "rate": _str(i.sales_tax_rate_id),
+            "kind": i.kind,
             "account": _str(i.revenue_account_id),
         }
         for i in Item.objects.filter(company=company, is_active=True, is_sold=True)

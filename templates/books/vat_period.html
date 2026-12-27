@@ -13,6 +13,7 @@
   {% if periods %}<nav class="flex flex-wrap gap-1">{% for p in periods %}<a href="{% url 'books:vat_period' p.year p.quarter %}" class="rounded-md px-2.5 py-1 text-[13px] font-medium {% if p.pk == period.pk %}bg-brand-50 text-brand-700 ring-1 ring-brand-200 ring-inset{% else %}text-neutral-600 hover:bg-neutral-100{% endif %}">{{ p }}</a>{% endfor %}</nav>{% endif %}
 </div>
 
+{% if status == "kor" %}<div class="alert-info mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>{{ tenant.company.name }} uses the small business scheme (KOR) in this quarter: normally there is no VAT return. File one only for what the <a class="font-medium underline" href="{% url 'vatschemes:kor' %}">KOR page</a> lists.</div></div>{% endif %}
 {% if unity %}<div class="alert-info mb-6">{% icon 'network' 'size-4 mt-0.5 shrink-0' %}<div>{{ tenant.company.name }} is part of the VAT unity <strong>{{ unity }}</strong>: this is its share. Finalise and file on the <a class="font-medium underline" href="{% url 'books:vat_unity_return' unity.pk period.year period.quarter %}">combined return</a>.</div></div>{% endif %}
 {% if ret.late_entries %}
 <div class="{% if ret.needs_suppletie %}alert-error{% else %}alert-info{% endif %} mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>
@@ -39,19 +40,14 @@
         </tbody>
         <tfoot><tr><td colspan="3" class="px-4 py-3 text-right text-[13px] font-medium text-neutral-500">{% if ret.form_payable < 0 %}To reclaim{% else %}To pay{% endif %}</td><td class="num px-4 py-3 text-base font-semibold">{{ ret.form_payable|eur }}</td></tr></tfoot>
       </table>
-      <p class="border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-500">Exact amount in the books: {{ ret.payable|eur }}. Hover a figure to see it in cents. Boxes 1d and 3c (private use, distance sales) are not used by Ledgerax yet.</p>
+      <p class="border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-500">Exact amount in the books: {{ ret.payable|eur }}. Hover a figure to see it in cents. VAT of other EU countries is not in this return: see <a class="text-brand-600 hover:text-brand-700" href="{% url 'vatschemes:oss' %}">OSS</a>.</p>
     </section>
 
     <section class="card overflow-hidden">
       <div class="card-header"><h2 class="card-title">ICP listing (opgaaf intracommunautaire prestaties)</h2><span class="text-xs text-neutral-500">Sales to EU businesses, box 3b</span></div>
-      <table class="table">
-        <thead><tr><th>Country</th><th>VAT number</th><th>Customer</th><th class="num">Amount</th></tr></thead>
-        <tbody>
-          {% for row in icp %}<tr><td class="font-mono text-[13px]">{{ row.country }}</td><td class="font-mono text-[13px] {% if not row.vat_number %}text-danger-text{% endif %}">{{ row.vat_number|default:"Missing" }}</td><td><a class="text-brand-600 hover:text-brand-700" href="{% url 'crm:detail' row.contact_id %}">{{ row.name }}</a></td><td class="num">{{ row.form_amount|whole }}</td></tr>
-          {% empty %}<tr><td colspan="4" class="py-6 text-center text-sm text-neutral-500">No intra-EU supplies this quarter, so no ICP return is needed.</td></tr>{% endfor %}
-        </tbody>
-      </table>
-      {% if icp %}<p class="border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-500">File these lines in the ICP return in Mijn Belastingdienst Zakelijk, under services or goods as applies.</p>{% endif %}
+      <ul class="divide-y divide-neutral-100 text-sm">
+        {% for x in icp %}<li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3"><span><span class="font-medium text-neutral-900">{{ x.label }}</span> <span class="text-neutral-500">{% if x.is_needed or x.filing %}{{ x.lines|length }} customer{{ x.lines|length|pluralize }} · {{ x.total|whole }}{% if x.corrections %} · {{ x.corrections|length }} correction{{ x.corrections|length|pluralize }}{% endif %}{% else %}no EU sales, so no listing is needed{% endif %}</span></span>{% if x.filing %}<span class="badge badge-paid">Filed</span>{% elif x.is_needed %}<a class="btn btn-secondary btn-sm" href="{% url 'vatschemes:icp_quarter' period.year period.quarter %}">Open listing</a>{% endif %}</li>{% endfor %}
+      </ul>
     </section>
   </div>
 

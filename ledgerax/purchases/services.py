@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from django.db import transaction
 
 from ledgerax.books.chart import system_account
-from ledgerax.books.models import JournalEntry
+from ledgerax.books.models import JournalEntry, LedgerAccount
 from ledgerax.books.posting import Line, PostingError, post_entry, reverse_entry
 from ledgerax.books.tax import apply_tax_rate, line_rate, refresh_rates
 from ledgerax.books.vat import rule
@@ -17,6 +17,7 @@ from ledgerax.core import audit
 from ledgerax.core.money import ZERO, money, vat_in_gross
 from ledgerax.purchases.models import Bill, BillLine, Expense
 from ledgerax.tenancy.models import Company
+from ledgerax.vatschemes.status import can_deduct_vat
 
 if TYPE_CHECKING:
     from ledgerax.users.models import User
@@ -47,30 +48,42 @@ def recalculate(bill: Bill) -> Bill:
     return bill
 
 
-def _vat_lines(company: object, code: str, vat: object, text: str) -> list[Line]:
+def _vat_lines(
+    company: Company, code: str, vat: Decimal, text: str, *, cost: LedgerAccount | None = None
+) -> list[Line]:
     """Ledger lines for the VAT on one purchase line.
 
     Normal purchases: debit input VAT. Reverse charge: debit input VAT and
     credit VAT payable (reverse charge) with the same amount, so the net
     effect is zero but both show on the VAT return.
 
+    A company that can't deduct VAT (small business scheme, no VAT rights)
+    passes the cost account: the VAT is then part of the cost, and
+    reverse-charged VAT is still owed.
+
     Args:
         company: The company.
         code: Purchase VAT code.
         vat: VAT amount.
         text: Line description.
+        cost: Account that bears VAT that can't be deducted; None when it can.
 
     Returns:
         Zero, one or two lines.
     """
     if not vat:
         return []
-    lines = [Line(system_account(company, "vat_input"), debit=vat, vat_code=code, description=text)]  # type: ignore[arg-type]
+    if cost is not None:
+        lines = [Line(cost, debit=vat, description=f"{text} (not deductible)"[:200])]
+    else:
+        lines = [
+            Line(system_account(company, "vat_input"), debit=vat, vat_code=code, description=text)
+        ]
     if rule(code).reverse_charge:
         lines.append(
             Line(
-                system_account(company, "vat_reverse"),  # type: ignore[arg-type]
-                credit=vat,  # type: ignore[arg-type]
+                system_account(company, "vat_reverse"),
+                credit=vat,
                 vat_code=code,
                 description=text,
             )
@@ -99,6 +112,7 @@ def approve_bill(bill: Bill, user: User | None = None) -> Bill:
         if not lines:
             raise PostingError("Add at least one line before approving.")
         company = bill.company
+        deductible = can_deduct_vat(company, bill.bill_date)
         postings: list[Line] = []
         for ln in lines:
             postings.append(
@@ -110,7 +124,11 @@ def approve_bill(bill: Bill, user: User | None = None) -> Bill:
                 )
             )
             postings += _vat_lines(
-                company, ln.vat_code, ln.vat_amount, f"VAT {ln.description}"[:200]
+                company,
+                ln.vat_code,
+                ln.vat_amount,
+                f"VAT {ln.description}"[:200],
+                cost=None if deductible else ln.expense_account,
             )
         postings.append(
             Line(
@@ -241,7 +259,13 @@ def post_expense(expense: Expense, user: User | None = None) -> Expense:
         postings = [
             Line(expense.expense_account, debit=net, vat_code=expense.vat_code, description=text)
         ]
-        postings += _vat_lines(company, expense.vat_code, expense.vat_amount, f"VAT {text}"[:200])
+        postings += _vat_lines(
+            company,
+            expense.vat_code,
+            expense.vat_amount,
+            f"VAT {text}"[:200],
+            cost=None if can_deduct_vat(company, expense.date) else expense.expense_account,
+        )
         postings.append(
             Line(
                 system_account(company, _paid_from_key(company, expense.paid_from)),

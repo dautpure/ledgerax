@@ -11,6 +11,7 @@
     <p class="page-subtitle">{{ tenant.company.name }} · {{ fy.start|date:"j M Y" }} – {{ fy.end|date:"j M Y" }}{% if fy.closed_at %} · closed {{ fy.closed_at|date:"j M Y" }}{% if fy.closed_by %} by {{ fy.closed_by }}{% endif %}{% endif %}</p>
   </div>
   <div class="flex gap-2">
+    <a href="{% url 'books:audit_files' %}" class="btn btn-secondary">{% icon 'download' 'size-4' %} Audit file (XAF)</a>
     <a href="{% url 'books:annual_accounts' fy.year %}" class="btn btn-primary">{% icon 'document' 'size-4' %} Annual accounts</a>
     {% if is_owner %}<a href="{% url 'owner:income_tax_year' fy.year %}" class="btn btn-secondary">Income tax {{ fy.year }}</a>{% else %}<a href="{% url 'corporate:vpb_year' fy.year %}" class="btn btn-secondary">Vpb {{ fy.year }}</a>{% endif %}
   </div>

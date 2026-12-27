@@ -316,3 +316,17 @@ def test_deleting_a_draft_keeps_the_run_so_it_is_not_made_again(owner, books):
     owner.post(reverse("sales:delete", args=[invoice.pk]))
     assert schedule.runs.get().invoice is None
     assert services.run_one(schedule, Date(2027, 1, 1)) == []
+
+
+def test_a_schedule_from_before_the_kor_waits_as_a_draft(books):
+    """After joining the KOR, a line at 21% isn't sent out: the user sets the exemption first."""
+    from ledgerax.vatschemes.models import VatScheme
+
+    company = books["company"]
+    VatScheme.objects.create(
+        account_id=company.account_id, company=company, kor_from=Date(2027, 1, 1)
+    )
+    schedule = _schedule(books, on_due="finalise")
+    (invoice,) = services.run_one(schedule, Date(2027, 1, 1))
+    schedule.refresh_from_db()
+    assert invoice.is_draft and "you charge no VAT" in schedule.problem

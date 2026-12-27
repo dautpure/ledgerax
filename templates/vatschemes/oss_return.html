@@ -1,0 +1,60 @@
+{% extends "layouts/app.html" %}
+{% load attachments %}
+{% load ui %}
+{% block title %}OSS return {{ ret.label }}{% endblock %}
+{% block crumb %}OSS return {{ ret.label }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="flex items-center gap-2">{% if ret.filing %}<span class="badge badge-paid">Filed {{ ret.filing.filed_at|date:"j M Y" }}</span>{% elif not active and ret.is_nil %}<span class="badge badge-draft">Not in the one-stop shop</span>{% elif ended %}<span class="badge badge-warning">To file</span>{% else %}<span class="badge badge-sent">Running</span>{% endif %}<a href="{% url 'vatschemes:oss' %}" class="text-[13px] text-neutral-500 hover:text-neutral-800">All OSS returns</a></p>
+    <h1 class="page-title mt-2">OSS return {{ ret.label }}</h1>
+    <p class="page-subtitle">{{ tenant.company.name }} · file and pay by {{ ret.due_date|date:"j F Y" }} · the parts below are numbered as on the form (Melding Unieregeling). Amounts in euros and cents, not rounded.</p>
+  </div>
+  <nav class="flex gap-2"><a class="btn btn-secondary btn-sm" href="{% url 'vatschemes:oss_return' previous.0 previous.1 %}">← Q{{ previous.1 }} {{ previous.0 }}</a><a class="btn btn-secondary btn-sm" href="{% url 'vatschemes:oss_return' next.0 next.1 %}">Q{{ next.1 }} {{ next.0 }} →</a></nav>
+</div>
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <div class="space-y-6 lg:col-span-3">
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Return form</h2>{% if ret.is_nil %}<span class="badge badge-draft">Nil return</span>{% endif %}</div>
+      {% include "vatschemes/_oss_rows.html" with title="2a. Services from the Netherlands" rows=ret.services %}
+      {% include "vatschemes/_oss_rows.html" with title="2b. Goods sent from the Netherlands" rows=ret.goods %}
+      <div class="flex justify-between border-t border-neutral-100 px-5 py-2.5 text-sm font-semibold"><span>2e. Total VAT of the quarter</span><span class="tabular-nums">{{ ret.vat|eur }}</span></div>
+      <h3 class="border-t border-neutral-100 px-5 pt-4 text-sm font-medium text-neutral-900">3. Corrections of earlier quarters</h3>
+      <table class="table mt-2">
+        <thead><tr><th>Quarter</th><th>Country</th><th class="num">VAT + or −</th></tr></thead>
+        <tbody>{% for c in ret.corrections %}<tr><td>{{ c.label }}</td><td>{{ c.name }}{% if c.too_old %} <span class="text-xs text-warning-text">Older than 3 years: settle this with that country's tax office, not here.</span>{% endif %}</td><td class="num">{{ c.vat|eur }}</td></tr>{% empty %}<tr><td colspan="3" class="py-4 text-center text-sm text-neutral-500">None.</td></tr>{% endfor %}</tbody>
+      </table>
+      <h3 class="border-t border-neutral-100 px-5 pt-4 text-sm font-medium text-neutral-900">4. Balance per country</h3>
+      <table class="table mt-2">
+        <thead><tr><th>Country</th><th class="num">VAT</th></tr></thead>
+        <tbody>{% for b in ret.balances %}<tr><td>{{ b.name }}</td><td class="num">{{ b.vat|eur }}</td></tr>{% empty %}<tr><td colspan="2" class="py-4 text-center text-sm text-neutral-500">None.</td></tr>{% endfor %}</tbody>
+      </table>
+      <div class="flex justify-between border-t border-neutral-100 bg-neutral-50 px-5 py-3 text-base font-semibold"><span>5. VAT to pay</span><span class="tabular-nums">{{ ret.due|eur }}</span></div>
+      {% if ret.refunds %}<p class="border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-500">A country with a negative balance pays you back itself; it is not taken off what you owe the others.</p>{% endif %}
+    </section>
+  </div>
+  <div class="space-y-6 lg:col-span-2">
+    {% if ret.filing %}{% attachments_card ret.filing %}{% endif %}
+    {% if can_write %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">{% if ret.filing %}Payment{% else %}Next step{% endif %}</h2></div>
+      <div class="card-body space-y-3 text-sm text-neutral-700">
+        {% if ret.filing %}
+          <p>Pay {{ ret.filing.figures.due|eur }} in one amount, with the reference {% if ret.filing.reference %}<strong>{{ ret.filing.reference }}</strong>{% else %}of this return{% endif %}. When the payment is on your bank statement, book that bank line to account <strong>1525 VAT payable, other EU countries</strong>.</p>
+          <p class="text-neutral-500">Open on that account, all quarters together: <span class="tabular-nums">{{ balance|eur }}</span>.</p>
+          <form method="post" action="{% url 'vatschemes:oss_file' ret.year ret.quarter %}" onsubmit="return confirm('Mark {{ ret.label }} as not filed?')">{% csrf_token %}<input type="hidden" name="undo" value="1"><button class="btn btn-ghost btn-sm w-full">Not filed after all</button></form>
+        {% elif not ended %}<p>The quarter runs until {{ ret.end|date:"j F Y" }}. Come back after that.</p>
+        {% elif not active and ret.is_nil %}<p>You were not in the one-stop shop this quarter: nothing to file.</p>
+        {% else %}
+          <p>Enter the lines in <strong>Mijn Belastingdienst Zakelijk</strong>, submit, then record it here.{% if ret.is_nil %} There were no sales, but a nil return is required.{% endif %}</p>
+          <form method="post" action="{% url 'vatschemes:oss_file' ret.year ret.quarter %}" class="space-y-2">{% csrf_token %}
+            <input name="reference" maxlength="60" placeholder="Reference from the receipt (optional)" class="input" aria-label="Reference from the receipt">
+            <button class="btn btn-primary w-full">{% icon 'check' 'size-4' %} Mark as filed</button>
+          </form>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

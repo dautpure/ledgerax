@@ -42,6 +42,7 @@ from ledgerax.demo.owner_demo import seed_company_owner
 from ledgerax.demo.payroll_demo import seed_company_payroll
 from ledgerax.demo.quotes_demo import seed_company_quotes
 from ledgerax.demo.receipts_demo import seed_company_receipts
+from ledgerax.demo.vatschemes_demo import seed_kor_company, seed_oss_company
 from ledgerax.payroll.models import Employee
 from ledgerax.plans.models import Plan
 from ledgerax.purchases.models import Bill, Expense
@@ -164,13 +165,15 @@ def _seed_account() -> DemoSummary:
     expenses, a customer and each operating company
     (:mod:`ledgerax.demo.attachments_demo`). The first operating BV has an
     office, a van and a leased car with OZB and road tax bills
-    (:mod:`ledgerax.demo.assettax_demo`).
+    (:mod:`ledgerax.demo.assettax_demo`). Two more eenmanszaken show the KOR
+    and the one-stop shop (:mod:`ledgerax.demo.vatschemes_demo`).
 
     The users are an owner of every company, who is also the customer admin,
-    an accountant, a member of one operating BV and a read-only viewer of the
-    holding. A fifth person signed up with the first operating BV's KvK
-    number and waits for the customer admin to approve their request. The
-    account is on the Advanced plan when it exists (the group needs it).
+    an accountant, an outside accountant who may only look, a member of one
+    operating BV and a read-only viewer of the holding. Another
+    person signed up with the first operating BV's KvK number and waits for
+    the customer admin to approve their request. The account is on the
+    Advanced plan when it exists (the group needs it).
 
     Returns:
         Counts of what was created.
@@ -221,20 +224,38 @@ def _seed_account() -> DemoSummary:
         legal_form=Company.LegalForm.EENMANSZAAK,
         vat_number="",
     )
+    # Two small businesses for the KOR and the one-stop shop (OSS) screens.
+    studio, webshop = (
+        CompanyFactory(
+            account=account,
+            name=f"{surname} {label}",
+            legal_form=Company.LegalForm.EENMANSZAAK,
+            vat_status=status,
+            uses_timesheets=False,
+        )
+        for label, status in (
+            ("Illustraties", Company.VatStatus.KOR),
+            ("Webshop", Company.VatStatus.CHARGES),
+        )
+    )
     operating = [*werk_bvs, venture, sole]
-    companies = [holding, participations, *operating]
+    companies = [holding, participations, *operating, studio, webshop]
     owner = UserFactory(last_name=surname)
     member = UserFactory()
     accountant = UserFactory()
     viewer = UserFactory()
+    outside_accountant = UserFactory()
     AccountUserFactory(account=account, user=owner, is_admin=True)
-    for u in (member, accountant, viewer):
+    for u in (member, accountant, viewer, outside_accountant):
         AccountUserFactory(account=account, user=u)
     memberships = 0
     for company in companies:
         MembershipFactory(company=company, user=owner, role=Membership.Role.OWNER)
         MembershipFactory(company=company, user=accountant, role=Membership.Role.ACCOUNTANT)
-        memberships += 2
+        MembershipFactory(
+            company=company, user=outside_accountant, role=Membership.Role.ACCOUNTANT_READ
+        )
+        memberships += 3
     MembershipFactory(company=werk_bvs[0], user=member, role=Membership.Role.MEMBER)
     MembershipFactory(company=holding, user=viewer, role=Membership.Role.READ_ONLY)
     memberships += 2
@@ -256,6 +277,8 @@ def _seed_account() -> DemoSummary:
         c = seed_company_books(company, owner)  # type: ignore[arg-type]
         books = BooksCounts(*(getattr(books, f) + getattr(c, f) for f in vars(books)))
         seed_company_quotes(company, owner)  # type: ignore[arg-type]
+    seed_kor_company(studio, owner)  # type: ignore[arg-type]
+    seed_oss_company(webshop, owner)  # type: ignore[arg-type]
     # The first werk-BV owns its office, a van and leases a car (OZB and road tax).
     seed_company_assettax(werk_bvs[0], owner)  # type: ignore[arg-type]
     # The holding and the first werk-BV file VAT together (btw-eenheid).
@@ -282,14 +305,14 @@ def _seed_account() -> DemoSummary:
     return DemoSummary(
         accounts=1,
         companies=len(companies),
-        users=5,
+        users=6,
         memberships=memberships,
         contacts=Contact.objects.filter(account_id=account_id).count(),
         time_entries=books.time_entries,
         invoices=Invoice.objects.filter(account_id=account_id).count(),
         bills=Bill.objects.filter(account_id=account_id).count(),
         expenses=Expense.objects.filter(account_id=account_id).count(),
-        items=books.items,
+        items=Item.objects.filter(account_id=account_id).count(),
         bank_lines=bank_lines,
         employees=employees,
         # Counted in the database: booking the payroll also files payslips.

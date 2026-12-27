@@ -17,7 +17,6 @@ from ledgerax.books.vat_return import (
     finalise_period,
     finalise_unity,
     form_amount,
-    icp_listing,
     mark_filed,
     reopen_period,
     unity_return,
@@ -25,6 +24,7 @@ from ledgerax.books.vat_return import (
 from ledgerax.crm.models import Contact
 from ledgerax.sales.models import Invoice, InvoiceLine
 from ledgerax.sales.services import finalise
+from ledgerax.vatschemes.icp import listings_for
 
 D = Decimal
 Q3 = dt.date(2026, 8, 10)
@@ -130,14 +130,10 @@ def test_icp_listing(books):
     _sale(company, books["eu_customer"], "500.00", "SEU")
     _sale(company, books["eu_customer"], "250.40", "SEU")
     _sale(company, books["customer"], "100.00")
-    rows = icp_listing([period_for(company, Q3)])
-    assert len(rows) == 1
-    assert (rows[0].vat_number, rows[0].country, rows[0].amount) == (
-        "DE123456789",
-        "DE",
-        D("750.40"),
-    )
-    assert rows[0].form_amount == D(750)
+    (listing,) = listings_for(company, [(2026, 3)])[(2026, 3)]
+    (row,) = listing.lines
+    assert (row.vat_number, row.country, row.services) == ("DE123456789", "DE", D("750.40"))
+    assert row.form_services == D(750)
 
 
 def test_vat_unity_combined_return(books):

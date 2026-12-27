@@ -126,6 +126,7 @@ NAVIGATION: tuple[NavSection, ...] = (
                 "Compliance calendar", "compliance", "calendar", url_name="compliance:calendar"
             ),
             NavItem("VAT returns", "vat", "percent", url_name="books:vat_returns", module="vat"),
+            NavItem("VAT & KOR", "kor", "percent", url_name="vatschemes:kor", module="kor"),
             NavItem(
                 "Year-end & accounts", "year-end", "lock", url_name="books:years", module="year_end"
             ),

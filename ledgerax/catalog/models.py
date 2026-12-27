@@ -24,7 +24,8 @@ class Item(TenantModel):
         company: Owner of the catalogue.
         name: Short name shown in pickers, unique per company.
         description: Text put on the line; the name is used if empty.
-        kind: Service or product.
+        kind: Service, product or digital service. Sold to consumers in other
+            EU countries, the last two can be taxed in the consumer's country.
         unit: Unit the price is for, e.g. "hour" or "piece".
         is_sold: Offered on invoices.
         sales_price: Default price per unit excluding VAT.
@@ -42,6 +43,7 @@ class Item(TenantModel):
 
         SERVICE = "service", "Service"
         PRODUCT = "product", "Product"
+        DIGITAL = "digital", "Digital service (app, download, online course)"
 
     class Unit(models.TextChoices):
         """Common units; the price is per unit."""

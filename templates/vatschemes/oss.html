@@ -1,0 +1,77 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}One-stop shop (OSS){% endblock %}
+{% block crumb %}One-stop shop{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="flex items-center gap-2">{% if active %}<span class="badge badge-paid">In the one-stop shop</span>{% elif scheme.oss_from and scheme.oss_from > today %}<span class="badge badge-sent">Starts {{ scheme.oss_from|date:"j M Y" }}</span>{% else %}<span class="badge badge-draft">Not used</span>{% endif %}<span class="text-[13px] text-neutral-500">{{ tenant.company.name }}</span></p>
+  <h1 class="page-title mt-2">One-stop shop (OSS)</h1>
+  <p class="page-subtitle">For goods and digital services sold to consumers in other EU countries. Up to {{ threshold|eur }} a year you may charge Dutch VAT. Above it you charge the VAT of the consumer's country and file one return a quarter for all countries (Unieregeling).</p>
+</div>
+{% include "books/_vat_tabs.html" with tab="oss" %}
+{% if meters.0.is_over and not active %}<div class="alert-error mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>You passed {{ threshold|eur }} in {{ meters.0.year }}. From the sale that passed it you owe the VAT of the consumer's country. Register for the Unieregeling in Mijn Belastingdienst Zakelijk, at the latest on the 10th of the month after that sale, and fill in the start date here.</div></div>
+{% elif meters.1.is_over and not active %}<div class="alert-warning mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>You passed {{ threshold|eur }} in {{ meters.1.year }}, so in {{ meters.0.year }} you owe the VAT of the consumer's country from the first sale.</div></div>{% endif %}
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <div class="space-y-6 lg:col-span-3">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Sales to EU consumers</h2><span class="text-xs text-neutral-500">Threshold {{ threshold|eur }} per calendar year, all countries together</span></div>
+      <div class="card-body space-y-5">
+        {% for m in meters %}
+        <div>
+          <div class="flex items-baseline justify-between text-sm"><span class="font-medium text-neutral-900">{{ m.year }}{% if forloop.first %} so far{% endif %}</span><span class="tabular-nums text-neutral-700">{{ m.total|eur }}</span></div>
+          <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-neutral-100"><div class="h-full rounded-full {% if m.is_over and not active %}bg-danger-text{% elif m.percent >= 80 and not active %}bg-warning-text{% else %}bg-brand-600{% endif %}" style="width: {{ m.percent }}%"></div></div>
+          {% if m.unclear %}<p class="mt-1.5 text-xs text-warning-text">{{ m.unclear|eur }} more was invoiced to EU consumers on lines without a product or service. Goods and digital services count, other services don't.</p>{% endif %}
+        </div>
+        {% endfor %}
+        <p class="text-xs text-neutral-500">A customer in another EU country without a VAT number counts as a consumer. Set the kind of each product or service (service, product or digital service) under Products and services.</p>
+      </div>
+    </section>
+
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Returns</h2>{% if balance %}<span class="text-xs text-neutral-500">Still to pay per the books (account 1525): <strong class="tabular-nums">{{ balance|eur }}</strong></span>{% endif %}</div>
+      <table class="table">
+        <thead><tr><th>Quarter</th><th>File and pay by</th><th>Status</th><th class="num">Sales</th><th class="num">VAT to pay</th></tr></thead>
+        <tbody>{% for row in returns %}{% with r=row.r %}
+          <tr class="cursor-pointer hover:bg-neutral-50" onclick="window.location='{% url 'vatschemes:oss_return' r.year r.quarter %}'">
+            <td><a class="font-medium text-neutral-900 hover:text-brand-700" href="{% url 'vatschemes:oss_return' r.year r.quarter %}">{{ r.label }}</a></td>
+            <td class="tabular-nums {% if not r.filing and r.due_date < today %}font-medium text-danger-text{% else %}text-neutral-600{% endif %}">{{ r.due_date|date:"d-m-Y" }}</td>
+            <td>{% if r.filing %}<span class="badge badge-paid">Filed</span>{% elif row.ended %}<span class="badge badge-warning">To file</span>{% else %}<span class="badge badge-sent">Running</span>{% endif %}{% if r.is_nil and not r.filing %} <span class="badge badge-draft">Nil</span>{% endif %}</td>
+            <td class="num">{{ r.base|eur }}</td><td class="num font-medium">{{ r.due|eur }}</td>
+          </tr>{% endwith %}{% empty %}<tr><td colspan="5" class="py-6 text-center text-sm text-neutral-500">No returns: you are not in the one-stop shop.</td></tr>{% endfor %}</tbody>
+      </table>
+    </section>
+
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">VAT rates per country</h2><span class="text-xs text-neutral-500">Added by itself at a country's standard rate on the first sale</span></div>
+      {% if rates %}<table class="table">
+        <thead><tr><th>Country</th><th>Name on the invoice</th><th class="num">Rate</th></tr></thead>
+        <tbody>{% for t in rates %}<tr class="{% if not t.is_active %}text-neutral-400{% endif %}"><td class="font-mono text-[13px]">{{ t.country }}</td><td>{{ t.name }}</td><td class="num">{{ t.rate|pct }}</td></tr>{% endfor %}</tbody>
+      </table>{% endif %}
+      {% if can_write %}
+      <form method="post" action="{% url 'vatschemes:oss_rate_add' %}" class="flex flex-wrap items-end gap-3 border-t border-neutral-100 px-5 py-4">{% csrf_token %}
+        {% for field in rate_form %}<div class="min-w-44 flex-1"><label class="label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+        <button class="btn btn-secondary">Add rate</button>
+      </form>{% endif %}
+      <p class="border-t border-neutral-100 px-5 py-2.5 text-xs text-neutral-500">Reduced rates differ per country and product, so pick them yourself. Table checked on {{ rates_checked_on|date:"j F Y" }}; the official source is the Commission's <a class="text-brand-600 hover:text-brand-700" href="{{ tedb_url }}" target="_blank" rel="noopener">TEDB database</a>.</p>
+    </section>
+  </div>
+
+  <div class="space-y-6 lg:col-span-2">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">One-stop-shop dates</h2></div>
+      {% include "vatschemes/_dates_form.html" %}
+    </section>
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Rules in short</h2></div>
+      <ul class="card-body list-disc space-y-2 pl-9 text-sm text-neutral-700">
+        <li>Register in Mijn Belastingdienst Zakelijk. You can also choose the one-stop shop under the threshold; that choice holds for at least 2 years.</li>
+        <li>File every quarter, also without sales. Three missed returns in a row can exclude you for 2 years.</li>
+        <li>Going back to Dutch VAT is possible from 1 January after a full year at or under {{ threshold|eur }}.</li>
+        <li>Keep these records for 10 years, not 7.</li>
+        <li>Not covered here: stock kept in another EU country, imports (IOSS) and sales through a marketplace.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

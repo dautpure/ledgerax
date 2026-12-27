@@ -1,7 +1,7 @@
 ---
 title: Corporate tax and dividends
 summary: How Vpb is calculated, how to book it, when a fiscal unity helps, and how to pay a dividend the legal way.
-order: 9
+order: 10
 level: Advanced
 audience: Directors and shareholders of a B.V., and their advisers.
 help_pages: [corporate-tax, dividends, year-end, group-structure, compliance-calendar]

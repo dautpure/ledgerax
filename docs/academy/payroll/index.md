@@ -1,7 +1,7 @@
 ---
 title: Running payroll
 summary: Your duties as an employer, adding an employee, the monthly pay run, the wage tax return and the year-end documents.
-order: 10
+order: 11
 level: Intermediate
 audience: Owners, accountants and customer admins who run payroll, including for a DGA.
 help_pages: [employees, employee-documents, payroll, jaaropgave, wkr, payroll-documents, compliance-calendar]

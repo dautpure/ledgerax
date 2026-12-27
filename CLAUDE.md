@@ -54,7 +54,8 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
 - `ledgerax/plans`: pricing plans and features (platform tables, no RLS)
 - `ledgerax/demo`: factories, `seed_demo` / `purge_demo`, admin buttons
 - `ledgerax/books`: chart of accounts, VAT codes and quarters, per-company `TaxRate`s (`books/tax.py`; lines copy
-  the percentage when saved), `post_entry` (the only way to write to the ledger), reports
+  the percentage when saved), `post_entry` (the only way to write to the ledger), reports,
+  and the XAF 4.0 audit file (`audit_file.py`, schema in `books/tests/schemas`)
 - `ledgerax/catalog`: products and services (`Item`) with default price, tax rate and account for line prefill
 - `ledgerax/quotes`: quotes with a public accept page (`public.py`, link = account id + secret, no RLS bypass);
   `ledgerax/recurring`: schedules that make invoices (`run_daily_jobs`, 06:00 UTC; one run per date). Lines of both
@@ -65,7 +66,8 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
   `ledgerax/purchases`: bills and expenses; `ledgerax/bank`: statement import (CSV, CAMT.053, MT940; `statement_files.py`), bank
   links (`BankMatch`), transfers via 1190 Money in transit, balance checks (`reconcile.py`) and the Match buttons
   (never automatic, never overwrite a link). VAT returns, locking and btw-eenheid live in
-  `books/vat_return.py`. Module screens use `ledgerax.web.access.company_view`
+  `books/vat_return.py`; KOR dates and limit, ICP listing and OSS return in `ledgerax/vatschemes` (ask
+  `vatschemes.status.status_on(company, date)` whether a company charges VAT, never `vat_status`). Module screens use `ledgerax.web.access.company_view`
 - `ledgerax/mileage`: mileage log: vehicles (`Car`, linked by plate to the road tax register), trips, allowance per km
   for private vehicles (`rates.py`, booked on 4220), odometer/500 km check for business vehicles (`car_log`, feeds private
   use), free PDOK address lookup (`lookup.py`; no paid map service)

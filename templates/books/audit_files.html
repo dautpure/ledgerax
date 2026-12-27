@@ -1,0 +1,42 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Audit file{% endblock %}
+{% block crumb %}Audit file{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+  <h1 class="page-title mt-1">Audit file (auditfile, XAF)</h1>
+  <p class="page-subtitle">One file with the full books of a year: accounts, customers and suppliers, opening balance and every posting. Your accountant imports it, and the Belastingdienst can ask for it.</p>
+</div>
+{% include "books/_tabs.html" with tab="audit" %}
+{% if not tenant.company.vat_number %}
+<div class="card mb-4"><p class="card-body text-sm text-neutral-700"><span class="badge badge-warning mr-2">Check</span>This company has no VAT number in Ledgerax, so that field stays empty in the file. If it has one, add it under <a class="text-brand-600 hover:text-brand-700" href="{% url 'web:company' %}">Company details</a> first.</p></div>
+{% endif %}
+<section class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Year</th><th>Period</th><th>Status</th><th class="num">Entries</th><th class="num"></th></tr></thead>
+    <tbody>
+      {% for r in rows %}{% with fy=r.fy %}
+      <tr>
+        <td class="font-medium text-neutral-900">{{ fy }}</td>
+        <td class="text-neutral-600 tabular-nums">{{ fy.start|date:"d-m-Y" }} – {{ fy.end|date:"d-m-Y" }}</td>
+        <td>{% if fy.is_closed %}<span class="badge badge-locked">Closed</span>{% elif fy.has_ended %}<span class="badge badge-warning">Not closed yet</span>{% else %}<span class="badge badge-sent">Running</span>{% endif %}</td>
+        <td class="num">{{ r.entries }}</td>
+        <td class="num">
+          {% if login_as %}<span class="text-xs text-neutral-500">Not in a read-only session</span>{% else %}
+          <div class="flex justify-end gap-2">
+            {% if fy.is_closed %}<a href="{% url 'books:audit_file_download' fy.year %}?closing=1" class="btn btn-ghost btn-sm">With closing entry</a>{% endif %}
+            <a href="{% url 'books:audit_file_download' fy.year %}" class="btn btn-secondary btn-sm">{% icon 'download' 'size-4' %} Download</a>
+          </div>{% endif %}
+        </td>
+      </tr>
+      {% endwith %}{% endfor %}
+    </tbody>
+  </table>
+</section>
+<ul class="mt-4 list-disc space-y-1 pl-5 text-xs text-neutral-500">
+  <li>Format: XML Auditfile Financieel {{ version }}, the only version the Belastingdienst accepts from 1 January 2027.</li>
+  <li>The year-end closing entry is left out, so the file shows the year's profit. Choose "With closing entry" if someone needs every entry number.</li>
+  <li>The file holds names, addresses and amounts. Share it safely. Each download is recorded in the activity log.</li>
+</ul>
+{% endblock %}

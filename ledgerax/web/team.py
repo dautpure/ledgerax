@@ -1,7 +1,7 @@
 """Users & access: invite people and choose their role in each company.
 
 A customer admin manages who can sign in to their account. Each user gets a
-role per company (Owner, Accountant, Member or Read-only) or no access to
+role per company (one of :class:`~ledgerax.tenancy.models.Membership.Role`) or no access to
 that company; customer admins see every company anyway. Users are global, so
 an invite for an address that already has a login just adds access.
 """
@@ -14,11 +14,13 @@ from django import forms
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
+from django.db import transaction
 from django.http import HttpRequest
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
+from ledgerax.plans.usage import check_plan_alert
 from ledgerax.tenancy.models import Account, AccountUser, Company, Membership
 from ledgerax.users.models import User
 from ledgerax.web.forms import StyledFormMixin
@@ -78,15 +80,11 @@ class AccessForm(StyledFormMixin, forms.Form):
         }
 
 
-class InviteForm(AccessForm):
-    """Invite someone by e-mail address."""
+class InviteEmailMixin:
+    """Check the e-mail address of someone being invited to ``self.account``."""
 
-    email = forms.EmailField(label="E-mail address")
-    field_order = ("email", "first_name", "last_name", "is_admin")
-
-    def __init__(self, *args: Any, account: Account, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-        self.account = account
+    account: Account
+    cleaned_data: dict[str, Any]
 
     def clean_email(self) -> str:
         """Refuse platform admins and people who already have access.
@@ -107,6 +105,56 @@ class InviteForm(AccessForm):
         ):
             raise forms.ValidationError("This person already has access. Edit them instead.")
         return email
+
+
+class AccountantInviteForm(InviteEmailMixin, StyledFormMixin, forms.Form):
+    """Invite an accountant: one level of access for the ticked companies."""
+
+    email = forms.EmailField(label="Accountant's e-mail address")
+    first_name = forms.CharField(max_length=150, required=False)
+    last_name = forms.CharField(max_length=150, required=False)
+    role = forms.ChoiceField(
+        label="What may they do?",
+        choices=[
+            (Membership.Role.ACCOUNTANT_READ.value, "Look only"),
+            (Membership.Role.ACCOUNTANT.value, "Look and book"),
+        ],
+        initial=Membership.Role.ACCOUNTANT_READ.value,
+        widget=forms.RadioSelect(attrs={"class": "checkbox rounded-full"}),
+    )
+    companies = forms.MultipleChoiceField(
+        label="Which companies?",
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "checkbox"}),
+        error_messages={"required": "Tick at least one company."},
+    )
+
+    def __init__(
+        self, *args: Any, companies: list[Company], account: Account, **kwargs: Any
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.account = account
+        field: forms.MultipleChoiceField = self.fields["companies"]  # type: ignore[assignment]
+        field.choices = [(str(c.pk), c.name) for c in companies]
+        field.initial = [str(c.pk) for c in companies]
+
+    def roles(self) -> dict[int, str]:
+        """Return the chosen role for each ticked company.
+
+        Returns:
+            Company id to role.
+        """
+        return {int(pk): self.cleaned_data["role"] for pk in self.cleaned_data["companies"]}
+
+
+class InviteForm(InviteEmailMixin, AccessForm):
+    """Invite someone by e-mail address."""
+
+    email = forms.EmailField(label="E-mail address")
+    field_order = ("email", "first_name", "last_name", "is_admin")
+
+    def __init__(self, *args: Any, account: Account, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.account = account
 
 
 def save_access(account: Account, user: User, is_admin: bool, roles: dict[int, str]) -> None:
@@ -157,6 +205,60 @@ def invite_link(request: HttpRequest, user: User) -> str:
     return request.build_absolute_uri(path)
 
 
+def invite_person(
+    request: HttpRequest,
+    account: Account,
+    data: dict[str, Any],
+    roles: dict[int, str],
+    *,
+    is_admin: bool = False,
+) -> str:
+    """Create the login if needed, give access and e-mail the invitation.
+
+    Args:
+        request: The current request.
+        account: The account to give access to.
+        data: Cleaned form data with ``email``, ``first_name`` and ``last_name``.
+        roles: Company id to role.
+        is_admin: Whether the person becomes customer admin.
+
+    Returns:
+        The confirmation to show, with the set-password link outside production.
+    """
+    with transaction.atomic():
+        user = User.objects.filter(email__iexact=data["email"]).first()
+        if user is None:
+            user = User.objects.create_user(
+                data["email"], None, first_name=data["first_name"], last_name=data["last_name"]
+            )
+        save_access(account, user, is_admin, roles)
+    link = send_invite(request, account, user)
+    check_plan_alert(account)
+    text = f"Invitation sent to {user.email}."
+    if settings.LEDGERAX_EMAIL_REDIRECT_TO:
+        text += f" On {settings.LEDGERAX_ENV} it goes to {settings.LEDGERAX_EMAIL_REDIRECT_TO}."
+    if link and settings.LEDGERAX_ENV != "prod":
+        text += f" Set-password link: {link}"
+    return text
+
+
+def access_lines(account: Account, user: User) -> list[str]:
+    """Describe a user's companies and roles for the invitation e-mail.
+
+    Args:
+        account: The account.
+        user: The invited user.
+
+    Returns:
+        A heading and one line per company, or nothing without memberships.
+    """
+    rows = Membership.objects.filter(account=account, user=user).select_related("company")
+    lines = [
+        f"  - {m.company.name}: {m.get_role_display()}" for m in rows.order_by("company__name")
+    ]
+    return ["Your access:", *lines, ""] if lines else []
+
+
 def send_invite(request: HttpRequest, account: Account, user: User) -> str | None:
     """E-mail an invitation (staging sends it to the redirect address).
 
@@ -174,6 +276,7 @@ def send_invite(request: HttpRequest, account: Account, user: User) -> str | Non
     link = None if user.has_usable_password() else invite_link(request, user)
     inviter = request.user.display_name  # type: ignore[union-attr]
     lines = [f"{inviter} gave you access to {account.name} in Ledgerax.", ""]
+    lines += access_lines(account, user)
     if link:
         lines += ["Choose your password here (the link works once):", link]
     else:

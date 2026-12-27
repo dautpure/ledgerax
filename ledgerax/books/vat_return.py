@@ -1,4 +1,4 @@
-"""The quarterly Dutch VAT return (btw-aangifte): figures, finalising, filing, ICP.
+"""The quarterly Dutch VAT return (btw-aangifte): figures, finalising and filing.
 
 The figures come from the ledger (:func:`ledgerax.books.reports.vat_summary`).
 Finalising a quarter freezes them, posts a settlement entry that moves the
@@ -243,7 +243,8 @@ def open_earlier_periods(period: VatPeriod) -> list[VatPeriod]:
     """Earlier quarters of the same company that are still open and have VAT postings.
 
     Returns must be finalised in order, so late postings always land in a
-    later quarter.
+    later quarter. A quarter under the small business scheme (KOR) only counts
+    when it holds something to declare: normally it has no return at all.
 
     Args:
         period: The VAT quarter about to be finalised.
@@ -251,13 +252,26 @@ def open_earlier_periods(period: VatPeriod) -> list[VatPeriod]:
     Returns:
         The open earlier quarters, oldest first.
     """
-    return list(
+    from ledgerax.vatschemes.kor import duty_quarters
+    from ledgerax.vatschemes.status import VS, scheme_of, status_from
+
+    found = list(
         VatPeriod.objects.filter(company=period.company, status=VatPeriod.Status.OPEN)
         .filter(Q(year__lt=period.year) | Q(year=period.year, quarter__lt=period.quarter))
         .filter(entries__lines__vat_code__gt="")
         .distinct()
         .order_by("year", "quarter")
     )
+    scheme = scheme_of(period.company)
+    exempt = [
+        p
+        for p in found
+        if all(status_from(period.company, scheme, d) == VS.KOR for d in (p.start, p.end))
+    ]
+    if not exempt:
+        return found
+    duties = duty_quarters(period.company, scheme)
+    return [p for p in found if p not in exempt or (p.year, p.quarter) in duties]
 
 
 def check_can_finalise(period: VatPeriod) -> None:
@@ -450,64 +464,6 @@ def mark_filed(period: VatPeriod, reference: str = "", user: User | None = None)
     period.save(update_fields=["status", "filed_at", "filed_by", "filing_reference"])
     audit.record("vat.filed", obj=period, summary=f"Marked VAT return {period} as filed")
     return period
-
-
-@dataclass(frozen=True)
-class IcpRow:
-    """One customer on the ICP listing (opgaaf intracommunautaire prestaties).
-
-    Attributes:
-        contact_id: Customer id.
-        name: Customer name.
-        country: Customer country code.
-        vat_number: Customer VAT number (required on the listing).
-        amount: Net amount of intra-EU supplies in the quarter (credit notes deducted).
-    """
-
-    contact_id: int
-    name: str
-    country: str
-    vat_number: str
-    amount: Decimal
-
-    @property
-    def form_amount(self) -> Decimal:
-        """Amount in whole euros as entered on the listing."""
-        return form_amount(self.amount)
-
-
-def icp_listing(periods: list[VatPeriod]) -> list[IcpRow]:
-    """Intra-EU supplies per customer VAT number, for the ICP return.
-
-    Built from finalised invoices and credit notes reported in the quarters
-    with lines taxed as intra-EU supplies (code ``SEU``).
-
-    Args:
-        periods: One company's quarter, or the members' quarters of a VAT unity.
-
-    Returns:
-        One row per customer, sorted by country and name.
-    """
-    from ledgerax.sales.models import Invoice, InvoiceLine
-
-    totals: dict[int, Decimal] = {}
-    lines = (
-        InvoiceLine.objects.filter(invoice__vat_period__in=periods, vat_code="SEU")
-        .exclude(invoice__status=Invoice.Status.DRAFT)
-        .select_related("invoice")
-    )
-    for ln in lines:
-        cid = ln.invoice.contact_id
-        totals[cid] = totals.get(cid, ZERO) + ln.net_amount * ln.invoice.sign
-    from ledgerax.crm.models import Contact
-
-    contacts = Contact.objects.in_bulk(list(totals))
-    rows = [
-        IcpRow(cid, c.name, c.country, c.vat_number, totals[cid])
-        for cid, c in contacts.items()
-        if totals[cid]
-    ]
-    return sorted(rows, key=lambda r: (r.country, r.name))
 
 
 # --- VAT unity (btw-eenheid) -------------------------------------------------

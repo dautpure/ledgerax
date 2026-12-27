@@ -24,6 +24,7 @@ from ledgerax.sales.layout import invoice_context
 from ledgerax.sales.models import Invoice
 from ledgerax.sales.payment_qr import awaits_payment, is_valid_iban
 from ledgerax.sales.settings_views import may_edit_design
+from ledgerax.vatschemes.checks import invoice_warnings
 from ledgerax.web.access import company_view, shell
 from ledgerax.web.templatetags.ui import eur
 
@@ -288,6 +289,8 @@ def _finalise(request: HttpRequest, invoice: Invoice) -> HttpResponse:
     messages.success(request, f"{invoice} is final and posted to the ledger.")
     if credit and credit.warnings:
         messages.warning(request, " ".join(credit.warnings))
+    for warning in invoice_warnings(invoice):
+        messages.warning(request, warning)
     return redirect("sales:detail", pk=invoice.pk)
 
 

@@ -104,6 +104,7 @@ class TaxRate(TenantModel):
             off, but not deleted.
         is_active: Inactive rates are hidden from pickers.
         position: Sort order in pickers.
+        country: EU country whose VAT it is, for one-stop-shop (OSS) rates only.
     """
 
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="tax_rates")
@@ -114,6 +115,7 @@ class TaxRate(TenantModel):
     is_system = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     position = models.PositiveSmallIntegerField(default=0)
+    country = models.CharField(max_length=2, blank=True, default="", db_default="")
 
     class Meta:
         ordering = ["position", "id"]

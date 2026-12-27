@@ -48,7 +48,8 @@
     </section>
     <section class="card overflow-hidden">
       <div class="card-header"><h2 class="card-title">ICP listing</h2></div>
-      <ul class="divide-y divide-neutral-100 text-sm">{% for row in icp %}<li class="flex justify-between gap-3 px-5 py-2"><span class="font-mono text-[13px]">{{ row.vat_number|default:"Missing" }}</span><span class="truncate text-neutral-500">{{ row.name }}</span><span class="tabular-nums">{{ row.form_amount|whole }}</span></li>{% empty %}<li class="px-5 py-4 text-center text-neutral-500">No intra-EU supplies.</li>{% endfor %}</ul>
+      <ul class="divide-y divide-neutral-100 text-sm">{% for company, x in icp %}<li class="flex justify-between gap-3 px-5 py-2"><span class="truncate text-neutral-700">{{ company.name }}</span><span class="text-neutral-500">{% if x.filing %}Filed{% elif x.is_needed %}{{ x.label }} · {{ x.total|whole }}{% else %}None{% endif %}</span></li>{% endfor %}</ul>
+      <p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">Every member files its own listing under its own VAT number: switch to that company and open VAT returns → ICP.</p>
     </section>
   </div>
 </div>

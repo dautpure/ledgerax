@@ -9,7 +9,7 @@
     <h1 class="page-title mt-1">Users &amp; access</h1>
     <p class="page-subtitle">Who can sign in to your account, and their role in each company. Customer admins see every company.</p>
   </div>
-  {% if can_write %}<a href="{% url 'web:user_invite' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} Invite user</a>{% endif %}
+  {% if can_write %}<div class="flex gap-2"><a href="{% url 'web:accountant_invite' %}" class="btn btn-secondary">Invite accountant</a><a href="{% url 'web:user_invite' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} Invite user</a></div>{% endif %}
 </div>
 {% if join_requests %}
 <div class="card mb-6 overflow-hidden">

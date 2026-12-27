@@ -54,11 +54,15 @@ watch the figures grow.
    Mijn Belastingdienst. When the payment is on your uploaded bank statement,
    click **Find bank payment** on the return. Check: the return shows *Paid*.
 
-### ICP listing
+### ICP, OSS and KOR
 
-If the quarter has EU sales (box 3b), the return page lists them per customer
-VAT number. Enter those lines in the ICP return in Mijn Belastingdienst
-Zakelijk. A missing VAT number is shown in red; add it on the customer.
+The tabs above the quarters lead to three related screens:
+
+* [ICP listing](icp-listing.md): sales to businesses in other EU countries.
+  The return page shows whether the quarter needs one; click **Open listing**.
+* [One-stop shop](oss.md): goods and digital services to EU consumers. That
+  VAT is not in this return.
+* [KOR](kor.md): the exemption for small businesses.
 
 ### Keep the filing proof
 

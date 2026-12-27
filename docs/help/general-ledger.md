@@ -19,6 +19,9 @@ all those postings is the **general ledger** (grootboek). Your accountant,
 your annual accounts and your tax returns are all built from it, and you must
 keep it for 7 years.
 
+To hand all postings of a year to your accountant, use the
+[audit file](audit-file.md).
+
 ## How to do it in Ledgerax
 
 ### Read the journal

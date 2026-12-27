@@ -23,6 +23,7 @@ from ledgerax.sales.lines import SalesLine
 from ledgerax.sales.models import Invoice, InvoiceLine
 from ledgerax.sales.texts import text
 from ledgerax.tenancy.models import Company
+from ledgerax.vatschemes.checks import check_schemes
 
 if TYPE_CHECKING:
     from ledgerax.users.models import User
@@ -117,7 +118,9 @@ def _check_ready(invoice: Invoice) -> list[InvoiceLine]:
 
     Raises:
         PostingError: If it isn't a draft, has no lines, or uses reverse
-            charge without the customer's VAT number.
+            charge without the customer's VAT number, or its VAT doesn't fit
+            the KOR, ICP or OSS rules
+            (:func:`~ledgerax.vatschemes.checks.check_schemes`).
     """
     if not invoice.is_draft:
         raise PostingError(f"{invoice} is already final.")
@@ -128,6 +131,7 @@ def _check_ready(invoice: Invoice) -> list[InvoiceLine]:
         raise PostingError(
             f"Reverse-charged VAT needs the customer's VAT number. Add it to {invoice.contact}."
         )
+    check_schemes(invoice, lines)
     if invoice.subtotal == ZERO and all(ln.net_amount == ZERO for ln in lines):
         raise PostingError("The invoice total is zero.")
     return lines
