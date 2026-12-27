@@ -1,0 +1,5 @@
+{% if case.is_filed %}<span class="badge badge-filed">Suppletie filed</span>
+{% elif case.route == "suppletie" %}<span class="badge {% if case.deadline < today %}badge-overdue{% else %}badge-warning{% endif %}">Suppletie to file</span>
+{% elif case.route == "next_return" %}<span class="badge badge-paid">In your next return</span>
+{% elif case.required %}<span class="badge badge-overdue">Suppletie required</span>
+{% else %}<span class="badge badge-sent">Next return is fine</span>{% endif %}

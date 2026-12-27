@@ -548,3 +548,108 @@ class FiscalYear(TenantModel):
     def keep_records_until(self) -> dt.date:
         """End of the 7-year legal retention period (bewaarplicht) for this year."""
         return dt.date(self.end.year + 7, 12, 31)
+
+
+class VatCorrection(TenantModel):
+    """What to do with VAT found after a quarter's return was filed.
+
+    Postings dated in a final quarter land in the next open return. That is
+    right for small corrections; larger ones need a separate supplementary
+    return (suppletie) for the old quarter. This row records the choice and
+    holds the postings it covers (:class:`VatCorrectionEntry`). While the
+    route is *suppletie* those postings are left out of the next return, so
+    their VAT is never declared twice.
+
+    Attributes:
+        company: Whose books.
+        period: The final quarter that is corrected.
+        route: Not decided yet, in the next return, or a suppletie.
+        found_on: When the error was found; the suppletie is due 8 weeks later.
+        status: Open, or filed (suppletie only).
+        figures_before: Boxes as declared before, in whole euros, kept on filing.
+        figures_after: Boxes as corrected, in whole euros, kept on filing.
+        net_vat: Net VAT of the postings in cents, kept on filing.
+        payable: Difference to pay (negative = refund) in whole euros.
+        settlement_entry: Posting that moved the VAT to the settlement account.
+        filed_on: Date the user filed the suppletie.
+        filed_by: Who marked it filed.
+        reference: Optional reference from the Belastingdienst receipt.
+        created_at: When the choice was first recorded.
+        created_by: Who recorded it.
+    """
+
+    class Route(models.TextChoices):
+        """Where the correction is declared."""
+
+        UNDECIDED = "undecided", "Not decided"
+        NEXT_RETURN = "next_return", "In the next return"
+        SUPPLETIE = "suppletie", "Suppletie"
+
+    class Status(models.TextChoices):
+        """Whether the suppletie was filed."""
+
+        OPEN = "open", "Open"
+        FILED = "filed", "Filed"
+
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="vat_corrections")
+    period = models.ForeignKey(VatPeriod, on_delete=models.RESTRICT, related_name="corrections")
+    route = models.CharField(max_length=12, choices=Route.choices, default=Route.UNDECIDED)
+    found_on = models.DateField("Error found on")
+    status = models.CharField(max_length=6, choices=Status.choices, default=Status.OPEN)
+    figures_before = models.JSONField(default=dict, blank=True)
+    figures_after = models.JSONField(default=dict, blank=True)
+    net_vat = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    payable = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    settlement_entry = models.OneToOneField(
+        JournalEntry, null=True, blank=True, on_delete=models.RESTRICT, related_name="+"
+    )
+    filed_on = models.DateField(null=True, blank=True)
+    filed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    reference = models.CharField(max_length=60, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-id"]
+        constraints: ClassVar = [
+            models.CheckConstraint(
+                condition=Q(status="open") | Q(route="suppletie", filed_on__isnull=False),
+                name="vatcorrection_filed_is_suppletie",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        """Return e.g. "Correction Q3 2026"."""
+        return f"Correction {self.period}"
+
+    @property
+    def is_filed(self) -> bool:
+        """True once the suppletie was marked filed."""
+        return self.status == self.Status.FILED
+
+
+class VatCorrectionEntry(TenantModel):
+    """A posting covered by a :class:`VatCorrection`. A posting is in at most one.
+
+    Posted entries can't be changed, so the link lives in its own table.
+
+    Attributes:
+        correction: The correction.
+        entry: The posting with VAT lines.
+    """
+
+    correction = models.ForeignKey(VatCorrection, on_delete=models.CASCADE, related_name="links")
+    entry = models.OneToOneField(
+        JournalEntry, on_delete=models.RESTRICT, related_name="vat_correction_link"
+    )
+
+    class Meta:
+        verbose_name_plural = "VAT correction entries"
+
+    def __str__(self) -> str:
+        """Return "entry in correction"."""
+        return f"{self.entry} in {self.correction}"

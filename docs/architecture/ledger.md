@@ -68,9 +68,20 @@ the combined return of a VAT unity.
 `post_entry` never refuses a date. An entry **with VAT lines** dated in a
 locked or filed quarter is linked to the next open quarter
 (`posting.next_open_period`), which is how Dutch late corrections up to
-EUR 1,000 work; the return page lists them and warns above that amount
-(suppletie). Entries without VAT lines keep the quarter of their date, since
+EUR 1,000 work. Entries without VAT lines keep the quarter of their date, since
 the return only adds up VAT-coded lines. Returns are finalised in order.
+
+Above EUR 1,000 a separate supplementary return (suppletie) is required.
+`books/vat_correction.py` groups late postings per corrected quarter, compares
+the boxes as declared with the boxes as corrected and records the choice. A
+posted entry can't be changed (its `vat_period` is guarded by a trigger), so
+`VatCorrectionEntry` links it to a `VatCorrection`. With route `suppletie`,
+`reports.vat_lines` leaves the linked postings out of the regular return.
+Marking the suppletie filed freezes both sets of figures and moves the VAT to
+1530. A next correction of that quarter compares with those figures. The
+regular return can't be finalised while a correction above the limit has no
+route. The limit is tested per quarter **and** on all open corrections
+together, because the Belastingdienst does not say which one counts.
 
 ### Tax rates
 

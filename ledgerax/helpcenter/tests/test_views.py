@@ -72,9 +72,9 @@ def test_academy_course_and_lesson_navigation(owner):
     course = owner.get(reverse("help:course", args=["vat"])).content.decode()
     assert "Start course" in course and "How VAT works" in course
     first = owner.get(reverse("help:lesson", args=["vat", "01-how-vat-works"])).content.decode()
-    assert "Lesson 1 of 5" in first and "Course overview" in first
+    assert "Lesson 1 of 6" in first and "Course overview" in first
     assert reverse("help:lesson", args=["vat", "02-rates-and-reverse-charge"]) in first
-    last = owner.get(reverse("help:lesson", args=["vat", "05-vat-unity"])).content.decode()
+    last = owner.get(reverse("help:lesson", args=["vat", "06-correct-a-filed-return"])).content.decode()
     assert "Finish" in last and "<details>" in last
 
 

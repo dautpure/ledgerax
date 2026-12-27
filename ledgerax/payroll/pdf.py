@@ -10,17 +10,24 @@ are byte-for-byte reproducible: the same figures give the same file and hash.
 from __future__ import annotations
 
 import datetime as dt
-import io
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from reportlab.lib import colors
-from reportlab.lib.enums import TA_RIGHT
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
 
+from ledgerax.core.pdf import (
+    BOLD,
+    MUTED,
+    MUTED_STYLE,
+    RIGHT_MUTED,
+    TITLE,
+    amounts,
+    build,
+    header,
+    panel,
+    para,
+)
 from ledgerax.web.templatetags.ui import eur
 
 if TYPE_CHECKING:
@@ -29,33 +36,6 @@ if TYPE_CHECKING:
     from ledgerax.tenancy.models import Company
 
 MONTHS = [dt.date(2000, m, 1).strftime("%B") for m in range(1, 13)]
-
-_INK = colors.HexColor("#171717")
-_MUTED = colors.HexColor("#737373")
-_RULE = colors.HexColor("#e5e5e5")
-_PANEL = colors.HexColor("#f5f5f5")
-
-_BASE = ParagraphStyle("base", fontName="Helvetica", fontSize=9, leading=12, textColor=_INK)
-_MUTED_STYLE = ParagraphStyle("muted", parent=_BASE, textColor=_MUTED)
-_BOLD = ParagraphStyle("bold", parent=_BASE, fontName="Helvetica-Bold")
-_TITLE = ParagraphStyle(
-    "title", parent=_BASE, fontName="Helvetica-Bold", fontSize=16, leading=20, alignment=TA_RIGHT
-)
-_RIGHT_MUTED = ParagraphStyle("rmuted", parent=_MUTED_STYLE, alignment=TA_RIGHT)
-
-
-def _p(text: str, style: ParagraphStyle = _BASE) -> Paragraph:
-    """A paragraph with special characters escaped.
-
-    Args:
-        text: Plain text.
-        style: The style.
-
-    Returns:
-        The paragraph.
-    """
-    safe = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    return Paragraph(safe, style)
 
 
 def _employer(company: Company, profile: PayrollProfile | None) -> list[Paragraph]:
@@ -68,113 +48,16 @@ def _employer(company: Company, profile: PayrollProfile | None) -> list[Paragrap
     Returns:
         Paragraphs.
     """
-    out = [_p(company.name, _BOLD)]
+    out = [para(company.name, BOLD)]
     if company.address_line:
-        out.append(_p(company.address_line))
+        out.append(para(company.address_line))
     if company.postal_code or company.city:
-        out.append(_p(f"{company.postal_code} {company.city}".strip()))
+        out.append(para(f"{company.postal_code} {company.city}".strip()))
     if company.kvk_number:
-        out.append(_p(f"KvK {company.kvk_number}", _MUTED_STYLE))
+        out.append(para(f"KvK {company.kvk_number}", MUTED_STYLE))
     if profile is not None and profile.payroll_tax_number:
-        out.append(_p(f"Payroll tax number {profile.payroll_tax_number}", _MUTED_STYLE))
+        out.append(para(f"Payroll tax number {profile.payroll_tax_number}", MUTED_STYLE))
     return out
-
-
-def _header(left: list[Paragraph], right: list[Paragraph]) -> Table:
-    """Two-column page header: employer left, document title right.
-
-    Args:
-        left: Employer block.
-        right: Title block.
-
-    Returns:
-        The table.
-    """
-    t = Table([[left, right]], colWidths=[95 * mm, 75 * mm])
-    t.setStyle(
-        TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)])
-    )
-    return t
-
-
-def _amounts(rows: list[list[Any]], widths: list[float], bold_rows: tuple[int, ...] = ()) -> Table:
-    """A table of amounts, right-aligned, with thin rules between rows.
-
-    Args:
-        rows: Rows; the first is the header.
-        widths: Column widths.
-        bold_rows: Indexes of rows to print in bold.
-
-    Returns:
-        The table.
-    """
-    t = Table(rows, colWidths=widths, repeatRows=1)
-    style = [
-        ("FONT", (0, 0), (-1, -1), "Helvetica", 9),
-        ("TEXTCOLOR", (0, 0), (-1, 0), _MUTED),
-        ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
-        ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor("#d4d4d4")),
-        ("LINEBELOW", (0, 1), (-1, -2), 0.3, _RULE),
-        ("TOPPADDING", (0, 0), (-1, -1), 3),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-        ("LEFTPADDING", (0, 0), (0, -1), 0),
-    ]
-    for i in bold_rows:
-        style.append(("FONT", (0, i), (-1, i), "Helvetica-Bold", 9))
-    t.setStyle(TableStyle(style))
-    return t
-
-
-def _panel(rows: list[list[Any]], widths: list[float]) -> Table:
-    """A grey panel with label/value pairs.
-
-    Args:
-        rows: Rows of cells.
-        widths: Column widths.
-
-    Returns:
-        The table.
-    """
-    t = Table(rows, colWidths=widths)
-    t.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, -1), _PANEL),
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("FONT", (0, 0), (-1, -1), "Helvetica", 8.5),
-                ("TOPPADDING", (0, 0), (-1, -1), 2),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
-            ]
-        )
-    )
-    return t
-
-
-def _build(story: list[Any], title: str) -> bytes:
-    """Lay out a one-document PDF.
-
-    Args:
-        story: The flowables.
-        title: PDF title metadata.
-
-    Returns:
-        The PDF bytes.
-    """
-    buf = io.BytesIO()
-    doc = SimpleDocTemplate(
-        buf,
-        pagesize=A4,
-        leftMargin=20 * mm,
-        rightMargin=20 * mm,
-        topMargin=18 * mm,
-        bottomMargin=18 * mm,
-        title=title,
-        author="Ledgerax",
-        creator="Ledgerax",
-        invariant=1,
-    )
-    doc.build(story)
-    return buf.getvalue()
 
 
 def _row(
@@ -225,19 +108,19 @@ def payslip_pdf(slip: Payslip, profile: PayrollProfile | None = None) -> bytes:
     run, e = slip.run, slip.employee
     month = MONTHS[run.month - 1]
     story: list[Any] = [
-        _header(
+        header(
             _employer(run.company, profile),
             [
-                _p("Payslip", _TITLE),
-                _p(f"Loonstrook {month} {run.year}", _RIGHT_MUTED),
-                _p(f"Paid on {run.pay_date:%d-%m-%Y}", _RIGHT_MUTED),
+                para("Payslip", TITLE),
+                para(f"Loonstrook {month} {run.year}", RIGHT_MUTED),
+                para(f"Paid on {run.pay_date:%d-%m-%Y}", RIGHT_MUTED),
             ],
         ),
         Spacer(1, 6 * mm),
     ]
-    person = [_p(e.name, _BOLD)]
+    person = [para(e.name, BOLD)]
     if e.address:
-        person += [_p(e.address), _p(f"{e.postal_code} {e.city}".strip())]
+        person += [para(e.address), para(f"{e.postal_code} {e.city}".strip())]
     facts = [
         ["Personnel no.", e.number],
         ["Job", e.job_title or "-"],
@@ -251,13 +134,13 @@ def payslip_pdf(slip: Payslip, profile: PayrollProfile | None = None) -> bytes:
         TableStyle(
             [
                 ("FONT", (0, 0), (-1, -1), "Helvetica", 8.5),
-                ("TEXTCOLOR", (0, 0), (0, -1), _MUTED),
+                ("TEXTCOLOR", (0, 0), (0, -1), MUTED),
                 ("TOPPADDING", (0, 0), (-1, -1), 1),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
             ]
         )
     )
-    story += [_panel([[person, facts_table]], [90 * mm, 80 * mm]), Spacer(1, 6 * mm)]
+    story += [panel([[person, facts_table]], [90 * mm, 80 * mm]), Spacer(1, 6 * mm)]
 
     rows = [["Description", "Taxable", "Deduction", "Paid"]]
     rows.append(_row("Salary (salaris)", slip.salary, paid=slip.salary))
@@ -307,7 +190,7 @@ def payslip_pdf(slip: Payslip, profile: PayrollProfile | None = None) -> bytes:
     net_label = f"Net pay to {e.iban}" if e.iban else "Net pay"
     rows.append(_row(net_label, paid=slip.net_pay))
     story += [
-        _amounts(rows, [86 * mm, 28 * mm, 28 * mm, 28 * mm], (wage_row, len(rows) - 1)),
+        amounts(rows, [86 * mm, 28 * mm, 28 * mm, 28 * mm], (wage_row, len(rows) - 1)),
         Spacer(1, 6 * mm),
     ]
 
@@ -328,14 +211,14 @@ def payslip_pdf(slip: Payslip, profile: PayrollProfile | None = None) -> bytes:
     ]
     story.append(
         Table(
-            [[_amounts(employer, [50 * mm, 30 * mm]), _amounts(wages, [50 * mm, 30 * mm])]],
+            [[amounts(employer, [50 * mm, 30 * mm]), amounts(wages, [50 * mm, 30 * mm])]],
             colWidths=[85 * mm, 85 * mm],
             style=[("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)],
         )
     )
     if slip.notes:
-        story += [Spacer(1, 4 * mm), _p(slip.notes, _MUTED_STYLE)]
-    return _build(story, f"Payslip {month} {run.year} {e.name}")
+        story += [Spacer(1, 4 * mm), para(slip.notes, MUTED_STYLE)]
+    return build(story, f"Payslip {month} {run.year} {e.name}")
 
 
 def jaaropgave_pdf(
@@ -353,18 +236,18 @@ def jaaropgave_pdf(
     """
     e, t = s.employee, s.totals
     story: list[Any] = [
-        _header(
-            [_p("Employer (werkgever)", _MUTED_STYLE), *_employer(company, profile)],
-            [_p(f"Salary statement {s.year}", _TITLE), _p(f"Jaaropgave {s.year}", _RIGHT_MUTED)],
+        header(
+            [para("Employer (werkgever)", MUTED_STYLE), *_employer(company, profile)],
+            [para(f"Salary statement {s.year}", TITLE), para(f"Jaaropgave {s.year}", RIGHT_MUTED)],
         ),
         Spacer(1, 6 * mm),
     ]
-    person = [_p("Employee (werknemer)", _MUTED_STYLE), _p(e.name, _BOLD)]
+    person = [para("Employee (werknemer)", MUTED_STYLE), para(e.name, BOLD)]
     if e.address:
-        person.append(_p(f"{e.address}, {e.postal_code} {e.city}".strip()))
+        person.append(para(f"{e.address}, {e.postal_code} {e.city}".strip()))
     born = f" - born {e.birth_date:%d-%m-%Y}" if e.birth_date else ""
-    person.append(_p(f"BSN {e.bsn or '-'}{born} - personnel no. {e.number}"))
-    story += [_panel([[person]], [170 * mm]), Spacer(1, 6 * mm)]
+    person.append(para(f"BSN {e.bsn or '-'}{born} - personnel no. {e.number}"))
+    story += [panel([[person]], [170 * mm]), Spacer(1, 6 * mm)]
     rows = [
         ["", ""],
         ["Period", f"{s.first:%d-%m-%Y} to {s.last:%d-%m-%Y}"],
@@ -381,12 +264,12 @@ def jaaropgave_pdf(
         rows.append(["Own pension contributions", eur(t.pension_employee)])
     rows.append(["Net pay received", eur(t.net_pay)])
     story += [
-        _amounts(rows, [125 * mm, 45 * mm], (2, 3)),
+        amounts(rows, [125 * mm, 45 * mm], (2, 3)),
         Spacer(1, 6 * mm),
-        _p(
+        para(
             "Use these figures for your income tax return. Keep this statement. "
             f"Based on {s.months} booked month(s).",
-            _MUTED_STYLE,
+            MUTED_STYLE,
         ),
     ]
-    return _build(story, f"Jaaropgave {s.year} {e.name}")
+    return build(story, f"Jaaropgave {s.year} {e.name}")

@@ -13,7 +13,7 @@ from decimal import Decimal
 from django.db.models import QuerySet, Sum
 from django.db.models.functions import Coalesce
 
-from ledgerax.books.models import JournalLine, LedgerAccount, VatPeriod
+from ledgerax.books.models import JournalLine, LedgerAccount, VatCorrection, VatPeriod
 from ledgerax.books.vat import RULES
 from ledgerax.core.money import ZERO
 from ledgerax.tenancy.models import Company
@@ -189,6 +189,57 @@ BOX_LABELS = {
 }
 
 
+def vat_lines(period: VatPeriod) -> QuerySet[JournalLine]:
+    """The VAT-coded lines a quarter's return adds up.
+
+    Postings that go into a separate supplementary return (suppletie) are left
+    out: they are declared there, not here.
+
+    Args:
+        period: The VAT quarter.
+
+    Returns:
+        A queryset of lines.
+    """
+    return (
+        JournalLine.objects.filter(entry__vat_period=period)
+        .exclude(vat_code="")
+        .exclude(entry__vat_correction_link__correction__route=VatCorrection.Route.SUPPLETIE)
+    )
+
+
+def vat_totals(
+    lines: QuerySet[JournalLine],
+) -> tuple[dict[str, Decimal], dict[str, Decimal], Decimal]:
+    """Add up VAT-coded lines per return box.
+
+    Args:
+        lines: Journal lines with a VAT code.
+
+    Returns:
+        ``(turnover per box, VAT per box, input VAT)`` in cents.
+    """
+    rows = lines.values("vat_code", "ledger_account__system_key", "ledger_account__type").annotate(
+        d=_SUM_ZERO[0], c=_SUM_ZERO[1]
+    )
+    turnover: dict[str, Decimal] = {}
+    vat: dict[str, Decimal] = {}
+    input_vat = ZERO
+    for row in rows:
+        r = RULES[row["vat_code"]]
+        key, typ = row["ledger_account__system_key"], row["ledger_account__type"]
+        amount = row["c"] - row["d"]  # credit-positive
+        if key == "vat_input":
+            input_vat += row["d"] - row["c"]
+        elif key in {"vat_high", "vat_low", "vat_other", "vat_reverse"}:
+            vat[r.box] = vat.get(r.box, ZERO) + amount
+        elif typ in {LedgerAccount.Type.REVENUE, LedgerAccount.Type.EXPENSE} and r.box:
+            sign = 1 if r.side == "sales" else -1
+            if r.box != "5b":
+                turnover[r.box] = turnover.get(r.box, ZERO) + sign * amount
+    return turnover, vat, input_vat
+
+
 def vat_summary(period: VatPeriod) -> tuple[list[VatBox], Decimal]:
     """Add up a VAT period's turnover and VAT per return box.
 
@@ -203,27 +254,7 @@ def vat_summary(period: VatPeriod) -> tuple[list[VatBox], Decimal]:
         ``(boxes, payable)``: boxes with any amount, in return order, and the
         VAT to pay (negative = refund).
     """
-    lines = (
-        JournalLine.objects.filter(entry__vat_period=period)
-        .exclude(vat_code="")
-        .values("vat_code", "ledger_account__system_key", "ledger_account__type")
-        .annotate(d=_SUM_ZERO[0], c=_SUM_ZERO[1])
-    )
-    turnover: dict[str, Decimal] = {}
-    vat: dict[str, Decimal] = {}
-    input_vat = ZERO
-    for row in lines:
-        r = RULES[row["vat_code"]]
-        key, typ = row["ledger_account__system_key"], row["ledger_account__type"]
-        amount = row["c"] - row["d"]  # credit-positive
-        if key == "vat_input":
-            input_vat += row["d"] - row["c"]
-        elif key in {"vat_high", "vat_low", "vat_other", "vat_reverse"}:
-            vat[r.box] = vat.get(r.box, ZERO) + amount
-        elif typ in {LedgerAccount.Type.REVENUE, LedgerAccount.Type.EXPENSE} and r.box:
-            sign = 1 if r.side == "sales" else -1
-            if r.box != "5b":
-                turnover[r.box] = turnover.get(r.box, ZERO) + sign * amount
+    turnover, vat, input_vat = vat_totals(vat_lines(period))
     boxes = [
         VatBox(b, BOX_LABELS[b], turnover.get(b, ZERO), vat.get(b, ZERO))
         for b in ("1a", "1b", "1c", "1d", "1e", "2a", "3a", "3b", "4a", "4b")

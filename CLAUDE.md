@@ -47,7 +47,7 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
 ## Layout
 
 - `config/settings/{base,dev,test,deployed,staging,prod}.py`
-- `ledgerax/core`: RLS helpers, audit log, health check, `migrate_locked`
+- `ledgerax/core`: RLS helpers, `pdf.py` and `csv_export.py` for downloads, audit log, health check, `migrate_locked`
 - `ledgerax/users`: e-mail `User`, Cognito OIDC backend
 - `ledgerax/tenancy`: `Account`, `Company`, `AccountUser`, `Membership`, tenant middleware, customer admins
   (`admins.py`: an existing user flagged `is_admin`, never an extra login) and read-only "log in as" (`impersonation.py`)
@@ -66,7 +66,7 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
   `ledgerax/purchases`: bills and expenses; `ledgerax/bank`: statement import (CSV, CAMT.053, MT940; `statement_files.py`), bank
   links (`BankMatch`), transfers via 1190 Money in transit, balance checks (`reconcile.py`) and the Match buttons
   (never automatic, never overwrite a link). VAT returns, locking and btw-eenheid live in
-  `books/vat_return.py`; KOR dates and limit, ICP listing and OSS return in `ledgerax/vatschemes` (ask
+  `books/vat_return.py`, corrections of filed returns (suppletie helper) in `books/vat_correction.py`; KOR dates and limit, ICP listing and OSS return in `ledgerax/vatschemes` (ask
   `vatschemes.status.status_on(company, date)` whether a company charges VAT, never `vat_status`). Module screens use `ledgerax.web.access.company_view`
 - `ledgerax/mileage`: mileage log: vehicles (`Car`, linked by plate to the road tax register), trips, allowance per km
   for private vehicles (`rates.py`, booked on 4220), odometer/500 km check for business vehicles (`car_log`, feeds private

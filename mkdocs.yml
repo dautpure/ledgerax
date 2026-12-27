@@ -80,6 +80,7 @@ nav:
       - Accounting:
           - Compliance calendar: help/compliance-calendar.md
           - VAT returns: help/vat-returns.md
+          - Correct a filed VAT return (suppletie): help/vat-corrections.md
           - VAT unity (btw-eenheid): help/vat-unity.md
           - Small business scheme (KOR): help/kor.md
           - ICP listing (EU businesses): help/icp-listing.md
@@ -157,6 +158,7 @@ nav:
           - 3. Check the quarterly return: academy/vat/03-the-quarterly-return.md
           - 4. Finalise, file and pay: academy/vat/04-file-and-pay.md
           - 5. The VAT unity (btw-eenheid): academy/vat/05-vat-unity.md
+          - 6. Correct a filed return: academy/vat/06-correct-a-filed-return.md
       - The KOR and selling to the EU:
           - Overview: academy/kor-and-eu-sales/index.md
           - 1. Is the KOR something for you?: academy/kor-and-eu-sales/01-kor.md
