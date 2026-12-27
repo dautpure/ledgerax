@@ -153,6 +153,34 @@ def test_sidebar_and_company_page_follow_the_rules(client, two_tenants):
     assert f"/support/new/?company={sole.pk}&module=vpb" in page
 
 
+def test_year_end_asks_a_stichting_for_vpb_only_with_the_module(client, two_tenants):
+    t = two_tenants
+    staff = User.objects.create_superuser("info@forcelocker.com", "platform-pass-123")
+    client.force_login(t["alice"])
+
+    def year_page(company):
+        _switch(client, company)
+        response = client.get("/year-end/2025/")
+        assert response.status_code == 200
+        return response.content.decode()
+
+    stichting = CompanyFactory(account=t["acme"], legal_form=LF.STICHTING)
+    html = year_page(stichting)
+    assert "Year-end checklist" in html and "Filed with the KvK" in html
+    assert "Corporate income tax booked" not in html and "Vpb 2025" not in html
+
+    grant_module(stichting, "vpb", staff)
+    html = year_page(stichting)
+    assert "Corporate income tax booked" in html and "Vpb 2025" in html
+
+    html = year_page(CompanyFactory(account=t["acme"], legal_form=LF.BV))
+    assert "Corporate income tax booked" in html and "Vpb 2025" in html
+
+    html = year_page(CompanyFactory(account=t["acme"], legal_form=LF.EENMANSZAAK))
+    assert "Income tax estimate checked" in html
+    assert "Corporate income tax booked" not in html
+
+
 def test_customer_files_a_request_and_sees_it(client, two_tenants, mailoutbox):
     t = two_tenants
     staff = User.objects.create_superuser("info@forcelocker.com", "platform-pass-123")

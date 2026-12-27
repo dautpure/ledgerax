@@ -12,6 +12,7 @@ from ledgerax.books.models import FiscalYear, JournalEntry, LedgerAccount, VatPe
 from ledgerax.books.posting import Line, PostingError, post_entry
 from ledgerax.books.reports import balance
 from ledgerax.core.rls import tenant_context
+from ledgerax.corporate import vpb
 
 D = Decimal
 
@@ -168,3 +169,14 @@ def test_fiscal_years_are_isolated_per_account(fy2025, books):
         assert not FiscalYear.objects.exists()
     with tenant_context(books["acme"].pk):
         assert FiscalYear.objects.filter(status="closed").count() == 1
+
+
+def test_booked_vpb_stays_visible_without_the_module(client, fy2025, books, two_tenants):
+    company = books["company"]
+    vpb.book_provision(vpb.estimate_for(company, 2025))
+    company.legal_form = company.LegalForm.STICHTING
+    company.save(update_fields=["legal_form"])
+    client.force_login(two_tenants["alice"])
+    client.post("/switch-company/", {"company_id": company.pk, "next": "/"})
+    assert "Corporate income tax booked" in client.get("/year-end/2025/").content.decode()
+    assert "Corporate income tax booked" not in client.get("/year-end/2026/").content.decode()

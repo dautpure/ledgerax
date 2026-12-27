@@ -13,7 +13,7 @@
   <div class="flex gap-2">
     <a href="{% url 'books:audit_files' %}" class="btn btn-secondary">{% icon 'download' 'size-4' %} Audit file (XAF)</a>
     <a href="{% url 'books:annual_accounts' fy.year %}" class="btn btn-primary">{% icon 'document' 'size-4' %} Annual accounts</a>
-    {% if is_owner %}<a href="{% url 'owner:income_tax_year' fy.year %}" class="btn btn-secondary">Income tax {{ fy.year }}</a>{% else %}<a href="{% url 'corporate:vpb_year' fy.year %}" class="btn btn-secondary">Vpb {{ fy.year }}</a>{% endif %}
+    {% if is_owner %}<a href="{% url 'owner:income_tax_year' fy.year %}" class="btn btn-secondary">Income tax {{ fy.year }}</a>{% elif shows_vpb %}<a href="{% url 'corporate:vpb_year' fy.year %}" class="btn btn-secondary">Vpb {{ fy.year }}</a>{% endif %}
   </div>
 </div>
 
@@ -41,7 +41,7 @@
           <div><p class="font-medium text-neutral-900">Income tax estimate checked</p>
           <p class="text-neutral-600">The profit goes into your own income tax return, due 1 May {{ fy.year|add:1 }}. <a class="text-brand-600 hover:text-brand-700" href="{% url 'owner:income_tax_year' fy.year %}">Open the income tax estimate</a></p></div>
         </li>
-        {% else %}
+        {% elif shows_vpb %}
         <li class="flex items-start gap-3 px-5 py-3">
           {% if vpb.provision_entry_id %}{% icon 'check' 'size-4 mt-0.5 text-success-text' %}{% else %}<span class="mt-0.5 size-4 rounded-full ring-1 ring-neutral-300 ring-inset"></span>{% endif %}
           <div><p class="font-medium text-neutral-900">Corporate income tax booked</p>

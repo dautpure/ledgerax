@@ -131,6 +131,10 @@ def year_detail(request: HttpRequest, year: int) -> HttpResponse:
 
     owner = year_end.is_owner_business(company)
     readiness = check_year(fy)
+    vpb = VpbEstimate.objects.filter(company=company, year=fy.year).first()
+    # A stichting pays Vpb only on a business it runs, so it follows the module;
+    # Vpb that was booked before stays visible.
+    has_vpb = request.tenant.modules.has("vpb")  # type: ignore[attr-defined]
     context = {
         "readiness": readiness,
         "is_owner": owner,
@@ -144,7 +148,8 @@ def year_detail(request: HttpRequest, year: int) -> HttpResponse:
         "result": year_end.net_result(company, fy.start, fy.end),
         "blockers": year_end.close_blockers(fy),
         "open_quarters": year_end.open_vat_quarters(fy),
-        "vpb": VpbEstimate.objects.filter(company=company, year=fy.year).first(),
+        "vpb": vpb,
+        "shows_vpb": has_vpb or bool(vpb and vpb.provision_entry_id),
         "dividends": Dividend.objects.filter(company=company, fiscal_year=fy.year),
         "form": form,
         "can_close": can_close(request),
