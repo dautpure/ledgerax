@@ -9,6 +9,7 @@ app_name = "receipts"
 urlpatterns = [
     path("receipts/", views.inbox, name="inbox"),
     path("receipts/add/", views.upload, name="upload"),
+    path("receipts/ask-ai/", views.ask_ai, name="ask_ai"),
     path("receipts/email/", email_views.address, name="email"),
     path("receipts/email/new-address/", email_views.new_address, name="new_address"),
     path("receipts/email/test/", email_views.send_test, name="send_test"),

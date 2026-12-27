@@ -132,6 +132,30 @@ or `plan`. The tree shows only what matches; **Enter** opens the first match,
   to set or reset a password.
 * **Audit log → Audit events**: the activity log across all customers.
 
+### Switch AI receipt reading on for one customer
+
+AI reading of receipts costs money per receipt, so it is **off for every new
+customer**. The customer sees in the receipt inbox that it exists and can ask for
+it, but can't switch it on and never sees which model reads the receipts. It
+counts for all companies in the account.
+
+1. The customer clicks **Ask for AI reading**. You get an e-mail, and the
+   request is under *Modules and service requests → Service requests*; filter on the
+   topic *AI reading of receipts*.
+2. Tick the request and choose **Switch on AI receipt reading for that
+   account**. This sets the standard model, Claude Haiku 4.5. Check: the request
+   shows *Done*, and the account shows *Claude Haiku 4.5* in the list under
+   *Tenancy → Customer accounts*.
+3. Without a request, or for another model: open the account under *Tenancy →
+   Customer accounts*, set **AI receipt reading** and save. Open requests are
+   answered by themselves. Check: the column *AI receipts* shows the model.
+4. To switch it off, choose *Off*. What was already read stays.
+
+A change works at once, without a deployment, for receipts read from then on.
+Before you pick another model than Haiku 4.5, check that AWS allows it for our
+account: see *Reading receipts with AI* in the operations docs. If AWS refuses
+it, the customer's receipts are kept but not read.
+
 ### Switch on a module for one company
 
 Customers file [service requests](service-requests.md) quoting their

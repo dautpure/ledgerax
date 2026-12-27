@@ -34,6 +34,11 @@ exactly which company you mean, also when you call or e-mail.
    note. Check: a granted module appears in the sidebar and on the company
    page as *added by support*.
 
+### Ask for AI reading of receipts
+
+Use the button in the [Receipt inbox](receipts.md) instead of the form. This one
+is for all companies in your account.
+
 ## Good to know
 
 * Everyone with a role that can make changes may file a request. Read-only

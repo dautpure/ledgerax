@@ -5,10 +5,15 @@ Ledgerax's own AWS account. E-invoices (UBL) are read without AI.
 
 | | |
 |---|---|
-| Model | Claude Haiku 4.5, inference profile `eu.anthropic.claude-haiku-4-5-20251001-v1:0` |
+| Model | Picked per customer account by the platform admin; standard is Claude Haiku 4.5, inference profile `eu.anthropic.claude-haiku-4-5-20251001-v1:0` |
 | Called from | Frankfurt (`eu-central-1`), endpoint `bedrock-runtime` |
 | Read in | One of Frankfurt, Stockholm, Milan, Spain, Ireland or Paris; AWS picks. Never outside the EU |
-| Settings | `LEDGERAX_RECEIPT_AI`, `LEDGERAX_RECEIPT_AI_MODEL`, `LEDGERAX_RECEIPT_AI_REGION` |
+| Settings | `LEDGERAX_RECEIPT_AI` (main switch), `LEDGERAX_RECEIPT_AI_REGION` |
+| Per account | *AI receipt reading* on the customer account in `/platform/`; off by default |
+
+AI reading is off for every account until the platform admin switches it on: see
+[Platform admin](../help/platform-admin.md). Changing the model there needs no
+deployment.
 
 Why this profile: in Frankfurt AWS offers this model only through an `eu.` or a
 `global.` profile on the `bedrock-runtime` endpoint
@@ -22,28 +27,29 @@ Prices per million tokens in the EU
 ([price list](https://platform.claude.com/docs/en/about-claude/pricing) plus 10%
 for an `eu.` profile):
 
-| Model | `receipt_ai_model` | In | Out |
+| Model | Bedrock model | In | Out |
 |---|---|---|---|
 | Claude Haiku 5.5 | `anthropic.claude-haiku-5-5` | $0.11 | $0.55 |
-| **Claude Haiku 4.5** (used now) | `anthropic.claude-haiku-4-5-20251001-v1:0` | $1.10 | $5.50 |
+| **Claude Haiku 4.5** (standard) | `anthropic.claude-haiku-4-5-20251001-v1:0` | $1.10 | $5.50 |
 | Claude Sonnet 5.5 | `anthropic.claude-sonnet-5-5` | $2.20 | $11 |
 
 A receipt of a page or two costs roughly half a cent with Haiku 4.5 (an estimate).
 
 **Haiku 5.5 is the one we want**, but on 27 December 2026 AWS refused it for our
 account (*403, not available for this account*). Try it again in the Bedrock
-playground now and then, or ask AWS Sales. Once it answers there, change the
-setting as below.
+playground now and then, or ask AWS Sales. Once it answers there, pick
+it for an account in the admin console.
 
 A cheaper model can misread more. Nothing is booked without a person, and the
 review screen compares the VAT lines with the total and each VAT amount with its
 rate, so amounts that don't fit together are flagged. A wrong date or supplier
 is not caught that way.
 
-To change the model, set `receipt_ai_model` for the environment in
-`infra/cdk.json`, switch that model on as below, and deploy. The permission and
-the request follow the setting. Take only a model that has an `eu.` profile;
-Claude Opus 5.6 and Sonnet 5.6 have none.
+The app may use the three models above. To offer another one, add it to
+`ledgerax/receipts/ai_models.py` and to `RECEIPT_AI_MODELS` in
+`infra/ledgerax_infra/config.py` (the permission), switch it on as below, and
+deploy. Take only a model that has an `eu.` profile; Claude Opus 5.6 and
+Sonnet 5.6 have none.
 
 ## Switch the model on (once per AWS account)
 
@@ -80,4 +86,4 @@ Open it: the yellow note says why.
 | *The AI doubts that this is a receipt or invoice* | The AI answered, the details it read are filled in and the scan counts. The note says what the AI thinks the file is. |
 | *This does not look like a receipt or invoice, and no details could be read* | The AI answered but found nothing to read. The note says what the AI saw. The scan counts. |
 | *The reading service did not answer* | A short failure or too many requests. **Read again** later. |
-| *AI reading is off* | `LEDGERAX_RECEIPT_AI` is not `bedrock`. |
+| *AI reading is off for your account* | The platform admin has not switched it on for this account, or `LEDGERAX_RECEIPT_AI` is not `bedrock`. |

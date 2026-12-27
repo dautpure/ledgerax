@@ -17,7 +17,9 @@ it once a week.
 1. **Capture**: *Purchases → Receipt inbox → Take photo* (or drop a PDF or
    e-invoice). Or forward the supplier's mail to your company's own
    [receipt address](../../help/receipts-by-email.md).
-2. **Read**: e-invoices are read exactly; photos and PDFs by AI.
+2. **Read**: e-invoices are read exactly; photos and PDFs by AI, once support has
+   switched that on for your account (ask for it in the inbox). Until then you
+   type the details in.
 3. **Check**: you check the total including VAT and the VAT rate; Ledgerax
    works out the VAT. It also checks that several lines add up to the total,
    and that you didn't book it before.

@@ -10,6 +10,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+#: Bedrock models the app may use to read receipts, without region prefix; the
+#: app calls their EU profiles (``eu.`` + this). The platform admin picks one per
+#: account. Keep equal to ``ledgerax/receipts/ai_models.py`` (a test checks it).
+RECEIPT_AI_MODELS = (
+    "anthropic.claude-haiku-4-5-20251001-v1:0",
+    "anthropic.claude-haiku-5-5",
+    "anthropic.claude-sonnet-5-5",
+)
+
 
 @dataclass(frozen=True)
 class EnvConfig:
@@ -59,9 +68,6 @@ class EnvConfig:
             ``in.ledgerax.com``, or None for no mail receiver. Each environment
             needs its own. Needs a domain with a certificate. See
             ``docs/operations/inbound-email.md``.
-        receipt_ai_model: Bedrock model that reads receipts, without region
-            prefix; the app uses its EU profile (``eu.`` + this). Optional in
-            ``cdk.json``. See ``docs/operations/receipt-reading.md``.
     """
 
     name: str
@@ -84,7 +90,6 @@ class EnvConfig:
     idle_minutes: int = 120
     nightly_sleep_hour_utc: int = 1
     inbound_domain: str | None = None
-    receipt_ai_model: str = "anthropic.claude-haiku-4-5-20251001-v1:0"
 
     @property
     def https(self) -> bool:

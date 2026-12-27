@@ -49,6 +49,7 @@ from ledgerax.demo.vatschemes_demo import seed_kor_company, seed_oss_company
 from ledgerax.payroll.models import Employee
 from ledgerax.plans.models import Plan
 from ledgerax.purchases.models import Bill, Expense
+from ledgerax.receipts import ai_models
 from ledgerax.sales.models import Invoice
 from ledgerax.signup.models import JoinRequest, Signup
 from ledgerax.tenancy.models import Account, Company, Membership
@@ -183,7 +184,10 @@ def _seed_account() -> DemoSummary:
     """
     surname = fake.last_name()
     account = AccountFactory(
-        name=f"{surname} Group (demo)", plan=Plan.objects.filter(code="advanced").first()
+        name=f"{surname} Group (demo)",
+        plan=Plan.objects.filter(code="advanced").first(),
+        # The demo inbox holds receipts read by AI, so the account has it on.
+        receipt_ai_model=ai_models.DEFAULT.code,
     )
     holding = CompanyFactory(
         account=account, name=f"{surname} Holding B.V.", legal_form=Company.LegalForm.HOLDING_BV

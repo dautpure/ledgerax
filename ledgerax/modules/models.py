@@ -34,6 +34,8 @@ class ServiceRequest(TenantModel):
     Attributes:
         company: The company it is about; its public ID tells support which one.
         module: The module asked for; empty for any other question.
+        topic: Something other than a module that support can switch on from the
+            request; empty for a module or a free question.
         subject: Short summary.
         message: What the customer needs, in their words.
         status: Open, done or declined.
@@ -51,8 +53,16 @@ class ServiceRequest(TenantModel):
         DONE = "done", "Done"
         DECLINED = "declined", "Declined"
 
+    class Topic(models.TextChoices):
+        """Things for the whole account that support can switch on."""
+
+        RECEIPT_AI = "receipt_ai", "AI reading of receipts"
+
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="service_requests")
     module = models.CharField(max_length=30, blank=True, choices=module_choices)
+    topic = models.CharField(
+        max_length=30, blank=True, default="", db_default="", choices=Topic.choices
+    )
     subject = models.CharField(max_length=150)
     message = models.TextField(blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)

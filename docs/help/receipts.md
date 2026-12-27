@@ -13,8 +13,7 @@ keywords: [bonnetje, kassabon, scannen, foto, receipt scanning, e-factuur, UBL, 
 
 Typing receipts in is slow and easy to get wrong. The **receipt inbox** lets
 you take a photo of a receipt (or upload a PDF or e-invoice) the moment you
-get it. Ledgerax reads the supplier, date, total and VAT per rate, suggests
-the cost account, checks the sums, and waits for you to confirm. **Nothing is
+get it. Ledgerax suggests the cost account, checks the sums, and waits for you to confirm. **Nothing is
 booked until you press Book.**
 
 How it is read:
@@ -22,18 +21,36 @@ How it is read:
 * **E-invoices** (UBL XML, also when embedded in a PDF) are read exactly,
   field by field. They never count as an AI scan.
 * **Photos and PDFs** are read by AI (Claude, running in Ledgerax's own AWS
-  account in the EU). Your plan includes a number of AI scans per month
+  account in the EU) **if AI reading is on for your account**. It is off until
+  you ask for it; then you type the supplier, date, total and VAT rate in
+  yourself. When it is on, your plan includes a number of AI scans per month
   (Core 50, Advanced and Enterprise unlimited); the inbox shows how many you
   used. See [Plan](plan.md).
 
 ## How to do it in Ledgerax
 
+### Ask for AI reading
+
+1. Go to *Purchases → Receipt inbox*. The card **AI reading** shows *Off*.
+2. Click **Ask for AI reading**. Check: the card says when you asked, with the
+   number of your [service request](service-requests.md).
+3. Ledgerax support switches it on for all companies in your account. Check:
+   the card changes to **AI scans this month**.
+4. Receipts that were already in the inbox are not read by themselves: open one
+   and click **Read again**.
+
+You can't switch it on or off yourself. To have it switched off again, file a
+service request.
+
+### Add and book a receipt
+
 1. Go to *Purchases → Receipt inbox*.
 2. Click **Take photo** (on a phone this opens the camera), or drop files on
-   the upload area. Check: the receipt shows under *To review* as
-   **Reading…**, and a few seconds later as **To review**.
-3. Click the receipt. The file shows on the left, what was read on the right.
-4. Check the **details** against the receipt. Fields the AI found hard to
+   the upload area. Check: the receipt shows under *To review*, for a few
+   seconds as **Reading…**.
+3. Click the receipt. The file shows on the left, the details on the right.
+4. Check the **details** against the receipt, or type them in when AI reading
+   is off. Fields the AI found hard to
    read are listed under *Checks*; correct them and tick *I checked the
    highlighted fields*.
 5. Under **Cost and VAT**, pick the **VAT rate**. You only type the *Total

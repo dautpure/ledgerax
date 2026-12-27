@@ -38,7 +38,7 @@ from aws_cdk import aws_secretsmanager as sm
 from aws_cdk import custom_resources as cr
 from constructs import Construct
 
-from ledgerax_infra.config import EnvConfig
+from ledgerax_infra.config import RECEIPT_AI_MODELS, EnvConfig
 from ledgerax_infra.data_stack import APP_DB_USER, DB_NAME, DataStack
 
 APP_PORT = 8000
@@ -202,23 +202,25 @@ class AppStack(Stack):
         data.documents_bucket.grant_read_write(task.task_role)
         # Receipt inbox: photos and PDFs are read by Claude on Amazon Bedrock in
         # this account. The EU profile picks an EU region per request, so the role
-        # may use the model in any region, but only through that profile. The model
+        # may use the models in any region, but only through those profiles. Each model
         # must be used once in the console first: docs/operations/receipt-reading.md.
-        profile_arn = self.format_arn(
-            service="bedrock",
-            resource="inference-profile",
-            resource_name=f"eu.{env_cfg.receipt_ai_model}",
-        )
+        profile_arns = [
+            self.format_arn(
+                service="bedrock", resource="inference-profile", resource_name=f"eu.{model}"
+            )
+            for model in RECEIPT_AI_MODELS
+        ]
         task.task_role.add_to_principal_policy(
-            iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=[profile_arn])
+            iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=profile_arns)
         )
         task.task_role.add_to_principal_policy(
             iam.PolicyStatement(
                 actions=["bedrock:InvokeModel"],
                 resources=[
-                    f"arn:{self.partition}:bedrock:*::foundation-model/{env_cfg.receipt_ai_model}"
+                    f"arn:{self.partition}:bedrock:*::foundation-model/{model}"
+                    for model in RECEIPT_AI_MODELS
                 ],
-                conditions={"StringEquals": {"bedrock:InferenceProfileArn": profile_arn}},
+                conditions={"StringEquals": {"bedrock:InferenceProfileArn": profile_arns}},
             )
         )
 
@@ -233,7 +235,6 @@ class AppStack(Stack):
             "DOCUMENTS_BUCKET": data.documents_bucket.bucket_name,
             "AWS_REGION": env_cfg.region,
             "LEDGERAX_RECEIPT_AI": "bedrock",
-            "LEDGERAX_RECEIPT_AI_MODEL": f"eu.{env_cfg.receipt_ai_model}",
             "LEDGERAX_RECEIPT_AI_REGION": env_cfg.region,
         }
         common_secrets = {"DJANGO_SECRET_KEY": ecs.Secret.from_secrets_manager(django_secret)}

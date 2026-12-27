@@ -3,8 +3,8 @@
 Flow: a file arrives (camera, upload, e-mail) and becomes a
 :class:`~ledgerax.receipts.models.Receipt` in status *Reading*, with the file
 attached. It is read in the background: as an e-invoice if it is one (exact,
-free), else by AI when that is on and the plan has scans left. Then it waits
-in *To review* until someone checks it and presses *Book*, which posts one
+free), else by AI when that is on for the account and the plan has scans left.
+Then it waits in *To review* until someone checks it and presses *Book*, which posts one
 expense per VAT rate (paid at once) or a bill (paid later). Nothing is ever
 booked without a person pressing *Book*.
 """
@@ -37,7 +37,7 @@ from ledgerax.core.rls import tenant_context
 from ledgerax.crm.models import Contact
 from ledgerax.purchases.models import Bill, BillLine, Expense
 from ledgerax.purchases.services import approve_bill, post_expense
-from ledgerax.receipts import checks, reader, suggest
+from ledgerax.receipts import ai_access, checks, reader, suggest
 from ledgerax.receipts.extraction import Extraction
 from ledgerax.receipts.models import InboundEmail, Receipt
 from ledgerax.tenancy.models import Account, Company
@@ -125,15 +125,6 @@ def scan_usage(account: Account) -> ScanUsage:
     ).count()
     limit = account.plan.max_receipt_scans if account.plan_id else None  # type: ignore[union-attr]
     return ScanUsage(used, limit, settings.LEDGERAX_RECEIPT_SCAN_LIMIT_MODE == "enforce")
-
-
-def ai_enabled() -> bool:
-    """Whether AI reading is switched on for this installation.
-
-    Returns:
-        True when ``LEDGERAX_RECEIPT_AI`` is ``bedrock``.
-    """
-    return settings.LEDGERAX_RECEIPT_AI == "bedrock"
 
 
 # --- Adding and reading ------------------------------------------------------
@@ -266,8 +257,8 @@ def read_receipt(receipt: Receipt, client: reader.AiClient | None = None) -> Rec
     """Read a receipt's file and fill in what was found.
 
     E-invoices are read exactly and never count as a scan. Photos and PDFs
-    are read by AI when it is on; when the month's scans are used up the AI
-    still reads them in ``warn`` mode, and not at all in ``enforce`` mode.
+    are read by AI when it is on for the account; when the month's scans are
+    used up the AI still reads them in ``warn`` mode, and not at all in ``enforce`` mode.
 
     Args:
         receipt: The receipt.
@@ -286,18 +277,21 @@ def read_receipt(receipt: Receipt, client: reader.AiClient | None = None) -> Rec
             data = fh.read()
         usage = scan_usage(receipt.company.account)
         blocked = usage.reached and usage.enforced
-        use_ai = ai_enabled() and reader.ai_supports(att.name) and not blocked
+        model = ai_access.model_for(receipt.company.account)
+        readable = reader.ai_supports(att.name) and not blocked
         try:
-            found = reader.read_file(data, att.name, use_ai=use_ai, client=client)
+            found = reader.read_file(
+                data, att.name, model=model if readable else None, client=client
+            )
         except reader.ReadError as exc:
             note = str(exc)
-            if blocked and ai_enabled():
+            if blocked and model:
                 note = (
                     "This month's AI scans of your plan are used up, so this receipt was "
                     "kept but not read. Type the details in, or upgrade your plan."
                 )
-            elif not ai_enabled() and "Not read automatically" in note:
-                note = "AI reading is off; type the details in."
+            elif not model and "Not read automatically" in note:
+                note = "AI reading is off for your account; type the details in."
     receipt.read_note = note[:300]
     receipt.read_at = timezone.now()
     if found is not None:

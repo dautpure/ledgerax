@@ -31,13 +31,14 @@ class ServiceRequestAdmin(admin.ModelAdmin):
         "status",
         "created_at",
     )
-    list_filter = ("status", "module")
+    list_filter = ("status", "module", "topic")
     search_fields = ("company__reference", "company__name", "subject", "requested_by__email")
     list_select_related = ("company", "requested_by")
     readonly_fields = (
         "account",
         "company",
         "module",
+        "topic",
         "subject",
         "message",
         "requested_by",
@@ -48,6 +49,7 @@ class ServiceRequestAdmin(admin.ModelAdmin):
     fields = (
         "company",
         "module",
+        "topic",
         "subject",
         "message",
         "requested_by",
@@ -57,7 +59,7 @@ class ServiceRequestAdmin(admin.ModelAdmin):
         "answered_by",
         "answered_at",
     )
-    actions = ("grant_requested_module", "decline")
+    actions = ("grant_requested_module", "switch_on_receipt_ai", "decline")
 
     @admin.display(description="Company ID", ordering="company__reference")
     def company_reference(self, obj: ServiceRequest) -> str:
@@ -121,6 +123,28 @@ class ServiceRequestAdmin(admin.ModelAdmin):
             done += 1
         if done:
             messages.success(request, f"Granted {done} module(s).")
+
+    @admin.action(description="Switch on AI receipt reading for that account")
+    def switch_on_receipt_ai(self, request: HttpRequest, queryset: QuerySet) -> None:
+        """Switch AI reading on for the accounts that asked, and answer them.
+
+        Args:
+            request: The current request.
+            queryset: Selected requests.
+        """
+        from ledgerax.receipts.ai_access import switch_on
+
+        for req in queryset.select_related("account"):
+            if (
+                req.topic != ServiceRequest.Topic.RECEIPT_AI
+                or req.status != ServiceRequest.Status.OPEN
+            ):
+                messages.warning(
+                    request, f"{req.number} is not an open request for AI receipt reading."
+                )
+                continue
+            switch_on(req.account, request.user)  # type: ignore[arg-type]
+            messages.success(request, f"AI receipt reading is on for {req.account}.")
 
     @admin.action(description="Decline")
     def decline(self, request: HttpRequest, queryset: QuerySet) -> None:

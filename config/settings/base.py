@@ -214,13 +214,9 @@ LEDGERAX_DEMO_IN_BACKGROUND = env.bool("LEDGERAX_DEMO_IN_BACKGROUND", default=Tr
 # --- Receipt inbox ---------------------------------------------------------
 #: Who reads receipt photos and PDFs: "off" (people type the details in) or
 #: "bedrock" (Claude on Amazon Bedrock, in the app's own AWS account, inside
-#: the EU). E-invoices (UBL XML) are always read without AI.
+#: the EU). E-invoices (UBL XML) are always read without AI. This is the main
+#: switch; the platform admin switches it on per account and picks the model there.
 LEDGERAX_RECEIPT_AI = env("LEDGERAX_RECEIPT_AI", default="off")
-#: Bedrock inference profile for reading receipts. The "eu." prefix keeps the
-#: receipt in EU regions; "global." would not.
-LEDGERAX_RECEIPT_AI_MODEL = env(
-    "LEDGERAX_RECEIPT_AI_MODEL", default="eu.anthropic.claude-haiku-4-5-20251001-v1:0"
-)
 #: AWS region of the Bedrock endpoint.
 LEDGERAX_RECEIPT_AI_REGION = env("LEDGERAX_RECEIPT_AI_REGION", default="eu-central-1")
 #: What happens when an account used all AI scans of its plan this month:

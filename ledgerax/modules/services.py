@@ -35,7 +35,13 @@ def sync_compliance(company: Company) -> None:
 
 
 def file_request(
-    company: Company, user: User, *, subject: str, message: str = "", module: str = ""
+    company: Company,
+    user: User,
+    *,
+    subject: str,
+    message: str = "",
+    module: str = "",
+    topic: str = "",
 ) -> ServiceRequest:
     """File a service request for a company and tell the platform admins.
 
@@ -47,6 +53,7 @@ def file_request(
         subject: Short summary.
         message: The customer's words.
         module: Module code asked for, or empty.
+        topic: A :class:`~ledgerax.modules.models.ServiceRequest.Topic`, or empty.
 
     Returns:
         The saved request.
@@ -55,6 +62,7 @@ def file_request(
         account_id=company.account_id,
         company=company,
         module=module if module in BY_CODE else "",
+        topic=topic,
         subject=subject,
         message=message,
         requested_by=user,

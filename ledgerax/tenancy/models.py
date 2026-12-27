@@ -24,6 +24,17 @@ from django.db.models import F, Q
 from django.utils.text import slugify
 
 
+def receipt_ai_choices() -> list[tuple[str, str]]:
+    """Choices for AI receipt reading, from :mod:`ledgerax.receipts.ai_models`.
+
+    Returns:
+        ``(code, label)`` pairs; the empty code means off.
+    """
+    from ledgerax.receipts.ai_models import choices
+
+    return choices()
+
+
 class Account(models.Model):
     """The customer that subscribes to Ledgerax and is billed.
 
@@ -37,6 +48,9 @@ class Account(models.Model):
         plan_alert: The last "80% of plan" alert sent to the platform admins,
             so the same usage is not reported twice (see
             :mod:`ledgerax.plans.usage`).
+        receipt_ai_model: Which AI model reads the receipts of this account;
+            empty means AI reading is off. Only the platform admin sets it (see
+            :mod:`ledgerax.receipts.ai_access`).
         created_at: When the account was created.
     """
 
@@ -47,6 +61,16 @@ class Account(models.Model):
         "plans.Plan", null=True, blank=True, on_delete=models.RESTRICT, related_name="+"
     )
     plan_alert = models.CharField(max_length=200, blank=True, db_default="", editable=False)
+    receipt_ai_model = models.CharField(
+        "AI receipt reading",
+        max_length=40,
+        blank=True,
+        default="",
+        db_default="",
+        choices=receipt_ai_choices,
+        help_text="Off until the customer asks for it. The customer never sees the model. "
+        "A change works at once, for receipts read from then on.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
