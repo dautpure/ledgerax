@@ -56,6 +56,9 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
 - `ledgerax/books`: chart of accounts, VAT codes and quarters, per-company `TaxRate`s (`books/tax.py`; lines copy
   the percentage when saved), `post_entry` (the only way to write to the ledger), reports
 - `ledgerax/catalog`: products and services (`Item`) with default price, tax rate and account for line prefill
+- `ledgerax/quotes`: quotes with a public accept page (`public.py`, link = account id + secret, no RLS bypass);
+  `ledgerax/recurring`: schedules that make invoices (`run_daily_jobs`, 06:00 UTC; one run per date). Lines of both
+  extend `sales/lines.py` `SalesLine`; `copy_lines` turns them into invoice lines
 - `ledgerax/crm`: customers and suppliers; `ledgerax/sales`: invoices and credit notes (`layout.py` builds the
   `PrintDocument` that `sales/print.html` prints, `texts.py` the Dutch/English texts, `InvoiceSettings` the design,
   `credit.py` the credit check); `ledgerax/timesheets`: time to invoice;

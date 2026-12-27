@@ -1,0 +1,52 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{% if schedule %}Edit {{ schedule }}{% else %}New recurring invoice{% endif %}{% endblock %}
+{% block crumb %}{% if schedule %}{{ schedule }}{% else %}New recurring invoice{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  {% if schedule %}<p class="text-[13px] font-medium text-neutral-500"><span class="badge {{ schedule.status|status_badge }}">{{ schedule.get_status_display }}</span></p>{% endif %}
+  <h1 class="page-title mt-2">{% if schedule %}Edit recurring invoice{% else %}New recurring invoice{% endif %}</h1>
+  <p class="page-subtitle">{% if schedule %}Changes apply from the next invoice. Invoices already made stay as they are.{% else %}Set it up once; Ledgerax makes the invoice on each date.{% endif %}</p>
+</div>
+<form method="post" class="space-y-6">{% csrf_token %}
+  {% include "web/_form_errors.html" %}
+  <section class="card"><div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-4">
+    {% include "web/_field.html" with field=form.contact wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.name wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.every_months wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.next_date %}
+    {% include "web/_field.html" with field=form.end_date %}
+    {% include "web/_field.html" with field=form.billed_period wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.on_due wrap="sm:col-span-2" %}
+    {% include "web/_field.html" with field=form.reference wrap="sm:col-span-2" %}
+  </div></section>
+
+  <p class="alert-info">Type {period} in a description to print the period billed, for example “Retainer {period}” becomes “Retainer January 2027”.</p>
+
+  <section class="card overflow-hidden" data-formset="{{ formset.prefix }}" data-prefill='{"description": "description", "price": "unit_price", "rate": "tax_rate", "account": "revenue_account"}'>
+    {{ formset.management_form }}
+    {% for e in formset.non_form_errors %}<p class="alert-error m-4">{{ e }}</p>{% endfor %}
+    <table class="table">
+      <thead><tr><th class="w-44">Item</th><th class="w-[28%]">Description</th><th class="w-24 text-right">Qty</th><th class="w-32 text-right">Price</th><th class="w-56">VAT</th><th>Revenue account</th><th class="w-10"><span class="sr-only">Remove</span></th></tr></thead>
+      <tbody data-formset-body>
+        {% for f in formset %}{% include "sales/_line_row.html" with f=f %}{% endfor %}
+      </tbody>
+    </table>
+    <template>{% include "sales/_line_row.html" with f=formset.empty_form %}</template>
+    <div class="border-t border-neutral-100 px-4 py-3"><button type="button" class="btn btn-ghost btn-sm" data-formset-add>{% icon 'plus' 'size-4' %} Add line</button></div>
+  </section>
+
+  <section class="card"><div class="card-body">{% include "web/_field.html" with field=form.notes %}</div></section>
+
+  <div class="flex flex-wrap justify-end gap-2">
+    <a href="{% if schedule %}{% url 'recurring:detail' schedule.pk %}{% else %}{% url 'recurring:list' %}{% endif %}" class="btn btn-secondary">Cancel</a>
+    {% if schedule.is_active %}<button class="btn btn-primary" name="save">Save</button>
+    {% else %}<button class="btn btn-secondary" name="save">Save, don't start yet</button>
+    <button class="btn btn-primary" name="start" value="1">Save and start</button>{% endif %}
+  </div>
+</form>
+{{ item_data|json_script:"item-data" }}
+{{ contact_rates|json_script:"contact-rates" }}
+{% include "sales/_lines_script.html" %}
+{% include "catalog/_line_prefill_script.html" %}
+{% endblock %}

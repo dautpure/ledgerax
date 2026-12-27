@@ -67,7 +67,28 @@ _TEXTS: dict[str, tuple[str, str]] = {
         "Gewerkte uren van {start} tot en met {end}.",
         "Hours worked {start} to {end}.",
     ),
+    "as_agreed_in_quote": (
+        "Zoals overeengekomen in offerte {number} van {date}.",
+        "As agreed in quote {number} of {date}.",
+    ),
+    "month_to_month": ("{first} tot en met {last}", "{first} to {last}"),
 }
+
+#: Dutch month names; Dutch writes them without a capital.
+_MONTHS_NL = (
+    "januari",
+    "februari",
+    "maart",
+    "april",
+    "mei",
+    "juni",
+    "juli",
+    "augustus",
+    "september",
+    "oktober",
+    "november",
+    "december",
+)
 
 #: Standard VAT remarks (:mod:`ledgerax.books.vat`) in Dutch. A remark the user
 #: worded themselves on the tax rate isn't listed and is printed as typed.
@@ -229,3 +250,28 @@ def format_date(value: dt.date, language: str) -> str:
         The formatted date.
     """
     return f"{value:%d-%m-%Y}" if language == "nl" else f"{value.day} {value:%B %Y}"
+
+
+def format_months(first: dt.date, last: dt.date, language: str) -> str:
+    """Name a run of calendar months: ``januari 2027`` or ``January to March 2027``.
+
+    Args:
+        first: A day in the first month.
+        last: A day in the last month.
+        language: ``nl`` or ``en``.
+
+    Returns:
+        The months in words; only the year for January to December.
+    """
+
+    def name(day: dt.date) -> str:
+        """Name of the month a day is in."""
+        return _MONTHS_NL[day.month - 1] if language == "nl" else f"{day:%B}"
+
+    end = f"{name(last)} {last.year}"
+    if (first.year, first.month) == (last.year, last.month):
+        return end
+    if first.year == last.year and (first.month, last.month) == (1, 12):
+        return str(first.year)
+    start = name(first) if first.year == last.year else f"{name(first)} {first.year}"
+    return text(language, "month_to_month").format(first=start, last=end)

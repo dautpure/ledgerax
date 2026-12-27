@@ -1,0 +1,59 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ schedule }}{% endblock %}
+{% block crumb %}{{ schedule }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500"><span class="badge {{ schedule.status|status_badge }}">{{ schedule.get_status_display }}</span></p>
+    <h1 class="page-title mt-2">{{ schedule.name }}</h1>
+    <p class="page-subtitle">{{ schedule.contact.name }} · {{ schedule.get_every_months_display|lower }}{% if schedule.reference %} · ref. {{ schedule.reference }}{% endif %}</p>
+  </div>
+  {% if can_write %}
+  <div class="flex flex-wrap gap-2">
+    {% if not runs %}<form method="post" action="{% url 'recurring:delete' schedule.pk %}" onsubmit="return confirm('Delete this recurring invoice?')">{% csrf_token %}<button class="btn btn-ghost">Delete</button></form>{% endif %}
+    <a href="{% url 'recurring:edit' schedule.pk %}" class="btn btn-secondary">Edit</a>
+    {% if schedule.is_active %}<form method="post" action="{% url 'recurring:pause' schedule.pk %}">{% csrf_token %}<button class="btn btn-secondary">Pause</button></form>
+    {% else %}<form method="post" action="{% url 'recurring:start' schedule.pk %}">{% csrf_token %}<button class="btn btn-primary">Start</button></form>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% if schedule.problem %}<p class="alert-warning mb-6" role="alert">{{ schedule.problem }}</p>{% endif %}
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <div class="space-y-6 lg:col-span-2">
+    {% include "quotes/_lines_card.html" with empty="No lines yet. Click Edit to add some." %}
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Invoices made</h2></div>
+      <table class="table">
+        <thead><tr><th>For date</th><th>Invoice</th><th>Status</th><th class="num">Total</th></tr></thead>
+        <tbody>
+          {% for run in runs %}
+          <tr>
+            <td class="tabular-nums">{{ run.scheduled_for|date:"d-m-Y" }}</td>
+            {% if run.invoice %}<td><a class="font-medium text-brand-600 hover:text-brand-700" href="{% url 'sales:detail' run.invoice_id %}">{{ run.invoice.number|default:"Draft" }}</a></td>
+            <td><span class="badge {{ run.invoice.display_status|status_badge }}">{{ run.invoice.display_status }}</span></td>
+            <td class="num">{{ run.invoice.total|eur }}</td>
+            {% else %}<td colspan="3" class="text-neutral-500">The draft was deleted.</td>{% endif %}
+          </tr>
+          {% empty %}<tr><td colspan="4" class="py-6 text-center text-sm text-neutral-500">None yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+  <div class="space-y-6">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Coming invoices</h2></div>
+      {% if not schedule.is_active and upcoming %}<p class="px-5 pt-3 text-xs text-neutral-500">Paused. Dates that pass before you start it are skipped.</p>{% endif %}
+      <dl class="divide-y divide-neutral-100 text-sm">
+        {% for date, label in upcoming %}<div class="flex justify-between gap-4 px-5 py-2.5"><dt class="tabular-nums">{{ date|date:"d-m-Y" }}</dt><dd class="text-neutral-500">{{ label }}</dd></div>
+        {% empty %}<p class="px-5 py-3 text-neutral-500">None, the last day has passed.</p>{% endfor %}
+      </dl>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">On the invoice date</h2></div>
+      <p class="px-5 py-3 text-sm text-neutral-700">{% if schedule.on_due == "draft" %}Ledgerax makes a draft. Check it and click Finalise.{% else %}Ledgerax makes the invoice, numbers it and posts it to the books.{% endif %} You send it to the customer yourself.{% if schedule.end_date %} No invoices after {{ schedule.end_date|date:"j F Y" }}.{% endif %}</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

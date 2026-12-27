@@ -2,7 +2,7 @@
 title: Hours criterion (urencriterium)
 summary: Track the 1,225 business hours an entrepreneur needs for the self-employed and starter's deductions, from your timesheets plus a log of other business work.
 section: Sales
-order: 6
+order: 8
 screens: [owner:hours, owner:hours_year, owner:hours_print]
 keywords: [urencriterium, 1225 uur, uren, zelfstandigenaftrek, startersaftrek, urenregistratie, bewijs, acquisitie, administratie, eenmanszaak, zzp]
 ---
