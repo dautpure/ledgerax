@@ -190,6 +190,9 @@ class PrivateUse(TenantModel):
         car_over_500_km: Driven more than 500 km privately this year.
         car_own_contribution: What the owner paid privately for the private use.
         car_vat_deducted: VAT on the car was deducted, so VAT on private use is due.
+        car_vat_by_log: Work out that VAT from the kilometres in the trip log
+            instead of the flat percentage of the list price.
+        car_vat_input: VAT deducted on the car this year, for that method.
         car_first_use_year: Year the car was first used, for the 1.5% VAT rate
             from the fifth year after that.
         phone_private_percent: Private share of phone and internet costs.
@@ -218,6 +221,21 @@ class PrivateUse(TenantModel):
     )
     car_vat_deducted = models.BooleanField(
         "VAT on the car was deducted", default=True, help_text="Then VAT on private use is due."
+    )
+    car_vat_by_log = models.BooleanField(
+        "VAT by the kilometres in the trip log",
+        default=False,
+        db_default=False,
+        help_text="Needs a complete log. Commuting counts as private for VAT.",
+    )
+    car_vat_input = models.DecimalField(
+        "VAT deducted on the car this year",
+        max_digits=18,
+        decimal_places=2,
+        default=ZERO,
+        db_default=ZERO,
+        help_text="Only for VAT by the log: on running costs, plus a fifth of the VAT on the "
+        "purchase in the first 5 years.",
     )
     car_first_use_year = models.PositiveSmallIntegerField(
         "Car first used in (year)",

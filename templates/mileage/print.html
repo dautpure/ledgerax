@@ -1,0 +1,41 @@
+{% load static ui %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Mileage log {{ year }} · {{ car }}</title>
+  <link rel="stylesheet" href="{% static 'build/app.css' %}">
+  <style>@page { size: A4 landscape; margin: 12mm; } @media print { .no-print { display: none; } body { background: #fff; } tr { break-inside: avoid; } }</style>
+</head>
+<body class="bg-app">
+<div class="no-print mx-auto flex max-w-[297mm] justify-end gap-2 py-4">
+  <a href="{% url 'mileage:log_year' year %}?car={{ car.pk }}" class="btn btn-secondary">Back</a>
+  <button class="btn btn-primary" onclick="window.print()">Print or save as PDF</button>
+</div>
+<main class="mx-auto mb-10 max-w-[297mm] bg-white p-10 text-[12px] text-neutral-800 shadow-card print:p-0 print:shadow-none">
+  <header class="mb-6 border-b border-neutral-200 pb-5">
+    <p class="text-2xl font-semibold tracking-tight text-neutral-900">Mileage log {{ year }} (rittenregistratie)</p>
+    <p class="mt-1 text-neutral-600">{{ company.name }}{% if company.kvk_number %} · KvK {{ company.kvk_number }}{% endif %}{% if car.driver %} · driver {{ car.driver.display_name }}{% endif %}</p>
+    <p class="text-neutral-600">{{ car.get_kind_display }} {{ car.description }}{% if car.plate %} · registration number {{ car.plate }}{% endif %} · {% if car.is_business %}business vehicle{% else %}private vehicle{% endif %} · in use from {{ car.used_from|date:"d-m-Y" }}{% if car.used_until %} until {{ car.used_until|date:"d-m-Y" }}{% endif %}</p>
+    <p class="text-neutral-500">Printed {{ today|date:"j F Y" }}.</p>
+  </header>
+  <section class="mb-6 grid grid-cols-5 gap-4">
+    <div><p class="text-neutral-500">Business</p><p class="text-lg font-semibold tabular-nums">{{ log.business|km }} km</p></div>
+    <div><p class="text-neutral-500">Commuting</p><p class="text-lg font-semibold tabular-nums">{{ log.commute|km }} km</p></div>
+    <div><p class="text-neutral-500">Private</p><p class="text-lg font-semibold tabular-nums">{{ log.private|km }} km</p></div>
+    {% if car.is_business %}
+    <div><p class="text-neutral-500">Not logged</p><p class="text-lg font-semibold tabular-nums">{{ log.missing|km }} km</p></div>
+    <div><p class="text-neutral-500">Log</p><p class="text-lg font-semibold">{% if log.complete %}Complete{% else %}Not complete{% endif %}</p></div>
+    {% else %}
+    <div><p class="text-neutral-500">Per km</p><p class="text-lg font-semibold tabular-nums">{{ rate|eur }}</p></div>
+    <div><p class="text-neutral-500">Allowance</p><p class="text-lg font-semibold tabular-nums">{{ allowance|eur }}</p></div>
+    {% endif %}
+  </section>
+  {% if log.gaps or log.problems %}<ul class="mb-6 list-disc pl-5 text-warning-text">{% for g in log.gaps %}<li>{{ g.km|km }} km missing between {{ g.start|km }} and {{ g.end|km }} km ({{ g.after|date:"d-m-Y" }} to {{ g.before|date:"d-m-Y" }}).</li>{% endfor %}{% for p in log.problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+  <table class="w-full">
+    <thead class="text-left text-neutral-500"><tr><th class="py-1 pr-3">Date</th><th class="num py-1 pr-3">Start</th><th class="num py-1 pr-3">End</th><th class="py-1 pr-3">From</th><th class="py-1 pr-3">To</th><th class="py-1 pr-3">Type</th><th class="py-1 pr-3">Purpose</th><th class="num py-1 pr-3">km</th><th class="num py-1">Private km</th></tr></thead>
+    <tbody>{% for t in log.trips %}<tr class="border-t border-neutral-100 align-top [&>td]:py-1"><td class="pr-3 whitespace-nowrap tabular-nums">{{ t.date|date:"d-m-Y" }}</td><td class="num pr-3">{{ t.start_odometer|km }}</td><td class="num pr-3">{{ t.end_odometer|km }}</td><td class="pr-3">{{ t.from_address }}</td><td class="pr-3">{{ t.to_address }}{% if t.route_note %}<span class="block text-neutral-500">Route: {{ t.route_note }}</span>{% endif %}</td><td class="pr-3">{% if t.kind == "commute" %}Commuting{% else %}{{ t.get_kind_display }}{% endif %}</td><td class="pr-3">{% if t.contact %}{{ t.contact }}{% if t.purpose %}: {% endif %}{% endif %}{{ t.purpose }}</td><td class="num pr-3">{{ t.distance_km|km }}</td><td class="num">{% if t.private_km %}{{ t.private_km|km }}{% endif %}</td></tr>{% empty %}<tr><td colspan="9" class="py-2 text-neutral-500">No trips.</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="mt-8 text-[11px] text-neutral-400">Prepared with Ledgerax. Keep with the tax records for 7 years.</p>
+</main>
+</body>
+</html>

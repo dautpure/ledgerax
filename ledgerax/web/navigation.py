@@ -160,6 +160,7 @@ NAVIGATION: tuple[NavSection, ...] = (
             NavItem(
                 "Timesheets", "timesheets", "clock", url_name="timesheets:list", module="timesheets"
             ),
+            NavItem("Mileage log", "mileage", "car", url_name="mileage:log"),
             NavItem(
                 "Hours criterion", "hours", "clock", url_name="owner:hours", module="income_tax"
             ),

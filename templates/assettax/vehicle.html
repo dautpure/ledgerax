@@ -34,6 +34,10 @@
     {% endif %}
   </section>
   <div class="space-y-6 lg:col-span-2">
+    <section class="card"><div class="card-body flex items-center justify-between gap-3 text-sm text-neutral-700">
+      <div><p class="font-medium text-neutral-900">Mileage log</p><p class="text-xs text-neutral-500">{% if mileage_car %}Trips of this vehicle, as proof of the private kilometres.{% else %}Keep a trip log to prove at most 500 private kilometres a year.{% endif %}</p></div>
+      {% if mileage_car %}<a href="{% url 'mileage:log' %}?car={{ mileage_car.pk }}" class="btn btn-secondary btn-sm">Open</a>{% elif can_write %}<a href="{% url 'mileage:car_create' %}?vehicle={{ vehicle.pk }}" class="btn btn-secondary btn-sm">Start a log</a>{% endif %}
+    </div></section>
     {% attachments_card vehicle %}
     <section class="card"><div class="card-body space-y-2 text-sm text-neutral-700">
       <p class="eyebrow">How road tax works</p>

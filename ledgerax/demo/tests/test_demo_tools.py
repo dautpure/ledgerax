@@ -122,7 +122,14 @@ def test_seed_covers_the_books_and_purge_removes_them():
 
     assert PropertyAssessment.objects.filter(bill__isnull=False).exists()
     assert Vehicle.objects.filter(holding="operational_lease").exists()
+    from ledgerax.mileage.models import Car, MileageClaim, Trip
+    from ledgerax.mileage.services import car_log
+
+    business_car = Car.objects.get(ownership="business")
+    assert Trip.objects.filter(car=business_car).exists()
+    assert not car_log(business_car, business_car.used_from.year).gaps
     purge_demo()
+    assert not Trip.objects.exists() and not MileageClaim.objects.exists()
     assert not JournalEntry.objects.exists() and not JournalLine.objects.exists()
     assert not PropertyAssessment.objects.exists() and not Vehicle.objects.exists()
     assert demo_counts().invoices == 0

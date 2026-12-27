@@ -33,6 +33,7 @@ from ledgerax.books.year_end import year_bounds
 from ledgerax.core import audit
 from ledgerax.core.money import ZERO, money
 from ledgerax.fixedassets.services import schedule
+from ledgerax.mileage.services import CarLog, business_logs
 from ledgerax.owner.models import PrivateUse
 from ledgerax.owner.rates import percent, rates_for
 from ledgerax.tenancy.models import Company
@@ -164,6 +165,8 @@ class PrivateUseCalculation:
         phone_costs: Phone and internet costs of the year.
         phone: Private share of the phone costs.
         charges_vat: False for a business under the KOR or without VAT.
+        logs: Trip logs of the business vehicles driven this year.
+        vat_from_log: The car VAT follows the kilometres in the trip log.
         notes: Explanations shown with the figures.
     """
 
@@ -177,7 +180,14 @@ class PrivateUseCalculation:
     phone_costs: Decimal
     phone: Decimal
     charges_vat: bool
+    logs: list[CarLog] = field(default_factory=list)
+    vat_from_log: bool = False
     notes: list[str] = field(default_factory=list)
+
+    @property
+    def log(self) -> CarLog | None:
+        """The trip log of the car, when exactly one business vehicle has one."""
+        return self.logs[0] if len(self.logs) == 1 else None
 
     @property
     def car_percent_text(self) -> str:
@@ -220,6 +230,7 @@ def private_use_for(company: Company, year: int) -> PrivateUse:
             "car_zero_emission": last.car_zero_emission,
             "car_over_500_km": last.car_over_500_km,
             "car_vat_deducted": last.car_vat_deducted,
+            "car_vat_by_log": last.car_vat_by_log,
             "car_first_use_year": last.car_first_use_year,
             "phone_private_percent": last.phone_private_percent,
         }
@@ -268,11 +279,15 @@ def calculate_private_use(row: PrivateUse) -> PrivateUseCalculation:
     old = bool(row.car_first_use_year and row.year >= row.car_first_use_year + 5)
     vat_rate = CAR_VAT_RATE_OLD if old else CAR_VAT_RATE
     charges_vat = company.vat_status == Company.VatStatus.CHARGES
-    car_vat = (
-        money(price * vat_rate * months)
-        if has_car and row.car_over_500_km and row.car_vat_deducted and charges_vat
-        else ZERO
-    )
+    logs = business_logs(company, row.year)
+    log = logs[0] if len(logs) == 1 else None
+    vat_from_log = bool(row.car_vat_by_log and log and log.complete)
+    vat_due = has_car and row.car_vat_deducted and charges_vat
+    car_vat = ZERO
+    if vat_due and vat_from_log and log:
+        car_vat = money(row.car_vat_input * log.vat_private_share)
+    elif vat_due and row.car_over_500_km:
+        car_vat = money(price * vat_rate * months)
     phone_account = LedgerAccount.objects.filter(company=company, code=PHONE_ACCOUNT).first()
     phone_costs = _balance(company, start, end, pk=phone_account.pk) if phone_account else ZERO
     phone = money(max(phone_costs, ZERO) * row.phone_private_percent / 100)
@@ -287,6 +302,8 @@ def calculate_private_use(row: PrivateUse) -> PrivateUseCalculation:
         phone_costs=phone_costs,
         phone=phone,
         charges_vat=charges_vat,
+        logs=logs,
+        vat_from_log=vat_from_log,
     )
     if full > addition:
         calc.notes.append(
@@ -295,8 +312,27 @@ def calculate_private_use(row: PrivateUse) -> PrivateUseCalculation:
         )
     if has_car and not row.car_over_500_km:
         calc.notes.append(
-            "No addition and no VAT on private use: keep a complete trip log as proof that "
-            "the car was driven less than 500 km privately."
+            "No private-use addition: keep a complete trip log as proof that the car was driven "
+            "at most 500 km privately."
+        )
+        if vat_due and not vat_from_log:
+            calc.notes.append(
+                "VAT is still due on the private kilometres, and commuting counts as private for "
+                "VAT. Tick VAT by the kilometres in the trip log to work it out."
+            )
+        if log and not log.proves_no_addition:
+            calc.notes.append(
+                f"The trip log of {log.car} does not prove this: "
+                + (
+                    f"it comes to {log.yearly_private} private km a year."
+                    if log.complete
+                    else "it has gaps or readings that contradict each other."
+                )
+            )
+    if row.car_vat_by_log and not vat_from_log:
+        calc.notes.append(
+            "VAT by the trip log needs one business vehicle with a complete log in the mileage "
+            "log. Until then the flat percentage of the list price is used."
         )
     return calc
 

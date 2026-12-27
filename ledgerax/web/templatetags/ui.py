@@ -234,6 +234,26 @@ def pct(value: object) -> str:
     return f"{text.replace('.', ',')}%"
 
 
+@register.filter
+def km(value: object) -> str:
+    """Format kilometres the Dutch way, one decimal only when needed: ``1.234``, ``12,5``.
+
+    Args:
+        value: Kilometres as a Decimal or number.
+
+    Returns:
+        The number without a unit, or an empty string for empty or non-numeric input.
+    """
+    if value is None or value == "":
+        return ""
+    try:
+        number = Decimal(str(value)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    except InvalidOperation:
+        return ""
+    text = f"{number:,.1f}".removesuffix(".0")
+    return text.replace(",", "_").replace(".", ",").replace("_", ".")
+
+
 #: Words left out of company initials, e.g. "B.V." in "Forcelocker B.V.".
 _INITIALS_SKIP = {"b.v.", "bv", "n.v.", "nv", "v.o.f.", "vof", "the", "de", "het"}
 

@@ -108,6 +108,8 @@ class PrivateUseForm(StyledFormMixin, forms.ModelForm):
             "car_over_500_km",
             "car_own_contribution",
             "car_vat_deducted",
+            "car_vat_by_log",
+            "car_vat_input",
             "car_first_use_year",
             "phone_private_percent",
             "other_private_use",
