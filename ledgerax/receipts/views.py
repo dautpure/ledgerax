@@ -14,7 +14,8 @@ from django.views.decorators.http import require_POST
 from ledgerax.attachments import services as attachments
 from ledgerax.books.chart import ensure_chart
 from ledgerax.purchases.models import Bill, Expense
-from ledgerax.receipts import checks, services
+from ledgerax.receipts import checks, inbound, services
+from ledgerax.receipts.email_views import shown_address
 from ledgerax.receipts.forms import (
     BookForm,
     LineFormSet,
@@ -62,7 +63,11 @@ def inbox(request: HttpRequest) -> HttpResponse:
     statuses = dict((k, s) for k, _, s in TABS).get(tab)
     if statuses is None:
         tab, statuses = "open", TABS[0][2]
-    qs = _receipts(request).filter(status__in=statuses).select_related("contact", "uploaded_by")
+    qs = (
+        _receipts(request)
+        .filter(status__in=statuses)
+        .select_related("contact", "uploaded_by", "inbound_email")
+    )
     items = list(qs[:300])
     context: dict[str, Any] = {
         "receipts": items,
@@ -77,6 +82,8 @@ def inbox(request: HttpRequest) -> HttpResponse:
         "usage": services.scan_usage(request.company.account),  # type: ignore[attr-defined]
         "ai_on": services.ai_enabled(),
         "accept": attachments.ACCEPT,
+        "address": shown_address(request.company) if can_write(request) else "",  # type: ignore[attr-defined]
+        "email_connected": inbound.connected(),
     }
     return shell(request, "receipts/inbox.html", context, "receipts")
 
@@ -189,7 +196,9 @@ def review(request: HttpRequest, pk: int) -> HttpResponse:
     Returns:
         The review page, or a redirect after booking.
     """
-    receipt = get_object_or_404(_receipts(request).select_related("contact", "bill"), pk=pk)
+    receipt = get_object_or_404(
+        _receipts(request).select_related("contact", "bill", "inbound_email"), pk=pk
+    )
     company = request.company  # type: ignore[attr-defined]
     ensure_chart(company)
     editable = receipt.status == Receipt.Status.TO_REVIEW and can_write(request)

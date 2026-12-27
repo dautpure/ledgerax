@@ -26,6 +26,9 @@
   </section>
 
   <div class="space-y-6 xl:col-span-3">
+    {% if receipt.inbound_email %}{% with mail=receipt.inbound_email %}
+    <div class="{% if mail.known_sender %}alert-info{% else %}alert-warning{% endif %}">{% icon 'inbox' 'size-4 mt-0.5 shrink-0' %}<span>{{ receipt.get_source_display }} from {% if mail.sender_name %}{{ mail.sender_name }}, {% endif %}{{ mail.sender|default:"an unknown address" }} on {{ mail.received_at|date:"d-m-Y H:i" }}{% if mail.subject %}: “{{ mail.subject }}”{% endif %}.{% if not mail.known_sender %} This sender is not one of your users or contacts. Check that you ordered this, and check the bank account number before you pay.{% endif %}</span></div>
+    {% endwith %}{% endif %}
     {% if receipt.read_note and receipt.is_open %}<p class="alert-warning">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<span>{{ receipt.read_note }}</span></p>{% endif %}
 
     {% if checks %}

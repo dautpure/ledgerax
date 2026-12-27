@@ -69,6 +69,7 @@ nav:
           - Mileage log (kilometerregistratie): help/mileage-log.md
       - Purchases:
           - Receipt inbox: help/receipts.md
+          - Receipts by e-mail: help/receipts-by-email.md
           - Bills: help/bills.md
           - Expenses: help/expenses.md
       - Bookkeeping:
@@ -236,6 +237,7 @@ nav:
       - Recurring invoices: reference/recurring.md
       - Timesheets: reference/timesheets.md
       - Bills and expenses: reference/purchases.md
+      - Receipt inbox: reference/receipts.md
       - Bank and VAT returns: reference/bank.md
       - KOR, ICP and one-stop shop: reference/vatschemes.md
       - Corporate tax and dividends: reference/corporate.md

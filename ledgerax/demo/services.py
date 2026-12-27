@@ -302,7 +302,7 @@ def _seed_account() -> DemoSummary:
     seed_handled_history(companies, owner)  # type: ignore[arg-type]
     for company in operating:
         seed_company_attachments(company, owner)  # type: ignore[arg-type]
-    # The receipt inbox: one to review, an e-invoice and a ticket booked, one rejected.
+    # The receipt inbox: two to review (one by e-mail), two booked, one rejected.
     seed_company_receipts(sole, owner)  # type: ignore[arg-type]
     seed_process_lists(owner, account)  # type: ignore[arg-type]
     # Ledgerax's own monthly plan invoices to this customer (paid, open, overdue).

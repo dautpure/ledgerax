@@ -1,6 +1,6 @@
 """Receipt inbox: add files, read them, check, book, reject.
 
-Flow: a file arrives (camera, upload, later e-mail) and becomes a
+Flow: a file arrives (camera, upload, e-mail) and becomes a
 :class:`~ledgerax.receipts.models.Receipt` in status *Reading*, with the file
 attached. It is read in the background: as an e-invoice if it is one (exact,
 free), else by AI when that is on and the plan has scans left. Then it waits
@@ -39,7 +39,7 @@ from ledgerax.purchases.models import Bill, BillLine, Expense
 from ledgerax.purchases.services import approve_bill, post_expense
 from ledgerax.receipts import checks, reader, suggest
 from ledgerax.receipts.extraction import Extraction
-from ledgerax.receipts.models import Receipt
+from ledgerax.receipts.models import InboundEmail, Receipt
 from ledgerax.tenancy.models import Account, Company
 
 if TYPE_CHECKING:
@@ -160,6 +160,8 @@ def add_files(
     uploads: Iterable[UploadedFile],
     user: User | None,
     source: str = Receipt.Source.UPLOAD,
+    *,
+    inbound_email: InboundEmail | None = None,
 ) -> list[Receipt]:
     """Put files in the inbox, one receipt per file, and start reading them.
 
@@ -168,6 +170,7 @@ def add_files(
         uploads: The files (checked like every attachment: type and size).
         user: Who added them.
         source: Camera, upload or e-mail.
+        inbound_email: The e-mail the files came with.
 
     Returns:
         The new receipts (status *Reading*, or *To review* when read inline).
@@ -183,6 +186,7 @@ def add_files(
                 company=company,
                 account_id=company.account_id,
                 source=source,
+                inbound_email=inbound_email,
                 file_name=(f.name or "receipt")[:255],
                 sha256=_sha256(f),
                 uploaded_by=user,
@@ -192,7 +196,8 @@ def add_files(
         audit.record(
             "receipt.add",
             account_id=company.account_id,
-            summary=f"{len(created)} receipt(s) added to the inbox of {company}",
+            summary=f"{len(created)} receipt(s) added to the inbox of {company} "
+            f"({Receipt.Source(source).label})",
         )
     ids = [r.pk for r in created]
     user_id = getattr(user, "pk", None)

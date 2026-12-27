@@ -1,7 +1,8 @@
 """Demo data for the receipt inbox of the demo eenmanszaak.
 
 The inbox gets a supermarket receipt with 21% and 9% items waiting for
-review (read by AI, with one field it was unsure about), an e-invoice that was
+review (read by AI, with one field it was unsure about), an e-invoice that came
+in by e-mail from an unknown sender, an e-invoice that was
 read exactly and booked as a bill, a train ticket booked as an expense, and a
 private purchase that was rejected. The receipt images are drawn here, so the
 demo needs no binary files.
@@ -17,9 +18,10 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 
 from ledgerax.attachments import services as attachments
 from ledgerax.books.models import LedgerAccount
-from ledgerax.receipts import services
+from ledgerax.receipts import inbound, services
 from ledgerax.receipts.extraction import Extraction, ReadLine
 from ledgerax.receipts.models import Receipt
+from ledgerax.receipts.sample_mail import sample_mail
 from ledgerax.tenancy.models import Company
 from ledgerax.users.models import User
 
@@ -268,4 +270,10 @@ def seed_company_receipts(company: Company, owner: User) -> int:
         ),
     )
     services.reject(private, owner, "Private purchase")
+    if inbound.enabled():
+        to = inbound.full_address(inbound.address_for(company))
+        sender = "Kantoorplus <facturen@kantoorplus.test>"
+        mail = sample_mail(sender, to, "KP-104417", today - dt.timedelta(days=1))
+        inbound.read_now(inbound.ingest(mail, [to], is_test=True))
+        return 5
     return 4

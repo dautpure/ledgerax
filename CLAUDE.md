@@ -68,6 +68,8 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
   (never automatic, never overwrite a link). VAT returns, locking and btw-eenheid live in
   `books/vat_return.py`, corrections of filed returns (suppletie helper) in `books/vat_correction.py`; KOR dates and limit, ICP listing and OSS return in `ledgerax/vatschemes` (ask
   `vatschemes.status.status_on(company, date)` whether a company charges VAT, never `vat_status`). Module screens use `ledgerax.web.access.company_view`
+- `ledgerax/receipts`: receipt inbox (photo, upload, Email-in), reading and booking. `inbound.ingest` is the only way in for
+  mail: one mailbox, a label per company that holds the account id (no RLS bypass), signed `POST /inbound/email/`
 - `ledgerax/mileage`: mileage log: vehicles (`Car`, linked by plate to the road tax register), trips, allowance per km
   for private vehicles (`rates.py`, booked on 4220), odometer/500 km check for business vehicles (`car_log`, feeds private
   use), free PDOK address lookup (`lookup.py`; no paid map service)

@@ -38,8 +38,20 @@
       {% if usage.reached %}<p class="mt-2 text-xs text-neutral-600">{% if usage.enforced %}All scans used: new photos are kept but not read until next month.{% else %}All included scans used. Receipts are still read this month.{% endif %} <a class="font-medium text-brand-700" href="{% url 'web:plan' %}">See plans</a></p>{% endif %}
     {% endif %}
     <p class="mt-3 text-xs text-neutral-500">E-invoices are read exactly and never count as a scan.{% if not ai_on %} AI reading is off here: type the details of photos in yourself.{% endif %}</p>
-    <p class="mt-3 border-t border-neutral-100 pt-3 text-xs text-neutral-500">{% icon 'inbox' 'size-3.5 inline' %} E-mailing receipts to your own inbox address is coming next.</p>
   </div>
+  {% if address %}
+  <section class="card card-body lg:col-span-3">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <h2 class="card-title">Or forward them by e-mail</h2>
+      <a href="{% url 'receipts:email' %}" class="text-xs font-medium text-brand-700">E-mails received and settings</a>
+    </div>
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <input id="receipt-address" class="input min-w-0 flex-1 font-mono text-xs" readonly value="{{ address }}" aria-label="Receipt e-mail address" onclick="this.select()">
+      <button type="button" class="btn btn-secondary btn-sm" data-copy="receipt-address">Copy address</button>
+    </div>
+    <p class="mt-2 text-xs text-neutral-500">{% if email_connected %}Tip: make a forwarding rule in your mail program for suppliers who invoice every month. Attached PDFs, photos and e-invoices show up below to review.{% else %}Real e-mail does not arrive here yet: the mailbox still has to be connected.{% endif %}</p>
+  </section>
+  {% endif %}
 </div>
 {% endif %}
 
@@ -68,4 +80,5 @@
     zone.addEventListener("drop", (e) => { e.preventDefault(); files.files = e.dataTransfer.files; camera.disabled = true; form.submit(); });
   }
 </script>
+{% include "receipts/_copy_script.html" %}
 {% endblock %}
