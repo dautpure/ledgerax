@@ -280,8 +280,8 @@ def read_with_ai(data: bytes, name: str, client: AiClient | None = None) -> Extr
     try:
         response = client.messages.create(
             model=settings.LEDGERAX_RECEIPT_AI_MODEL,
-            max_tokens=4096,
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
+            max_tokens=16000,  # Includes the model's thinking.
+            output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
             messages=[{"role": "user", "content": [block, {"type": "text", "text": PROMPT}]}],
         )
     except (

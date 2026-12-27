@@ -42,8 +42,6 @@ from ledgerax_infra.config import EnvConfig
 from ledgerax_infra.data_stack import APP_DB_USER, DB_NAME, DataStack
 
 APP_PORT = 8000
-#: Bedrock model that reads receipts; used through its EU inference profile ("eu." + id).
-RECEIPT_AI_MODEL = "anthropic.claude-opus-5-5"
 POWER_CODE = Path(__file__).parent / "staging_power"
 #: Log line the app writes for signed-in requests (see ActivitySignalMiddleware).
 ACTIVITY_MARKER = "LEDGERAX_ACTIVITY"
@@ -209,7 +207,7 @@ class AppStack(Stack):
         profile_arn = self.format_arn(
             service="bedrock",
             resource="inference-profile",
-            resource_name=f"eu.{RECEIPT_AI_MODEL}",
+            resource_name=f"eu.{env_cfg.receipt_ai_model}",
         )
         task.task_role.add_to_principal_policy(
             iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=[profile_arn])
@@ -217,7 +215,9 @@ class AppStack(Stack):
         task.task_role.add_to_principal_policy(
             iam.PolicyStatement(
                 actions=["bedrock:InvokeModel"],
-                resources=[f"arn:{self.partition}:bedrock:*::foundation-model/{RECEIPT_AI_MODEL}"],
+                resources=[
+                    f"arn:{self.partition}:bedrock:*::foundation-model/{env_cfg.receipt_ai_model}"
+                ],
                 conditions={"StringEquals": {"bedrock:InferenceProfileArn": profile_arn}},
             )
         )
@@ -233,7 +233,7 @@ class AppStack(Stack):
             "DOCUMENTS_BUCKET": data.documents_bucket.bucket_name,
             "AWS_REGION": env_cfg.region,
             "LEDGERAX_RECEIPT_AI": "bedrock",
-            "LEDGERAX_RECEIPT_AI_MODEL": f"eu.{RECEIPT_AI_MODEL}",
+            "LEDGERAX_RECEIPT_AI_MODEL": f"eu.{env_cfg.receipt_ai_model}",
             "LEDGERAX_RECEIPT_AI_REGION": env_cfg.region,
         }
         common_secrets = {"DJANGO_SECRET_KEY": ecs.Secret.from_secrets_manager(django_secret)}

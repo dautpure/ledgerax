@@ -265,7 +265,7 @@ def test_ai_is_called_in_frankfurt_through_the_eu_profile(monkeypatch):
     found = reader.read_with_ai(b"%PDF-1.4", "receipt.pdf")
     assert found.supplier_name == "Albert Heijn"
     assert seen[0].url.host == "bedrock-runtime.eu-central-1.amazonaws.com"
-    assert seen[0].url.path == "/model/eu.anthropic.claude-opus-5-5/invoke"
+    assert seen[0].url.path == "/model/eu.anthropic.claude-haiku-5-5/invoke"
 
 
 @pytest.mark.parametrize(
