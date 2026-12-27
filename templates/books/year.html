@@ -37,11 +37,6 @@
         {% endif %}
         {% if is_owner %}
         <li class="flex items-start gap-3 px-5 py-3">
-          {% if private_use.entry_id %}{% icon 'check' 'size-4 mt-0.5 text-success-text' %}{% else %}<span class="mt-0.5 size-4 rounded-full ring-1 ring-neutral-300 ring-inset"></span>{% endif %}
-          <div><p class="font-medium text-neutral-900">Private use corrected</p>
-          <p class="text-neutral-600">{% if private_use.entry_id %}{{ private_use.booked_amount|eur }} booked.{% else %}Private use of the business car and phone. Skip this if there is none.{% endif %} <a class="text-brand-600 hover:text-brand-700" href="{% url 'owner:private_use' fy.year %}">Open private use</a></p></div>
-        </li>
-        <li class="flex items-start gap-3 px-5 py-3">
           <span class="mt-0.5 size-4 rounded-full ring-1 ring-neutral-300 ring-inset"></span>
           <div><p class="font-medium text-neutral-900">Income tax estimate checked</p>
           <p class="text-neutral-600">The profit goes into your own income tax return, due 1 May {{ fy.year|add:1 }}. <a class="text-brand-600 hover:text-brand-700" href="{% url 'owner:income_tax_year' fy.year %}">Open the income tax estimate</a></p></div>

@@ -127,7 +127,6 @@ def year_detail(request: HttpRequest, year: int) -> HttpResponse:
     from ledgerax.corporate.models import Dividend, VpbEstimate
     from ledgerax.fixedassets.models import DepreciationRun, FixedAsset
     from ledgerax.modules.rules import FILES_ACCOUNTS
-    from ledgerax.owner.models import PrivateUse
     from ledgerax.readiness.services import check_year
 
     owner = year_end.is_owner_business(company)
@@ -141,9 +140,6 @@ def year_detail(request: HttpRequest, year: int) -> HttpResponse:
         .exclude(disposed_on__lt=fy.start)
         .exists(),
         "depreciation": DepreciationRun.objects.filter(company=company, year=fy.year).first(),
-        "private_use": PrivateUse.objects.filter(company=company, year=fy.year).first()
-        if owner
-        else None,
         "fy": fy,
         "result": year_end.net_result(company, fy.start, fy.end),
         "blockers": year_end.close_blockers(fy),

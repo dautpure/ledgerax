@@ -12,7 +12,7 @@
       {% if i.ready %}{% icon 'check' 'size-4 mt-0.5 shrink-0 text-success-text' %}{% else %}{% icon 'alert' 'size-4 mt-0.5 shrink-0 text-warning-text' %}{% endif %}
       <div class="min-w-0 flex-1">
         <p class="font-medium text-neutral-900">{{ i.title }}</p>
-        <p class="text-neutral-600">{{ i.detail }} <a class="whitespace-nowrap text-brand-600 hover:text-brand-700" href="{{ i.url }}">{{ i.action }}</a></p>
+        <p class="text-neutral-600">{{ i.detail }}{% if not i.ready or i.code != "proof" %} <a class="whitespace-nowrap text-brand-600 hover:text-brand-700" href="{{ i.url }}">{{ i.action }}</a>{% endif %}</p>
         {% if can_write and i.can_mark and not readiness.fy.is_closed %}
         <form method="post" action="{% url 'readiness:mark' readiness.fy.year %}" class="mt-2 flex flex-wrap gap-2">{% csrf_token %}
           <input type="hidden" name="item" value="{{ i.code }}">
