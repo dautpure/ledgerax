@@ -165,3 +165,26 @@ def test_the_app_may_call_every_model_on_offer():
     block = re.search(r"RECEIPT_AI_MODELS = \((.*?)\n\)", config.read_text(), re.S)
     assert block is not None
     assert re.findall(r'"([^"]+)"', block[1]) == [m.model for m in ai_models.MODELS]
+
+
+def test_doubted_receipt_keeps_its_details_and_counts_once_ai_is_on(
+    client, books, bedrock_on, django_capture_on_commit_callbacks
+):
+    """Off: typed in by hand. On: a doubted receipt is filled in, can be booked and counts."""
+    bedrock_on.answer = {**AH_ANSWER, "is_receipt": False, "seen": "A test invoice."}
+    account = books["company"].account
+    r = add_photo(books, django_capture_on_commit_callbacks)
+    assert r.total is None and services.scan_usage(account).used == 0
+    ai_access.switch_on(account, None)
+    with django_capture_on_commit_callbacks(execute=True):
+        services.read_again(r, books["alice"])
+    r.refresh_from_db()
+    assert r.read_note.startswith(reader.DOUBT) and str(r.total) == "48.40"
+    assert services.scan_usage(account).used == 1
+    login(client, books["alice"], books["company"])
+    page = client.get(reverse("receipts:review", args=[r.pk]))
+    amounts = page.context["formset"]
+    assert reader.DOUBT in page.content.decode() and len(amounts.initial) == 2
+    inbox = client.get(INBOX).content.decode()
+    assert "AI scans this month" in inbox and "To review" in inbox
+    assert len(services.book(r, books["alice"])) == 2
