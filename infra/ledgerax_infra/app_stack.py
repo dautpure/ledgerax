@@ -42,6 +42,8 @@ from ledgerax_infra.config import EnvConfig
 from ledgerax_infra.data_stack import APP_DB_USER, DB_NAME, DataStack
 
 APP_PORT = 8000
+#: Bedrock model that reads receipts; used through its EU inference profile ("eu." + id).
+RECEIPT_AI_MODEL = "anthropic.claude-opus-5-5"
 POWER_CODE = Path(__file__).parent / "staging_power"
 #: Log line the app writes for signed-in requests (see ActivitySignalMiddleware).
 ACTIVITY_MARKER = "LEDGERAX_ACTIVITY"
@@ -201,9 +203,23 @@ class AppStack(Stack):
         )
         data.documents_bucket.grant_read_write(task.task_role)
         # Receipt inbox: photos and PDFs are read by Claude on Amazon Bedrock in
-        # this account and region (the model must be enabled in the Bedrock console).
+        # this account. The EU profile picks an EU region per request, so the role
+        # may use the model in any region, but only through that profile. The model
+        # must be used once in the console first: docs/operations/receipt-reading.md.
+        profile_arn = self.format_arn(
+            service="bedrock",
+            resource="inference-profile",
+            resource_name=f"eu.{RECEIPT_AI_MODEL}",
+        )
         task.task_role.add_to_principal_policy(
-            iam.PolicyStatement(actions=["bedrock-mantle:CreateInference"], resources=["*"])
+            iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=[profile_arn])
+        )
+        task.task_role.add_to_principal_policy(
+            iam.PolicyStatement(
+                actions=["bedrock:InvokeModel"],
+                resources=[f"arn:{self.partition}:bedrock:*::foundation-model/{RECEIPT_AI_MODEL}"],
+                conditions={"StringEquals": {"bedrock:InferenceProfileArn": profile_arn}},
+            )
         )
 
         base_env = {
@@ -217,6 +233,7 @@ class AppStack(Stack):
             "DOCUMENTS_BUCKET": data.documents_bucket.bucket_name,
             "AWS_REGION": env_cfg.region,
             "LEDGERAX_RECEIPT_AI": "bedrock",
+            "LEDGERAX_RECEIPT_AI_MODEL": f"eu.{RECEIPT_AI_MODEL}",
             "LEDGERAX_RECEIPT_AI_REGION": env_cfg.region,
         }
         common_secrets = {"DJANGO_SECRET_KEY": ecs.Secret.from_secrets_manager(django_secret)}

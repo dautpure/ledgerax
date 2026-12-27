@@ -228,6 +228,54 @@ def test_core_plan_has_50_scans_and_receipt_capture():
     assert Plan.objects.get(code="enterprise").max_receipt_scans is None
 
 
+def bedrock(monkeypatch, status, body):
+    """Let the real Bedrock client talk to a stub; returns the requests it made."""
+    import anthropic
+    import httpx2
+
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
+    monkeypatch.delenv("AWS_BEARER_TOKEN_BEDROCK", raising=False)
+    seen = []
+
+    def answer(request):
+        seen.append(request)
+        return httpx2.Response(status, json=body)
+
+    real = reader._client()
+    http = anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(answer))
+    client = real.copy(http_client=http, max_retries=0)
+    monkeypatch.setattr(reader, "_client", lambda: client)
+    return seen
+
+
+def test_ai_is_called_in_frankfurt_through_the_eu_profile(monkeypatch):
+    message = {
+        "id": "m",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude",
+        "content": [{"type": "text", "text": json.dumps(AH_ANSWER)}],
+        "stop_reason": "end_turn",
+        "stop_sequence": None,
+        "usage": {"input_tokens": 1, "output_tokens": 1},
+    }
+    seen = bedrock(monkeypatch, 200, message)
+    found = reader.read_with_ai(b"%PDF-1.4", "receipt.pdf")
+    assert found.supplier_name == "Albert Heijn"
+    assert seen[0].url.host == "bedrock-runtime.eu-central-1.amazonaws.com"
+    assert seen[0].url.path == "/model/eu.anthropic.claude-opus-5-5/invoke"
+
+
+@pytest.mark.parametrize(
+    ("status", "note"), [(403, "not available"), (404, "not available"), (503, "Read again later")]
+)
+def test_note_says_if_reading_again_helps(monkeypatch, status, note):
+    bedrock(monkeypatch, status, {"message": "no"})
+    with pytest.raises(reader.ReadError, match=note):
+        reader.read_with_ai(b"%PDF-1.4", "receipt.pdf")
+
+
 # --- Checks ------------------------------------------------------------------
 
 
