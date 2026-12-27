@@ -31,7 +31,8 @@ balance and the VAT quarters show real figures.
 `ledgerax/demo/bank_demo.py` then finalises the VAT quarters that have
 ended, imports an ING-style bank statement with the customer receipts,
 supplier payments, expenses, bank charges and the VAT payment, and presses
-*Match all* once. A few lines stay unmatched on purpose. The holding and the
+*Run auto-match* once, and then uploads a newer file without matching it, so there
+are suggestions to confirm. A few lines stay unmatched on purpose. The holding and the
 first operating B.V. form a VAT unity.
 
 `ledgerax/demo/attachments_demo.py` attaches small generated PDFs (marked

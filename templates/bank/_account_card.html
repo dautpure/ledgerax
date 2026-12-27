@@ -1,0 +1,16 @@
+{% load ui %}
+<article class="rounded-lg border border-neutral-200 p-4 {% if not c.account.is_active %}opacity-60{% endif %}">
+  <div class="flex items-start gap-3">
+    {% include "bank/_bank_tile.html" with account=c.account %}
+    <div class="min-w-0 flex-1">
+      <div class="flex items-baseline justify-between gap-3"><h3 class="truncate text-sm font-semibold text-neutral-900">{{ c.account.name }}</h3><span class="shrink-0 text-sm font-semibold tabular-nums" title="Balance in the books">{{ c.ledger|eur }}</span></div>
+      <p class="mt-0.5 text-xs text-neutral-500 tabular-nums">{% if c.account.iban %}IBAN {{ c.account.iban|iban }}{% else %}No IBAN yet: filled in from the first upload{% endif %}</p>
+      <p class="mt-0.5 text-xs text-neutral-500">Ledger account {{ c.account.ledger_account }}</p>
+      <p class="mt-0.5 text-xs text-neutral-500">{% if c.last_upload %}Last upload {{ c.last_upload|date:"d-m-Y H:i" }}{% else %}No statement uploaded yet{% endif %}</p>
+      <div class="mt-3 flex items-center justify-between gap-2">
+        <span class="flex flex-wrap gap-1.5">{% if c.account.is_active %}<span class="badge badge-draft">Manual upload</span>{% else %}<span class="badge badge-draft">Inactive</span>{% endif %}{% if c.todo %}<a href="{% url 'bank:transactions' %}?account={{ c.account.pk }}" class="badge badge-warning">{{ c.todo }} to match</a>{% elif c.last_upload %}<span class="badge badge-paid">All matched</span>{% endif %}</span>
+        {% if can_write %}<a href="{% url 'bank:account_edit' c.account.pk %}" class="btn btn-secondary btn-sm">Manage</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</article>

@@ -31,40 +31,60 @@ that links only certain matches.
    ING, Rabobank, ABN AMRO, bunq and Knab are recognised.
 2. In Ledgerax go to *Bookkeeping → Bank & reconciliation* and click
    **Upload statement**.
-3. Pick the **bank account** and the file, then click **Upload**.
-   Check: the new lines appear under **To match**.
+3. Pick the **bank account** and drag the file onto the dashed box, or click
+   the box to browse.
+4. Click **Upload and auto-match** to link the certain lines of this file
+   straight away (see step 2), or **Upload only** to link nothing yet.
+   Check: the message says how many lines were imported and matched; the rest
+   is under **To match**.
 
 Lines uploaded before are skipped, so overlapping periods never create
-doubles. A statement for a different IBAN is refused. **Remove** an upload on
-the same page as long as none of its lines is linked yet.
+doubles. A statement for a different IBAN is refused.
+
+**Recent uploads** on the same page shows per file how many lines are matched.
+**Match** opens the lines of that file. The bin removes an upload, as long as
+none of its lines is linked yet.
 
 ### 2. Let Ledgerax link the certain ones
 
-Click **Match all**. It links every line with exactly one certain match (same
-amount plus the invoice number or the customer's name) and applies your
-[rules](#rules). Links made by a button show a small sparkle.
+Click **Run auto-match**. The number on the button is how many lines have no
+link yet, on all your bank accounts. It links every line with exactly one
+certain match (same amount plus the invoice number or the customer's name)
+and applies your [rules](#rules). Links you made yourself are never changed.
 
-### 3. Link the rest by hand
+### 3. Confirm or link the rest
 
-Open a line under **To match** and choose one of:
+The *Reconciliation* tab shows the bank lines on the left. Click a line to see
+what it could pay in **Match and link** on the right:
 
-* **Link** next to a **suggestion** (open invoices, bills, expenses and VAT
-  returns that fit by amount, number and name). A receipt from the
+* **Confirm match** links the **best suggestion**. The percentage says how well
+  it fits: 100% is the same amount and the document number, 90% the same amount
+  and the name, 50% only the amount. **Review** opens the document first. Other
+  documents that fit are listed below it. A receipt from the
   [Receipt inbox](receipts.md) with two VAT rates is two expenses but one card
   payment: it is suggested as one **Receipt** match for the total and links
   both expenses;
-* **find a document** yourself: pick Invoices, Bills, Expenses or VAT
-  returns, search, and click **Link**. Type an amount to link only part;
-* **book to an account** for anything without a document: bank charges,
-  interest, tax, salary, a loan or a transfer to savings. Tick *Do this for
-  similar lines* to save a rule.
+* **Apply this rule** books the line to the account of the rule that fits;
+* **Book to an account instead** is for anything without a document: bank
+  charges, interest, tax, salary, a loan or a transfer to savings. Tick
+  *Create an auto-match rule for this counterparty* to save a rule;
+* **Search for a document or link part of the amount** opens the full line:
+  pick Invoices, Bills, Expenses or VAT returns, search, and click **Link**.
+  Type an amount to link only part.
+
+After you confirm, the next line opens by itself.
+
+To find a line, use the tabs (**To match**, **Suggested**, **Matched**,
+**All**), search by name, reference or amount, pick dates with the calendar
+button, or show only **Money in** or **Money out**. With more than one bank
+account, pick one at the top left.
 
 Check: the line moves out of *To match*, and the linked invoice or bill shows
 **Paid** once it is fully linked.
 
 ### Attach payment proof
 
-Open a bank line and use the **Attachments** card for a payment confirmation,
+Open a bank line, click **Open full line** and use the **Attachments** card for a payment confirmation,
 loan statement or bank advice that explains the line. See [Attachments and documents](documents.md).
 
 ## What linking books
@@ -84,21 +104,22 @@ open again.
 
 ## Rules
 
-*Rules* book recurring lines, such as "Kosten zakelijk betalingsverkeer", to
+*Matching rules* book recurring lines, such as "Kosten zakelijk betalingsverkeer", to
 a fixed account. Click **New rule**, enter the text to look for and the
-account. Rules run only when you press **Match all**.
+account. Rules run only when you click **Run auto-match** or **Upload and auto-match**.
 
 ## Bank accounts
 
 The first bank account books to *1100 Bank*. For a savings account or a
 second bank, first add an asset account in the
-[chart of accounts](chart-of-accounts.md), then click **New bank account**
+[chart of accounts](chart-of-accounts.md), then click **Register bank account**
 and pick that ledger account.
 
 ## What to check
 
-* Each bank card shows the **balance in the books** next to the total of the
-  imported lines. They should agree with the balance in your banking app.
+* The top of the screen shows the **balance in the books** next to the total of
+  the imported lines. The balance in the books should agree with the balance in
+  your banking app once every line is matched.
 * One bank line can pay several invoices, and one invoice can be paid in
   parts. A customer who pays an invoice minus a credit note: link the credit
   note first, then the invoice.

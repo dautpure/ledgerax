@@ -1,6 +1,6 @@
-<nav class="mb-6 flex w-fit gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Bank views">
-  <a href="{% url 'bank:transactions' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'lines' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">Bank lines</a>
-  <a href="{% url 'bank:upload' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'upload' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">Upload statement</a>
-  <a href="{% url 'bank:rules' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'rules' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">Rules</a>
-  <a href="{% url 'bank:accounts' %}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if tab == 'accounts' %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">Bank accounts</a>
+<nav class="mb-6 flex gap-1 overflow-x-auto border-b border-neutral-200" aria-label="Bank views">
+  <a href="{% url 'bank:transactions' %}" class="emp-tab" {% if tab == 'lines' %}aria-current="page"{% endif %}>Reconciliation</a>
+  <a href="{% url 'bank:upload' %}" class="emp-tab" {% if tab == 'upload' %}aria-current="page"{% endif %}>Upload statement</a>
+  <a href="{% url 'bank:accounts' %}" class="emp-tab" {% if tab == 'accounts' %}aria-current="page"{% endif %}>Bank accounts</a>
+  <a href="{% url 'bank:rules' %}" class="emp-tab" {% if tab == 'rules' %}aria-current="page"{% endif %}>Matching rules</a>
 </nav>

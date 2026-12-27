@@ -3,9 +3,9 @@
 For every demo company with books this finalises the VAT quarters that have
 ended, writes a bank statement covering the customer receipts, supplier
 payments, expenses paid from the bank, bank charges and the VAT payment, and
-imports it through the real import code. It then presses "Match all" once,
-like a user would, and leaves a few lines unmatched so the screens show both
-states.
+imports it through the real import code. It then runs auto-match once, like a
+user would, and uploads a second, newer file without matching it, so the
+screens show matched lines, suggestions to confirm and lines nothing fits.
 """
 
 from __future__ import annotations
@@ -130,8 +130,44 @@ def _statement(company: Company, today: dt.date) -> list[ParsedLine]:
     return sorted(lines, key=lambda ln: ln.date)
 
 
+def _new_lines(company: Company, today: dt.date) -> list[ParsedLine]:
+    """Bank lines of a newer statement that the user still has to confirm.
+
+    Args:
+        company: A demo company whose older bank lines are already matched.
+        today: Reference date.
+
+    Returns:
+        Payments of the newest open invoice and bill, and this month's bank charges.
+    """
+    day = today - dt.timedelta(days=1)
+    lines = [ParsedLine(day, D("-12.95"), "ING Bank", "", "Kosten zakelijk betalingsverkeer")]
+    invoice = (
+        Invoice.objects.filter(
+            company=company,
+            status=Invoice.Status.OPEN,
+            kind=Invoice.Kind.INVOICE,
+            bank_matches__isnull=True,
+        )
+        .order_by("-issue_date", "-id")
+        .first()
+    )
+    if invoice is not None:
+        lines.append(
+            ParsedLine(day, invoice.total, invoice.contact.name, "", f"Factuur {invoice.number}")
+        )
+    bill = (
+        Bill.objects.filter(company=company, status=Bill.Status.OPEN, bank_matches__isnull=True)
+        .order_by("-bill_date", "-id")
+        .first()
+    )
+    if bill is not None:
+        lines.append(ParsedLine(day, -bill.total, bill.contact.name, "", "Betaling factuur"))
+    return lines
+
+
 def seed_company_bank(company: Company, owner: User, today: dt.date | None = None) -> int:
-    """Finalise ended VAT quarters, import a bank statement and press Match all once.
+    """Finalise ended VAT quarters, import a statement, auto-match it, and upload a newer one.
 
     Args:
         company: A demo company with books.
@@ -158,4 +194,5 @@ def seed_company_bank(company: Company, owner: User, today: dt.date | None = Non
     lines = _statement(company, today)
     import_lines(account, lines, f"ING_{today:%Y%m%d}.csv", owner)
     auto_match(company, owner)
+    import_lines(account, _new_lines(company, today), f"ING_{today:%Y%m%d}_2.csv", owner)
     return BankTransaction.objects.filter(company=company).count()

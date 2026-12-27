@@ -130,8 +130,8 @@ class LedgerLinkForm(StyledFormMixin, forms.Form):
     description = forms.CharField(max_length=200, required=False)
     make_rule = forms.BooleanField(
         required=False,
-        label="Do this for similar lines when I press Match all",
-        help_text="Saves a bank rule on the counterparty name.",
+        label="Create an auto-match rule for this counterparty",
+        help_text="Similar lines go to the same account when you run auto-match.",
     )
 
     def __init__(
@@ -154,7 +154,7 @@ class BankRuleForm(StyledFormMixin, forms.ModelForm):
         help_texts: ClassVar = {
             "match_text": "Matched against the counterparty, description and reference, "
             "ignoring upper and lower case. Example: “Kosten zakelijk betalingsverkeer”.",
-            "is_active": "Rules are only used when you press Match all.",
+            "is_active": "Rules are only used when you run auto-match.",
         }
 
     def __init__(self, *args: Any, company: Any, **kwargs: Any) -> None:

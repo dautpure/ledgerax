@@ -12,7 +12,7 @@ minutes: 4
 
 1. Record your hours and invoice what is ready.
 2. Book new bills and receipts.
-3. Upload the bank statement, click **Match all**, link the rest.
+3. Upload the bank statement, click **Run auto-match**, link the rest.
 
 **Every month**
 
