@@ -39,12 +39,13 @@ MAX_SIDE = 2000
 #: Largest PDF sent to the AI.
 MAX_PDF = 20 * 1024 * 1024
 
-#: The answer must follow this JSON schema (structured output).
+#: The answer must follow this JSON schema (structured output). The fields come
+#: in this order: the AI first says what it sees and judges only after reading.
 SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
     "required": [
-        "is_receipt",
+        "seen",
         "document_type",
         "supplier_name",
         "supplier_vat",
@@ -58,9 +59,10 @@ SCHEMA: dict[str, Any] = {
         "card_last4",
         "lines",
         "confidence",
+        "is_receipt",
     ],
     "properties": {
-        "is_receipt": {"type": "boolean"},
+        "seen": {"type": "string"},
         "document_type": {"type": "string", "enum": ["receipt", "invoice"]},
         "supplier_name": {"type": "string"},
         "supplier_vat": {"type": "string"},
@@ -98,6 +100,7 @@ SCHEMA: dict[str, Any] = {
                 "lines": {"type": "number"},
             },
         },
+        "is_receipt": {"type": "boolean"},
     },
 }
 
@@ -109,6 +112,8 @@ NOTHING_READ = "This does not look like a receipt or invoice, and no details cou
 PROMPT = """You read receipts and supplier invoices for a Dutch bookkeeping app.
 Return the details of the attached document as JSON.
 
+- seen: one short English sentence that says what kind of document this is.
+  If no document reached you or the page is empty, say that.
 - is_receipt: false if this is not a receipt or invoice at all (a photo of
   something else, a quote, a bank statement). An invoice marked as a test,
   sample or copy is still an invoice. Fill in the other fields either way.
@@ -267,9 +272,37 @@ def _parse(answer: dict[str, Any]) -> Extraction:
         confidence=conf,
     )
     if not answer.get("is_receipt", True):
+        seen = " ".join(str(answer.get("seen") or "").split())[:150]
         anything = found.supplier_name or found.number or found.date or found.total or lines
         found.note = DOUBT if anything else NOTHING_READ
+        if seen:
+            found.note += f' It describes the file as: "{seen}"'
     return found
+
+
+def _log_answer(response: Any, size: int, answer: dict[str, Any] | None = None) -> None:
+    """Log how the AI answered, without anything that is on the receipt.
+
+    The input tokens show whether the file reached the model: a PDF page adds
+    well over a thousand to the instructions.
+
+    Args:
+        response: The AI's response.
+        size: Bytes in the file that was sent.
+        answer: The parsed answer, if it could be used.
+    """
+    usage = getattr(response, "usage", None)
+    logger.info(
+        "Receipt AI answered: model=%s stop=%s input_tokens=%s output_tokens=%s file_bytes=%s "
+        "is_receipt=%s filled=%s",
+        getattr(response, "model", None),
+        response.stop_reason,
+        getattr(usage, "input_tokens", None),
+        getattr(usage, "output_tokens", None),
+        size,
+        None if answer is None else answer.get("is_receipt"),
+        None if answer is None else sorted(k for k in SCHEMA["properties"] if answer.get(k)),
+    )
 
 
 def read_with_ai(data: bytes, name: str, client: AiClient | None = None) -> Extraction:
@@ -330,14 +363,17 @@ def read_with_ai(data: bytes, name: str, client: AiClient | None = None) -> Extr
         logger.warning("Receipt AI call failed: %s", exc)
         raise ReadError("The reading service did not answer. Try Read again later.") from exc
     if response.stop_reason == "refusal":
+        _log_answer(response, len(data))
         raise ReadError("The reading service declined this file; type the details in.")
     text = next((b.text for b in response.content if b.type == "text"), "")
     try:
         answer = json.loads(text)
     except json.JSONDecodeError as exc:
+        _log_answer(response, len(data))
         raise ReadError("The answer could not be understood; type the details in.") from exc
     if not isinstance(answer, dict):
         raise ReadError("The answer could not be understood; type the details in.")
+    _log_answer(response, len(data), answer)
     return _parse(answer)
 
 
