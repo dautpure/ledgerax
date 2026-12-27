@@ -18,6 +18,7 @@ import io
 import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+from itertools import pairwise
 
 from ledgerax.core.money import money
 
@@ -104,6 +105,15 @@ ALIASES: dict[str, tuple[str, ...]] = {
         "referentie",
         "transaction id",
         "volgnr",
+    ),
+    "balance": (
+        "saldo na mutatie",
+        "saldo na trn",
+        "saldo na transactie",
+        "resulting balance",
+        "balance after transaction",
+        "balance",
+        "saldo",
     ),
     "own_iban": ("iban/bban", "rekening", "rekeningnummer", "account", "iban", "own iban"),
 }
@@ -260,6 +270,7 @@ def _columns(header: list[str]) -> dict[str, list[int]]:
         "iban",
         "reference",
         "own_iban",
+        "balance",
         "debit",
         "credit",
     ):
@@ -320,14 +331,53 @@ def _amount(row: list[str], cols: dict[str, list[int]]) -> Decimal:
     raise StatementError("No amount column found.")
 
 
+def _file_balances(
+    rows: list[tuple[dt.date, Decimal, Decimal | None]],
+) -> tuple[Decimal | None, Decimal | None, dt.date | None]:
+    """Opening and closing balance from a "balance after" column.
+
+    Banks list the newest line first or last; the order in which the balances
+    add up tells which. When they add up in neither order (a filtered export,
+    for example) there is no balance to trust.
+
+    Args:
+        rows: Date, amount and balance after it, in file order.
+
+    Returns:
+        ``(opening, closing, closing date)``, or three times None.
+    """
+    for order in (rows, rows[::-1]):
+        chain = [(d, a, b) for d, a, b in order if b is not None]
+        if not chain or len(chain) != len(rows) or chain[0][0] > chain[-1][0]:
+            continue
+        if all(before[2] + after[1] == after[2] for before, after in pairwise(chain)):
+            return chain[0][2] - chain[0][1], chain[-1][2], chain[-1][0]
+    return None, None, None
+
+
 def parse_csv(data: bytes) -> list[ParsedLine]:
-    """Read a bank statement CSV file.
+    """Read the lines of a bank statement CSV file.
 
     Args:
         data: The uploaded file's bytes.
 
     Returns:
-        The lines in file order. Lines with a zero amount are skipped.
+        The lines in file order (see :func:`parse_csv_statement`).
+    """
+    return parse_csv_statement(data)[0]
+
+
+def parse_csv_statement(
+    data: bytes,
+) -> tuple[list[ParsedLine], Decimal | None, Decimal | None, dt.date | None]:
+    """Read a bank statement CSV file, with its balances if it has a balance column.
+
+    Args:
+        data: The uploaded file's bytes.
+
+    Returns:
+        The lines in file order (a zero amount is skipped), the opening
+        balance, the closing balance and the closing date.
 
     Raises:
         StatementError: If the file has no header with at least a date and an
@@ -344,6 +394,7 @@ def parse_csv(data: bytes) -> list[ParsedLine]:
             "or the Ledgerax template with the columns: " + ", ".join(TEMPLATE_HEADER) + "."
         )
     out: list[ParsedLine] = []
+    balances: list[tuple[dt.date, Decimal, Decimal | None]] = []
     for number, row in enumerate(rows[1:], start=2):
         if not any(c.strip() for c in row):
             continue
@@ -354,6 +405,11 @@ def parse_csv(data: bytes) -> list[ParsedLine]:
             raise StatementError(f"Line {number}: {exc}") from exc
         if not amount:
             continue
+        try:
+            balance = parse_amount(_cell(row, cols, "balance"))
+        except StatementError:
+            balance = None
+        balances.append((date, amount, balance))
         name = _cell(row, cols, "name")
         iban = _cell(row, cols, "iban")
         if iban and not looks_like_iban(iban) and not name:
@@ -369,7 +425,7 @@ def parse_csv(data: bytes) -> list[ParsedLine]:
                 own_iban=normalise_iban(_cell(row, cols, "own_iban")),
             )
         )
-    return out
+    return out, *_file_balances(balances)
 
 
 def fingerprints(lines: list[ParsedLine]) -> list[str]:

@@ -1,0 +1,13 @@
+{% load ui %}{% if check %}
+<section class="card mb-6 flex flex-wrap items-center gap-x-8 gap-y-2 px-5 py-3 text-sm" aria-label="Balance check">
+  <p class="text-neutral-600">Bank balance on <span class="tabular-nums">{{ check.date|date:"d-m-Y" }}</span> <span class="ml-1 font-semibold text-neutral-900 tabular-nums">{{ check.bank|eur }}</span></p>
+  <p class="text-neutral-600">Books on that date <span class="ml-1 font-semibold text-neutral-900 tabular-nums">{{ check.books|eur }}</span></p>
+  <p class="flex min-w-60 flex-1 items-center gap-2 {% if check.missing or check.unexplained %}text-warning-text{% else %}text-neutral-600{% endif %}">
+    {% if check.missing %}{% icon 'info' 'size-4 shrink-0' %}<span>Statement lines for <span class="font-medium tabular-nums">{{ check.missing|eur }}</span> are missing or doubled before this date. <a href="{% url 'bank:upload' %}" class="font-medium underline">See your uploads</a></span>
+    {% elif check.unexplained %}{% icon 'info' 'size-4 shrink-0' %}<span><span class="font-medium tabular-nums">{{ check.unexplained|eur }}</span> is not explained by lines still to match. Often the opening balance isn't booked yet, or a payment was booked by hand.</span>
+    {% elif check.to_match %}<span class="badge badge-sent">On track</span><span>The difference is exactly the lines still to match.</span>
+    {% elif check.expenses %}<span class="badge badge-sent">On track</span><span>The difference is <span class="tabular-nums">{{ check.expenses|eur }}</span> of expenses paid from the bank that have no bank line yet.</span>
+    {% else %}<span class="badge badge-paid">{% icon 'check' 'size-3' %} Agrees</span><span>The books agree with the bank.</span>{% endif %}
+  </p>
+</section>
+{% endif %}

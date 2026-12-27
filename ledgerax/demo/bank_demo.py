@@ -1,11 +1,14 @@
 """Demo bank statements and VAT returns.
 
 For every demo company with books this finalises the VAT quarters that have
-ended, writes a bank statement covering the customer receipts, supplier
-payments, expenses paid from the bank, bank charges and the VAT payment, and
-imports it through the real import code. It then runs auto-match once, like a
-user would, and uploads a second, newer file without matching it, so the
-screens show matched lines, suggestions to confirm and lines nothing fits.
+ended, writes a CAMT.053 bank statement covering the customer receipts,
+supplier payments, expenses paid from the bank, bank charges and the VAT
+payment, and imports it through the real import code, together with the
+statement of a savings account. It then runs auto-match once, like a user
+would, and uploads a second, newer MT940 file without matching it, so the
+screens show matched lines, a finished and an open transfer to savings,
+suggestions to confirm and lines nothing fits. The files carry balances that
+agree with the books once every line is matched.
 """
 
 from __future__ import annotations
@@ -14,11 +17,14 @@ import datetime as dt
 from decimal import Decimal
 
 from ledgerax.bank.csv_import import ParsedLine
-from ledgerax.bank.models import BankRule, BankTransaction
-from ledgerax.bank.services import auto_match, default_bank_account, import_lines
+from ledgerax.bank.models import BankAccount, BankRule, BankTransaction
+from ledgerax.bank.sample_formats import camt053, mt940
+from ledgerax.bank.services import auto_match, default_bank_account, import_statement
 from ledgerax.books.models import LedgerAccount, VatPeriod
 from ledgerax.books.posting import PostingError
+from ledgerax.books.reports import balance_of
 from ledgerax.books.vat_return import finalise_period, finalise_unity, unity_of
+from ledgerax.core.money import ZERO
 from ledgerax.demo.factories import fake
 from ledgerax.purchases.models import Bill, Expense
 from ledgerax.sales.models import Invoice
@@ -97,7 +103,10 @@ def _statement(company: Company, today: dt.date) -> list[ParsedLine]:
             ParsedLine(paid_on, -bill.total, bill.contact.name, "", bill.supplier_reference)
         )
     for exp in Expense.objects.filter(
-        company=company, paid_from=Expense.PaidFrom.BANK, reversal_entry__isnull=True
+        company=company,
+        paid_from=Expense.PaidFrom.BANK,
+        reversal_entry__isnull=True,
+        date__lte=today,
     ):
         lines.append(ParsedLine(exp.date, -exp.gross_amount, exp.merchant, "", "Betaalautomaat"))
     for period in VatPeriod.objects.filter(company=company).exclude(status=VatPeriod.Status.OPEN):
@@ -118,14 +127,9 @@ def _statement(company: Company, today: dt.date) -> list[ParsedLine]:
         lines.append(
             ParsedLine(month, D("-12.95"), "ING Bank", "", "Kosten zakelijk betalingsverkeer")
         )
-    # Lines left for the user: a partial payment with no reference and a transfer.
+    # Left for the user: a part payment without a reference.
     lines.append(
         ParsedLine(today - dt.timedelta(days=2), D("500.00"), "Onbekend B.V.", "", "Termijn 1")
-    )
-    lines.append(
-        ParsedLine(
-            today - dt.timedelta(days=1), D("-2500.00"), company.name, "", "Naar spaarrekening"
-        )
     )
     return sorted(lines, key=lambda ln: ln.date)
 
@@ -166,6 +170,31 @@ def _new_lines(company: Company, today: dt.date) -> list[ParsedLine]:
     return lines
 
 
+def _savings_account(company: Company) -> BankAccount:
+    """Add a savings account with its own ledger account.
+
+    Args:
+        company: A demo company.
+
+    Returns:
+        The bank account.
+    """
+    ledger = LedgerAccount.objects.create(
+        account_id=company.account_id,
+        company=company,
+        code="1110",
+        name="Savings account",
+        type=LedgerAccount.Type.ASSET,
+    )
+    return BankAccount.objects.create(
+        account_id=company.account_id,
+        company=company,
+        name="ING savings account",
+        iban=f"NL{fake.numerify('##')}INGB000{fake.numerify('#######')}",
+        ledger_account=ledger,
+    )
+
+
 def seed_company_bank(company: Company, owner: User, today: dt.date | None = None) -> int:
     """Finalise ended VAT quarters, import a statement, auto-match it, and upload a newer one.
 
@@ -191,8 +220,44 @@ def seed_company_bank(company: Company, owner: User, today: dt.date | None = Non
         direction=BankRule.Direction.OUT,
         ledger_account=LedgerAccount.objects.get(company=company, code="4900"),
     )
-    lines = _statement(company, today)
-    import_lines(account, lines, f"ING_{today:%Y%m%d}.csv", owner)
+    savings = _savings_account(company)
+    earlier, yesterday = today - dt.timedelta(days=45), today - dt.timedelta(days=1)
+
+    def transfer(day: dt.date, amount: Decimal, other: BankAccount) -> ParsedLine:
+        """One side of a transfer between the two accounts."""
+        text = "Naar spaarrekening" if other == savings else "Van zakelijke rekening"
+        return ParsedLine(day, amount, company.name, other.iban, text)
+
+    everything = [*_statement(company, today), transfer(earlier, D("-1500.00"), savings)]
+    closed = today - dt.timedelta(days=2)  # the first statement ends here, the newer one follows
+    lines = [ln for ln in everything if ln.date <= closed]
+    # Expenses are in the books from the day they are entered; the other lines
+    # only once they are matched. This opening balance makes both ends meet.
+    booked = sum(
+        Expense.objects.filter(
+            company=company,
+            paid_from=Expense.PaidFrom.BANK,
+            reversal_entry__isnull=True,
+            date__lte=today,
+        ).values_list("gross_amount", flat=True),
+        ZERO,
+    )
+    opening = balance_of(account.ledger_account, today) + booked
+    import_statement(
+        account, camt053(lines, account.iban, opening, closed), f"ING_{today:%Y%m%d}.xml", owner
+    )
+    saved = [transfer(earlier, D("1500.00"), account), transfer(yesterday, D("2500.00"), account)]
+    import_statement(
+        savings, camt053(saved, savings.iban, ZERO, today), f"ING_savings_{today:%Y%m%d}.xml", owner
+    )
     auto_match(company, owner)
-    import_lines(account, _new_lines(company, today), f"ING_{today:%Y%m%d}_2.csv", owner)
+    newer = [
+        *(ln for ln in everything if ln.date > closed),
+        *_new_lines(company, today),
+        transfer(yesterday, D("-2500.00"), savings),
+    ]
+    opening += sum((ln.amount for ln in lines), ZERO)
+    import_statement(
+        account, mt940(newer, account.iban, opening, today), f"ING_{today:%Y%m%d}.940", owner
+    )
     return BankTransaction.objects.filter(company=company).count()

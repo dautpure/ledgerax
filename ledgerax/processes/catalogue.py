@@ -210,15 +210,19 @@ BOOKKEEPING: tuple[Process, ...] = (
         "import-bank",
         "Import bank statements",
         "Bookkeeping",
-        "Bring in the bank lines by CSV from your bank (ING, Rabobank, ABN AMRO, bunq, Knab).",
+        "Upload the statement from your bank: CAMT.053, MT940 or CSV.",
         "Weekly or monthly",
         why="The bank is the backbone of the books: every line needs an invoice, bill or booking.",
         document=Document("Bankafschrift", "Bank statement"),
-        steps=(Step("Upload the CSV", "Bank & reconciliation → Upload.", "bank:upload", "Upload"),),
+        steps=(
+            Step(
+                "Upload the statement", "Bank & reconciliation → Upload.", "bank:upload", "Upload"
+            ),
+        ),
         url_name="bank:upload",
         start_label="Bank & reconciliation",
         badge="Weekly",
-        keywords=("bank", "afschrift", "csv"),
+        keywords=("bank", "afschrift", "csv", "camt", "mt940"),
     ),
     Process(
         "reconcile-bank",

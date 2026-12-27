@@ -33,6 +33,7 @@ customer, the KvK extract on the company. Every record that needs proof has an
 | Receipt inbox | The photo, PDF or e-invoice as it arrived (rejected ones too) |
 | Invoices and credit notes | Purchase order, signed timesheet, proof of delivery |
 | Bank lines | Payment proof, loan statement |
+| Bank statement uploads | The statement file itself, kept for you at every upload |
 | Journal entries | The source document behind a manual booking |
 | VAT returns | Filing confirmation, assessment, payment proof |
 | Year-end | Signed annual accounts, adoption resolution, KvK filing receipt |

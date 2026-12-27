@@ -1,4 +1,5 @@
 {% extends "layouts/app.html" %}
+{% load static %}
 {% load ui %}
 {% block title %}Bank & reconciliation{% endblock %}
 {% block crumb %}Bank & reconciliation{% endblock %}
@@ -43,9 +44,14 @@
   </section>
 </div>
 
+{% include "bank/_balance_check.html" %}
+{% include "bank/_transit.html" %}
+
 <div id="reconcile" class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
   <section class="card min-w-0 xl:col-span-7">
-    <div class="px-5 pt-4"><h2 class="card-title">Bank statement lines</h2></div>
+    <div class="flex min-h-8 items-center justify-between gap-3 px-5 pt-4"><h2 class="card-title">Bank statement lines</h2>
+      {% if pickable %}<form method="post" action="{% url 'bank:confirm_selected' %}" id="confirm-form">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}{% querystring line=None page=None %}"><button class="btn btn-primary btn-sm" data-pick-submit title="Links every ticked line to the suggestion shown in its row">Confirm selected</button></form>{% endif %}
+    </div>
     <nav class="mt-1 flex gap-1 overflow-x-auto border-b border-neutral-200 px-3" aria-label="Filter by status">
       {% for value, label, count in tabs %}<a href="{% querystring status=value line=None page=None %}" class="emp-tab" {% if chosen.status == value %}aria-current="page"{% endif %}>{{ label }} ({{ count }})</a>{% endfor %}
     </nav>
@@ -71,13 +77,15 @@
       {% endif %}
     </div>
     {% if rows %}
-    <div class="grid grid-cols-[6rem_minmax(0,1fr)_7rem_9rem] gap-3 border-y border-neutral-100 bg-neutral-50/80 px-5 py-2.5 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase" aria-hidden="true"><span>Date</span><span>Counterparty</span><span class="text-right">Amount</span><span class="text-right">Status</span></div>
+    <div class="flex items-center border-y border-neutral-100 bg-neutral-50/80 pl-5">{% if pickable %}<input type="checkbox" class="size-4 shrink-0 accent-brand-600" data-pick-all aria-label="Tick every line on this page that has a clear suggestion">{% endif %}
+    <div class="grid min-w-0 flex-1 grid-cols-[5.5rem_minmax(0,1fr)_7rem_8rem] gap-3 py-2.5 pr-5 {% if pickable %}pl-3{% endif %} text-[11px] font-semibold tracking-wider text-neutral-500 uppercase" aria-hidden="true"><span>Date</span><span>Counterparty</span><span class="text-right">Amount</span><span class="text-right">Status</span></div></div>
     <ul class="divide-y divide-neutral-100">
       {% for tx, proposal in rows %}
-      <li><a href="{% querystring line=tx.pk %}" hx-get="{% querystring line=tx.pk %}" hx-target="#reconcile" hx-select="#reconcile" hx-swap="outerHTML" hx-push-url="true"
-             class="grid grid-cols-[6rem_minmax(0,1fr)_7rem_9rem] items-center gap-3 px-5 py-3 text-sm {% if tx.pk == current.pk %}bg-brand-50/70 ring-2 ring-brand-600 ring-inset{% else %}hover:bg-neutral-50{% endif %}" {% if tx.pk == current.pk %}aria-current="true"{% endif %}>
+      <li class="flex items-center pl-5 {% if tx.pk == current.pk %}bg-brand-50/70 ring-2 ring-brand-600 ring-inset{% else %}hover:bg-neutral-50{% endif %}">{% if pickable %}{% if proposal.pick %}<input type="checkbox" form="confirm-form" name="pick" value="{{ tx.pk }}:{{ proposal.pick.0 }}:{{ proposal.pick.1 }}" class="size-4 shrink-0 accent-brand-600" aria-label="Confirm {{ tx }} as {{ proposal.pick_label }}">{% else %}<span class="w-4 shrink-0"></span>{% endif %}{% endif %}
+      <a href="{% querystring line=tx.pk %}" hx-get="{% querystring line=tx.pk %}" hx-target="#reconcile" hx-select="#reconcile" hx-swap="outerHTML" hx-push-url="true"
+             class="grid min-w-0 flex-1 grid-cols-[5.5rem_minmax(0,1fr)_7rem_8rem] items-center gap-3 py-3 pr-5 text-sm {% if pickable %}pl-3{% endif %}" {% if tx.pk == current.pk %}aria-current="true"{% endif %}>
         <span class="whitespace-nowrap text-neutral-600 tabular-nums">{{ tx.date|date:"d-m-Y" }}</span>
-        <span class="min-w-0"><span class="block truncate font-medium text-neutral-900">{{ tx.counterparty_name|default:"—" }}</span><span class="block truncate text-xs text-neutral-500">{{ tx.description }}</span></span>
+        <span class="min-w-0"><span class="block truncate font-medium text-neutral-900">{{ tx.counterparty_name|default:"—" }}</span><span class="block truncate text-xs text-neutral-500">{{ tx.description }}</span>{% if proposal.pick %}<span class="block truncate text-xs font-medium text-brand-700">Suggested: {{ proposal.pick_label }}</span>{% endif %}</span>
         <span class="num font-medium {% if tx.amount > 0 %}text-success-text{% endif %}">{{ tx.amount|eur_signed }}</span>
         <span class="min-w-0 text-right">
           {% if tx.status == "matched" %}<span class="badge badge-paid">{% icon 'check' 'size-3' %} Matched</span>
@@ -91,7 +99,7 @@
     </ul>
     {% else %}
     <div class="empty border-t border-neutral-100"><span class="empty-icon">{% icon 'bank' 'size-5' %}</span>
-      {% if not totals.counts.all %}<p class="mt-4 text-sm font-semibold">No bank lines yet</p><p class="mt-1 text-sm text-neutral-500">Download a CSV statement in your online banking and upload it here.</p>{% if can_write %}<a href="{% url 'bank:upload' %}" class="btn btn-secondary mt-4">Upload statement</a>{% endif %}
+      {% if not totals.counts.all %}<p class="mt-4 text-sm font-semibold">No bank lines yet</p><p class="mt-1 text-sm text-neutral-500">Download a statement in your online banking and upload it here.</p>{% if can_write %}<a href="{% url 'bank:upload' %}" class="btn btn-secondary mt-4">Upload statement</a>{% endif %}
       {% elif chosen.status == "todo" and not totals.open_count %}<p class="mt-4 text-sm font-semibold">Everything is matched</p>
       {% else %}<p class="mt-4 text-sm font-semibold">No lines here</p><p class="mt-1 text-sm text-neutral-500">Try another tab or clear the filters.</p>{% endif %}
     </div>
@@ -109,4 +117,5 @@
     {% if panel %}{% include "bank/_match_panel.html" with tx=panel.tx %}{% else %}<p class="px-5 py-10 text-center text-sm text-neutral-500">Pick a bank line to see what it pays.</p>{% endif %}
   </section>
 </div>
+<script src="{% static 'js/bank.js' %}" defer></script>
 {% endblock %}

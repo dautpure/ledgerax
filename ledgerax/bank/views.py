@@ -17,15 +17,25 @@ from django.views.decorators.http import require_POST
 
 from ledgerax.bank import reconcile, samples, services
 from ledgerax.bank.csv_import import TEMPLATE_HEADER, StatementError
-from ledgerax.bank.forms import BankAccountForm, BankRuleForm, LedgerLinkForm, UploadForm
+from ledgerax.bank.forms import (
+    BankAccountForm,
+    BankRuleForm,
+    ClosingBalanceForm,
+    LedgerLinkForm,
+    UploadForm,
+)
 from ledgerax.bank.models import BankAccount, BankImport, BankMatch, BankRule, BankTransaction
+from ledgerax.bank.sample_formats import FORMATS
+from ledgerax.bank.statement_files import EXTENSIONS
 from ledgerax.books.models import VatPeriod
 from ledgerax.books.posting import PostingError
+from ledgerax.core import audit
 from ledgerax.core.money import ZERO
 from ledgerax.purchases.models import Bill, Expense
 from ledgerax.receipts.models import Receipt
 from ledgerax.sales.models import Invoice
-from ledgerax.web.access import company_view, shell
+from ledgerax.web.access import can_write, company_view, shell
+from ledgerax.web.templatetags.ui import eur
 
 #: Document kinds that can be linked, with their model.
 KINDS = {
@@ -33,7 +43,13 @@ KINDS = {
     "bill": Bill,
     "expense": Expense,
     "vat": VatPeriod,
+}
+#: What a suggestion may link to besides :data:`KINDS`.
+SUGGESTED_KINDS = {
+    **KINDS,
     "receipt": Receipt,
+    "transfer": BankTransaction,
+    "own_account": BankAccount,
 }
 
 
@@ -81,6 +97,22 @@ def _accounts(request: HttpRequest) -> QuerySet[BankAccount]:
     return BankAccount.objects.filter(company=request.company).select_related("ledger_account")  # type: ignore[attr-defined]
 
 
+def _other_accounts(tx: BankTransaction) -> list[BankAccount]:
+    """The company's other bank accounts, for booking a transfer.
+
+    Args:
+        tx: The bank line.
+
+    Returns:
+        The active accounts besides the line's own.
+    """
+    return list(
+        BankAccount.objects.filter(company=tx.company_id, is_active=True).exclude(
+            pk=tx.bank_account_id
+        )
+    )
+
+
 def _panel(
     request: HttpRequest, tx: BankTransaction, proposal: services.Proposal | None
 ) -> dict[str, Any]:
@@ -95,12 +127,14 @@ def _panel(
         Links, suggestions, the applying rule and the "book to an account" form.
     """
     docs = [reconcile.describe(s) for s in proposal.suggestions] if proposal else []
+    transfer = any(d.suggestion.kind in {"transfer", "own_account"} for d in docs)
     return {
         "tx": tx,
         "remaining": tx.remaining,
         "best": docs[0] if docs else None,
         "others": docs[1:],
         "rule": proposal.rule if proposal else None,
+        "own_accounts": [] if transfer else _other_accounts(tx),
         "ledger_form": LedgerLinkForm(
             company=request.company,  # type: ignore[attr-defined]
             exclude_pk=tx.bank_account.ledger_account_id,
@@ -137,13 +171,16 @@ def transactions(request: HttpRequest) -> HttpResponse:
     totals = reconcile.overview(company, lines)
 
     shown = chosen.narrow(
-        lines.select_related("bank_account__ledger_account", "bank_import").prefetch_related(
+        lines.select_related(
+            "bank_account__ledger_account", "bank_import", "company"
+        ).prefetch_related(
             "matches__invoice",
             "matches__bill__contact",
             "matches__expense",
             "matches__vat_period",
             "matches__ledger_account",
             "matches__journal_entry",
+            "matches__transfer_account",
         )
     )
     if chosen.status == "todo":
@@ -171,7 +208,9 @@ def transactions(request: HttpRequest) -> HttpResponse:
         if proposal is None and current.status != BankTransaction.Status.MATCHED:
             proposal = services.proposals(company, [current])[current.pk]
         panel = _panel(request, current, proposal)
+    can_pick = can_write(request) and any(p.pick for _, p in rows if p)
     context = {
+        "pickable": can_pick,
         "cards": cards,
         "card": card,
         "all_ledger": sum((c.ledger for c in cards), ZERO),
@@ -185,6 +224,10 @@ def transactions(request: HttpRequest) -> HttpResponse:
         "current": current,
         "after": after,
         "panel": panel,
+        "check": reconcile.books_check(card.account, reconcile.balance_checks(company))
+        if card
+        else None,
+        "transit": reconcile.in_transit(company),
         "pending": services.pending_count(company),
     }
     return shell(request, "bank/transactions.html", context, "bank")
@@ -206,7 +249,7 @@ def transaction_detail(request: HttpRequest, pk: int) -> HttpResponse:
     )
     company = request.company  # type: ignore[attr-defined]
     kind = request.GET.get("kind", "invoice" if tx.amount > 0 else "bill")
-    kind = kind if kind in KINDS and kind != "receipt" else "invoice"
+    kind = kind if kind in KINDS else "invoice"
     q = request.GET.get("q", "")
     remaining = tx.remaining
     context = {
@@ -218,7 +261,10 @@ def transaction_detail(request: HttpRequest, pk: int) -> HttpResponse:
             "vat_period",
             "ledger_account",
             "journal_entry",
+            "transfer_account",
+            "other_side",
         ),
+        "own_accounts": _other_accounts(tx),
         "remaining": remaining,
         "suggestions": services.suggestions(tx) if remaining else [],
         "kind": kind,
@@ -244,13 +290,13 @@ def _get_doc(request: HttpRequest, kind: str, pk: str) -> object:
 
     Args:
         request: The current request.
-        kind: Key of :data:`KINDS`.
+        kind: Key of :data:`SUGGESTED_KINDS`.
         pk: Its id.
 
     Returns:
         The document.
     """
-    model = KINDS[kind]
+    model = SUGGESTED_KINDS[kind]
     return get_object_or_404(model.objects.filter(company=request.company), pk=pk)  # type: ignore[attr-defined]
 
 
@@ -289,7 +335,7 @@ def link(request: HttpRequest, pk: int) -> HttpResponse:
     """
     tx = get_object_or_404(_transactions(request), pk=pk)
     kind = request.POST.get("kind", "")
-    if kind not in KINDS:
+    if kind not in SUGGESTED_KINDS:
         messages.error(request, "Pick what this bank line pays.")
         return _back(request, "bank:transaction", pk)
     doc = _get_doc(request, kind, request.POST.get("doc", ""))
@@ -312,6 +358,10 @@ def link(request: HttpRequest, pk: int) -> HttpResponse:
             m = services.link_expense(tx, doc, user)  # type: ignore[arg-type]
         elif kind == "receipt":
             m = services.link_receipt(tx, doc, user)[-1]  # type: ignore[arg-type]
+        elif kind == "transfer":
+            m = services.link_transfer(tx, doc.bank_account, doc, user=user)  # type: ignore[attr-defined,arg-type]
+        elif kind == "own_account":
+            m = services.link_transfer(tx, doc, user=user)  # type: ignore[arg-type]
         else:
             m = services.link_vat(tx, doc, amount, user)  # type: ignore[arg-type]
     except (services.BankError, PostingError) as exc:
@@ -344,7 +394,7 @@ def link_ledger(request: HttpRequest, pk: int) -> HttpResponse:
         return _back(request, "bank:transaction", pk, stay=True)
     data = form.cleaned_data
     try:
-        services.link_ledger(
+        m = services.link_ledger(
             tx,
             data["ledger_account"],
             data["amount"],
@@ -354,7 +404,13 @@ def link_ledger(request: HttpRequest, pk: int) -> HttpResponse:
     except (services.BankError, PostingError) as exc:
         messages.error(request, str(exc))
         return _back(request, "bank:transaction", pk, stay=True)
-    messages.success(request, f"Booked to {data['ledger_account']}.")
+    if m.transfer_account is not None:
+        messages.success(
+            request,
+            f"Booked as a {m.target_label}. It is complete once that account's line is linked too.",
+        )
+    else:
+        messages.success(request, f"Booked to {data['ledger_account']}.")
     text = (tx.counterparty_name or tx.description).strip()[:100]
     if data["make_rule"] and text:
         BankRule.objects.create(
@@ -421,6 +477,39 @@ def match_all(request: HttpRequest) -> HttpResponse:
 
 @company_view("bank")
 @require_POST
+def confirm_selected(request: HttpRequest) -> HttpResponse:
+    """Confirm the suggestions ticked in the list.
+
+    Args:
+        request: POST with ``pick`` values ``<line>:<kind>:<id>`` and ``next``.
+
+    Returns:
+        A redirect back to the list.
+    """
+    picks = []
+    for raw in request.POST.getlist("pick")[:200]:
+        line, _, rest = raw.partition(":")
+        kind, _, pk = rest.partition(":")
+        if line.isdecimal() and pk.isdecimal():
+            picks.append((int(line), kind, int(pk)))
+    if not picks:
+        messages.info(request, "Tick the lines you want to confirm first.")
+        return _back(request, "bank:transactions")
+    result = services.confirm_many(request.company, picks, request.user)  # type: ignore[attr-defined,arg-type]
+    n = len(result.linked)
+    if n:
+        messages.success(request, f"Confirmed {n} match{'es' if n != 1 else ''}.")
+    if result.skipped:
+        messages.warning(
+            request,
+            f"{result.skipped} line{'s' if result.skipped != 1 else ''} skipped, because the "
+            "suggestion changed since you opened the list. Look at them again.",
+        )
+    return _back(request, "bank:transactions")
+
+
+@company_view("bank")
+@require_POST
 def match_document(request: HttpRequest, kind: str, pk: int) -> HttpResponse:
     """The Find bank payment button on a document page.
 
@@ -453,7 +542,7 @@ def match_document(request: HttpRequest, kind: str, pk: int) -> HttpResponse:
 
 @company_view("bank")
 def upload(request: HttpRequest) -> HttpResponse:
-    """Upload a CSV statement, and list earlier uploads.
+    """Upload a statement, and list earlier uploads.
 
     Args:
         request: GET, or POST with the :class:`UploadForm` fields; the
@@ -489,11 +578,28 @@ def upload(request: HttpRequest) -> HttpResponse:
                 n = result.new - matched.skipped
                 done += f" {n} matched, {matched.skipped} left to match."
             messages.success(request, done)
+            if result.gap:
+                messages.warning(
+                    request,
+                    f"The lines in {f.name} don't add up to its closing balance: "
+                    f"{eur(result.gap)} is missing. Download the statement again.",
+                )
+            check = reconcile.balance_checks(company).get(result.bank_import.pk)
+            if check is not None and check.gap and not result.gap:
+                messages.warning(
+                    request,
+                    f"Lines for {eur(check.gap)} are missing between the previous statement and "
+                    "this one. Upload the period in between.",
+                )
             account = result.bank_import.bank_account_id
             return redirect(f"{reverse('bank:transactions')}?account={account}")
+    uploads = list(reconcile.upload_history(company))
+    checks, files = reconcile.balance_checks(company), reconcile.upload_files(uploads)
     ctx = {
         "form": form,
-        "uploads": reconcile.upload_history(company),
+        "uploads": uploads,
+        "rows": [(u, checks.get(u.pk), files.get(u.pk)) for u in uploads],
+        "accept": ",".join(EXTENSIONS),
         "cards": reconcile.account_cards(company),
         "samples_enabled": samples_enabled(),
         "sample_banks": samples.BANKS,
@@ -530,11 +636,12 @@ def sample_csv(request: HttpRequest, bank: str) -> HttpResponse:
     """Download a sample statement in one bank's layout that pays the company's open items.
 
     Args:
-        request: GET with an optional ``account`` id (its IBAN goes into the file).
+        request: GET with an optional ``account`` id (its IBAN goes into the
+            file) and ``format`` (``csv``, ``camt`` or ``mt940``).
         bank: Bank key from :data:`ledgerax.bank.samples.BANKS`.
 
     Returns:
-        A CSV file.
+        The file.
 
     Raises:
         Http404: If sample files are off here or the bank is unknown.
@@ -542,9 +649,15 @@ def sample_csv(request: HttpRequest, bank: str) -> HttpResponse:
     if not samples_enabled() or bank not in samples.BANKS:
         raise Http404
     company = request.company  # type: ignore[attr-defined]
-    data = samples.sample_file(company, bank, _sample_account(request))
-    response = HttpResponse(data, content_type="text/csv")
-    response["Content-Disposition"] = f'attachment; filename="{samples.file_name(bank, company)}"'
+    account = _sample_account(request)
+    chosen = request.GET.get("format", "")
+    if chosen in FORMATS:
+        data, name = samples.sample_standard_file(company, bank, chosen, account)
+        response = HttpResponse(data, content_type="application/octet-stream")
+    else:
+        data, name = samples.sample_file(company, bank, account), samples.file_name(bank, company)
+        response = HttpResponse(data, content_type="text/csv")
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
     return response
 
 
@@ -594,6 +707,37 @@ def upload_delete(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 @company_view("bank")
+def upload_balance(request: HttpRequest, pk: int) -> HttpResponse:
+    """Type the closing balance of an upload whose file didn't have one.
+
+    Args:
+        request: GET, or POST with the :class:`ClosingBalanceForm` fields.
+        pk: Upload id.
+
+    Returns:
+        The form, or a redirect to the upload page.
+    """
+    upload_obj = get_object_or_404(BankImport.objects.filter(company=request.company), pk=pk)  # type: ignore[attr-defined]
+    last = upload_obj.transactions.order_by("-date").values_list("date", flat=True).first()  # type: ignore[attr-defined]
+    form = ClosingBalanceForm(
+        request.POST or None,
+        instance=upload_obj,
+        initial={} if upload_obj.closing_date else {"closing_date": last},
+    )
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        audit.record(
+            "bank.closing_balance",
+            obj=upload_obj,
+            summary=f"Closing balance of {upload_obj} set to {upload_obj.closing_balance}",
+        )
+        messages.success(request, "Closing balance saved.")
+        return redirect("bank:upload")
+    ctx = {"form": form, "upload": upload_obj}
+    return shell(request, "bank/balance_form.html", ctx, "bank")
+
+
+@company_view("bank")
 def template_csv(request: HttpRequest) -> HttpResponse:
     """Download the Ledgerax CSV template with two example lines.
 
@@ -625,7 +769,8 @@ def accounts(request: HttpRequest) -> HttpResponse:
     """
     _accounts(request)
     cards = reconcile.account_cards(request.company)  # type: ignore[attr-defined]
-    return shell(request, "bank/accounts.html", {"cards": cards}, "bank")
+    ctx = {"cards": cards, "transit": reconcile.in_transit(request.company)}  # type: ignore[attr-defined]
+    return shell(request, "bank/accounts.html", ctx, "bank")
 
 
 def _account_form(request: HttpRequest, account: BankAccount | None) -> HttpResponse:

@@ -3,8 +3,8 @@ title: Bank and reconciliation
 summary: Upload your bank statement and link every line to the invoice, bill, expense, VAT return or account it belongs to.
 section: Bookkeeping
 order: 1
-screens: [bank:transactions, bank:upload, bank:transaction, bank:accounts, bank:account_create, bank:account_edit, bank:rules, bank:rule_create, bank:rule_edit]
-keywords: [bank, afschrift, statement, csv, reconciliation, afletteren, matchen, ing, rabobank, abn amro, bunq, knab, payment, betaling]
+screens: [bank:transactions, bank:upload, bank:upload_balance, bank:transaction, bank:accounts, bank:account_create, bank:account_edit, bank:rules, bank:rule_create, bank:rule_edit]
+keywords: [bank, afschrift, statement, csv, camt, camt.053, mt940, transfer, kruisposten, spaarrekening, savings, saldo, closing balance, reconciliation, afletteren, matchen, ing, rabobank, abn amro, bunq, knab, payment, betaling]
 ---
 
 # Bank and reconciliation
@@ -27,8 +27,10 @@ that links only certain matches.
 
 ### 1. Upload a statement
 
-1. In your online banking, download the transactions as a **CSV** file.
-   ING, Rabobank, ABN AMRO, bunq and Knab are recognised.
+1. In your online banking, download the transactions as **CAMT.053** (best),
+   **MT940** or **CSV**. CAMT.053 and MT940 also carry the bank's balance, so
+   Ledgerax can check that nothing is missing. CSV files of ING, Rabobank, ABN
+   AMRO, bunq and Knab are recognised. A zip file of statements works too.
 2. In Ledgerax go to *Bookkeeping → Bank & reconciliation* and click
    **Upload statement**.
 3. Pick the **bank account** and drag the file onto the dashed box, or click
@@ -39,11 +41,16 @@ that links only certain matches.
    is under **To match**.
 
 Lines uploaded before are skipped, so overlapping periods never create
-doubles. A statement for a different IBAN is refused.
+doubles, also when you switch from CSV to CAMT.053. A statement for a
+different IBAN, or an account that isn't in euros, is refused.
 
 **Recent uploads** on the same page shows per file how many lines are matched.
 **Match** opens the lines of that file. The bin removes an upload, as long as
 none of its lines is linked yet.
+
+Ledgerax keeps the **original file** for 7 years, as the law asks. Click the
+file name to download it. Files from uploads before this feature existed were
+not kept.
 
 ### 2. Let Ledgerax link the certain ones
 
@@ -66,13 +73,21 @@ what it could pay in **Match and link** on the right:
   both expenses;
 * **Apply this rule** books the line to the account of the rule that fits;
 * **Book to an account instead** is for anything without a document: bank
-  charges, interest, tax, salary, a loan or a transfer to savings. Tick
+  charges, interest, tax, salary or a loan. Tick
   *Create an auto-match rule for this counterparty* to save a rule;
+* **Transfer between your own accounts** books money you moved to or from another
+  of your bank accounts, see [below](#transfers-between-your-own-accounts);
 * **Search for a document or link part of the amount** opens the full line:
   pick Invoices, Bills, Expenses or VAT returns, search, and click **Link**.
   Type an amount to link only part.
 
 After you confirm, the next line opens by itself.
+
+**Several at once:** each row shows its suggestion in blue. Tick the rows you
+agree with, or the box in the header for the whole page, and click **Confirm
+selected**. Rows without a tick box need a look first, because two documents
+fit equally well or the amount differs. If a suggestion changed since you
+opened the list, that line is skipped and you get a message.
 
 To find a line, use the tabs (**To match**, **Suggested**, **Matched**,
 **All**), search by name, reference or amount, pick dates with the calendar
@@ -98,9 +113,46 @@ loan statement or bank advice that explains the line. See [Attachments and docum
 | Receipt (several expenses) | Nothing new: each expense is linked for its own amount |
 | VAT return | VAT settlement account (1530) against bank |
 | Account | That account against bank |
+| Transfer between own accounts | Money in transit (1190) against bank, on each side |
 
 **Remove** a link to undo it: the posting is reversed and the document is
 open again.
+
+## Transfers between your own accounts
+
+You move € 2.500 to savings. That is one event, but it is on two statements:
+money out here, money in there. Ledgerax books each side against *1190 Money in
+transit* (kruisposten), so the transfer counts once, whichever statement you
+upload first.
+
+* Both statements uploaded: the line is suggested as **Transfer to ...**.
+  **Confirm match** links both lines.
+* Only one uploaded: Ledgerax recognises the IBAN of your other account, or
+  you open **Transfer between your own accounts**, pick the account and click
+  **Book as transfer**. The other line is suggested once its statement is in.
+
+While one side is missing, a grey bar says how much is **in transit**.
+Check: the bar is gone once both sides are linked.
+
+Both accounts must be registered under [Bank accounts](#bank-accounts), with
+their IBAN.
+
+## Is anything missing?
+
+With one bank account picked, a bar compares the **bank balance** of the latest
+statement with **your books** on that day:
+
+| Message | What it means |
+|---|---|
+| Agrees | The books equal the bank |
+| On track | The difference is the lines or expenses you still have to match |
+| Statement lines missing or doubled | The balance changed by more or less than the lines you uploaded: upload the period in between |
+| Not explained | Often the opening balance isn't booked yet, or a payment was booked by hand |
+
+*Recent uploads* shows the same per file under **Closing balance**: the first
+one is the **starting point**, later ones say **No lines missing** or how much is
+missing. A CSV without a balance shows **Add balance**: type the balance from
+your online banking and its date, and click **Save**.
 
 ## Rules
 
@@ -117,9 +169,8 @@ and pick that ledger account.
 
 ## What to check
 
-* The top of the screen shows the **balance in the books** next to the total of
-  the imported lines. The balance in the books should agree with the balance in
-  your banking app once every line is matched.
+* The balance bar says **Agrees** once every line is matched.
+* Nothing is left in transit, unless a transfer is really still under way.
 * One bank line can pay several invoices, and one invoice can be paid in
   parts. A customer who pays an invoice minus a credit note: link the credit
   note first, then the invoice.
@@ -127,10 +178,12 @@ and pick that ledger account.
 ## Sample statements (test environments only)
 
 On development and staging the upload page has a **Sample statements** card
-that writes CSV files in the ING, Rabobank, ABN AMRO, bunq and Knab layouts
+that writes files in the ING, Rabobank, ABN AMRO, bunq and Knab layouts
 paying what the active company has open now, including some deliberately
 harder lines (part payments, missing invoice numbers, bank charges, an unknown
-sender). Pick the bank account first so the files carry its IBAN. The card is
+sender). Pick the bank account first so the files carry its IBAN, and the format: CSV, or
+CAMT.053 or MT940 with balances. With balances, upload one file before you
+download the next. The card is
 never shown in production.
 
 Another bank? Download the **Ledgerax CSV template** from the upload page and

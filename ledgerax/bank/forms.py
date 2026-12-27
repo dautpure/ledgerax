@@ -7,9 +7,10 @@ from typing import Any, ClassVar
 from django import forms
 
 from ledgerax.bank.csv_import import looks_like_iban, normalise_iban
-from ledgerax.bank.models import BankAccount, BankRule
+from ledgerax.bank.models import BankAccount, BankImport, BankRule
+from ledgerax.bank.statement_files import EXTENSIONS
 from ledgerax.books.models import LedgerAccount
-from ledgerax.web.forms import StyledFormMixin
+from ledgerax.web.forms import DateInput, StyledFormMixin
 
 #: Largest statement file accepted (5 MB is years of lines).
 MAX_UPLOAD = 5 * 1024 * 1024
@@ -84,13 +85,12 @@ class BankAccountForm(StyledFormMixin, forms.ModelForm):
 
 
 class UploadForm(StyledFormMixin, forms.Form):
-    """Upload a CSV bank statement."""
+    """Upload a bank statement."""
 
     bank_account = forms.ModelChoiceField(queryset=BankAccount.objects.none(), empty_label=None)
     file = forms.FileField(
-        label="CSV file",
-        help_text="The CSV export from your bank (ING, Rabobank, ABN AMRO, bunq, Knab) "
-        "or the Ledgerax template.",
+        label="Statement file",
+        help_text="CAMT.053, MT940 or CSV from your bank, or the Ledgerax template.",
     )
 
     def __init__(self, *args: Any, company: Any, **kwargs: Any) -> None:
@@ -98,7 +98,7 @@ class UploadForm(StyledFormMixin, forms.Form):
         self.fields["bank_account"].queryset = BankAccount.objects.filter(  # type: ignore[attr-defined]
             company=company, is_active=True
         )
-        self.fields["file"].widget.attrs["accept"] = ".csv,.txt,text/csv"
+        self.fields["file"].widget.attrs["accept"] = ",".join(EXTENSIONS)
 
     def clean_file(self) -> Any:
         """Refuse very large files.
@@ -115,11 +115,32 @@ class UploadForm(StyledFormMixin, forms.Form):
         return f
 
 
+class ClosingBalanceForm(StyledFormMixin, forms.ModelForm):
+    """The bank's balance at the end of an uploaded statement."""
+
+    class Meta:
+        model = BankImport
+        fields: ClassVar = ["closing_balance", "closing_date"]
+        labels: ClassVar = {"closing_balance": "Closing balance", "closing_date": "On date"}
+        help_texts: ClassVar = {
+            "closing_balance": "As shown in your online banking; use a minus when overdrawn.",
+            "closing_date": "The balance at the end of this day.",
+        }
+        widgets: ClassVar = {"closing_date": DateInput()}
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.required = True
+
+
 class LedgerLinkForm(StyledFormMixin, forms.Form):
     """Book (part of) a bank line straight to a ledger account, optionally as a rule."""
 
     ledger_account = forms.ModelChoiceField(
-        queryset=LedgerAccount.objects.none(), label="Book to account"
+        queryset=LedgerAccount.objects.none(),
+        label="Book to account",
+        help_text="Pick another of your bank accounts to book a transfer; it is counted once.",
     )
     amount = forms.DecimalField(
         max_digits=18,

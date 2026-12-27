@@ -58,6 +58,12 @@
   {% if not panel.best and not panel.rule %}<p class="rounded-lg bg-neutral-50 px-4 py-3 text-sm text-neutral-600">No open invoice, bill, expense or VAT return fits this line, and no rule applies.</p>{% endif %}
 
   {% if can_write %}
+  {% if panel.own_accounts %}
+  <details class="border-t border-neutral-100 pt-4">
+    <summary class="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold">Transfer between your own accounts {% icon 'chevrons' 'size-3.5 text-neutral-400' %}</summary>
+    <div class="mt-3">{% include "bank/_transfer_form.html" with own_accounts=panel.own_accounts in_panel=True %}</div>
+  </details>
+  {% endif %}
   <details class="border-t border-neutral-100 pt-4" {% if not panel.best and not panel.rule %}open{% endif %}>
     <summary class="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold">Book to an account instead {% icon 'chevrons' 'size-3.5 text-neutral-400' %}</summary>
     <form method="post" action="{% url 'bank:link_ledger' tx.pk %}" class="mt-3 space-y-3">{% csrf_token %}{% include "bank/_match_next.html" %}

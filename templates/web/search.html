@@ -1,0 +1,43 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Search{% endblock %}
+{% block crumb %}Search{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="page-title">Search</h1>
+  <p class="page-subtitle">Bank lines, {% if sales %}invoices, credit notes, {% endif %}bills and expenses of {{ tenant.company.name }}, and the help pages.</p>
+</div>
+<form method="get" class="relative mb-6 max-w-2xl" role="search">
+  <label for="search-q" class="sr-only">Search</label>
+  <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-neutral-400">{% icon 'search' 'size-4' %}</span>
+  <input id="search-q" type="search" name="q" value="{{ query }}" placeholder="Name, number, reference or amount" class="input pl-9" {% if not query %}autofocus{% endif %}>
+</form>
+{% if query %}
+<div class="space-y-6">
+  {% for g in groups %}
+  <section class="card overflow-hidden">
+    <div class="card-header"><h2 class="card-title">{{ g.title }} ({{ g.count }})</h2>{% if g.count > g.hits|length %}{% if g.more_url %}<a href="{{ g.more_url }}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Show all</a>{% else %}<span class="text-xs text-neutral-500">Newest {{ g.hits|length }} shown</span>{% endif %}{% endif %}</div>
+    <ul class="divide-y divide-neutral-100">
+      {% for h in g.hits %}
+      <li><a href="{{ h.url }}" class="grid grid-cols-[6rem_minmax(0,1fr)_8rem_8rem] items-center gap-3 px-5 py-3 text-sm hover:bg-neutral-50">
+        <span class="text-neutral-600 tabular-nums">{{ h.date|date:"d-m-Y" }}</span>
+        <span class="min-w-0"><span class="block truncate font-medium text-neutral-900">{{ h.title }}</span>{% if h.note %}<span class="block truncate text-xs text-neutral-500">{{ h.note }}</span>{% endif %}</span>
+        <span class="num font-medium">{{ h.amount|eur }}</span>
+        <span class="text-right">{% if h.status %}<span class="badge {{ h.status|status_badge }}">{{ h.status|capfirst }}</span>{% endif %}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  {% if help_hits %}
+  <section class="card overflow-hidden">
+    <div class="card-header"><h2 class="card-title">Help and academy</h2><a href="{% url 'help:index' %}?q={{ query|urlencode }}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Search help only</a></div>
+    <ul class="divide-y divide-neutral-100">{% for hit in help_hits %}<li><a href="{{ hit.document.url }}" class="block px-5 py-3 text-sm hover:bg-neutral-50"><span class="font-medium text-neutral-900">{{ hit.document.title }}</span><span class="mt-0.5 block truncate text-xs text-neutral-500">{{ hit.snippet|safe }}</span></a></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+  {% if not groups and not help_hits %}
+  <div class="card empty"><span class="empty-icon">{% icon 'search' 'size-5' %}</span><p class="mt-4 text-sm font-semibold">Nothing found for “{{ query }}”</p><p class="mt-1 text-sm text-neutral-500">Try part of a name, an invoice number, or an amount such as 1.149,50. Only {{ tenant.company.name }} is searched.</p></div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

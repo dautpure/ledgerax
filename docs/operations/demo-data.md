@@ -29,10 +29,12 @@ or privately. All of it is posted to the ledger, so the dashboard, the trial
 balance and the VAT quarters show real figures.
 
 `ledgerax/demo/bank_demo.py` then finalises the VAT quarters that have
-ended, imports an ING-style bank statement with the customer receipts,
+ended, imports a CAMT.053 bank statement with the customer receipts,
 supplier payments, expenses, bank charges and the VAT payment, and presses
-*Run auto-match* once, and then uploads a newer file without matching it, so there
-are suggestions to confirm. A few lines stay unmatched on purpose. The holding and the
+*Run auto-match* once, and then uploads a newer MT940 file without matching it, so there
+are suggestions to confirm. A savings account with its own statement shows one
+finished transfer and one still in transit. The statement balances agree with
+the books once every line is matched. A few lines stay unmatched on purpose. The holding and the
 first operating B.V. form a VAT unity.
 
 `ledgerax/demo/attachments_demo.py` attaches small generated PDFs (marked

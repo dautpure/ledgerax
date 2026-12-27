@@ -8,20 +8,25 @@ Match button.
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
+from django.contrib.contenttypes.models import ContentType
 from django.db.models import Count, Max, Q, QuerySet, Sum
 from django.http import QueryDict
 from django.urls import reverse
 from django.utils.dateparse import parse_date
 
+from ledgerax.attachments.models import Attachment
 from ledgerax.bank import services
 from ledgerax.bank.csv_import import StatementError, parse_amount
 from ledgerax.bank.models import BankAccount, BankImport, BankTransaction
+from ledgerax.books.models import LedgerAccount
 from ledgerax.books.reports import balance_of
 from ledgerax.core.money import ZERO
+from ledgerax.purchases.models import Expense
 from ledgerax.tenancy.models import Company
 
 #: Status tabs above the bank lines.
@@ -55,6 +60,22 @@ def _date(value: str | None) -> dt.date | None:
         return parse_date(value or "")
     except ValueError:
         return None
+
+
+def typed_amount(text: str) -> Decimal | None:
+    """Read a search text as an amount.
+
+    Args:
+        text: What the user typed, e.g. ``1.149,50``.
+
+    Returns:
+        The amount, or None if it isn't one.
+    """
+    try:
+        amount = parse_amount(text)
+    except StatementError:
+        return None
+    return amount if amount.is_finite() and abs(amount) < Decimal(10) ** 16 else None
 
 
 @dataclass(frozen=True)
@@ -126,13 +147,9 @@ class LineFilter:
                 | Q(description__icontains=self.q)
                 | Q(reference__icontains=self.q)
             )
-            try:
-                amount = parse_amount(self.q)
-            except StatementError:
-                pass
-            else:
-                if amount.is_finite() and abs(amount) < Decimal(10) ** 16:
-                    found |= Q(amount__in=[amount, -amount])
+            amount = typed_amount(self.q)
+            if amount is not None:
+                found |= Q(amount__in=[amount, -amount])
             lines = lines.filter(found)
         return lines
 
@@ -181,7 +198,11 @@ def overview(company: Company, lines: QuerySet[BankTransaction]) -> Overview:
     Returns:
         The totals.
     """
-    todo = list(lines.exclude(status=_MATCHED).prefetch_related("matches"))
+    todo = list(
+        lines.exclude(status=_MATCHED)
+        .select_related("bank_account", "company")
+        .prefetch_related("matches")
+    )
     done = lines.filter(status=_MATCHED).aggregate(n=Count("id"), total=Sum("amount"))
     return Overview(
         open_count=len(todo),
@@ -234,6 +255,12 @@ def describe(s: services.Suggestion) -> SuggestedDocument:
     if s.kind == "receipt":
         url = reverse("receipts:review", args=[doc.pk])
         return SuggestedDocument(s, "receipt", url, doc.receipt_date, "Booked")
+    if s.kind == "transfer":
+        url = reverse("bank:transaction", args=[doc.pk])
+        return SuggestedDocument(s, "other line", url, doc.date, doc.description or "Bank line")
+    if s.kind == "own_account":
+        note = "Its statement isn't uploaded yet, or that line is older"
+        return SuggestedDocument(s, "accounts", reverse("bank:accounts"), None, note)
     url = reverse("books:vat_period", args=[doc.year, doc.quarter])
     return SuggestedDocument(s, "VAT return", url, doc.due_date, doc.get_status_display())
 
@@ -291,6 +318,203 @@ def account_cards(company: Company) -> list[AccountCard]:
         .select_related("ledger_account")
         .order_by("-is_active", "name", "id")
     ]
+
+
+@dataclass(frozen=True)
+class BalanceCheck:
+    """Whether the imported lines explain the balance the bank reports.
+
+    Attributes:
+        balance: Closing balance according to the bank.
+        date: Its date.
+        gap: Amount of the lines missing since the previous balance (negative
+            when lines are there twice); None for the first balance, which is
+            the starting point.
+    """
+
+    balance: Decimal
+    date: dt.date
+    gap: Decimal | None
+
+
+def balance_checks(company: Company) -> dict[int, BalanceCheck]:
+    """Compare every closing balance with the one before it, per bank account.
+
+    The balance may only change by the lines in between. A later line of the
+    closing day itself, brought in by a newer upload, is not counted: the bank
+    couldn't know it yet.
+
+    Args:
+        company: The company.
+
+    Returns:
+        ``{upload id: check}`` for the uploads with a closing balance.
+    """
+    known: dict[int, list[BankImport]] = {}
+    for upload in BankImport.objects.filter(
+        company=company, closing_balance__isnull=False, closing_date__isnull=False
+    ).order_by("closing_date", "id"):
+        known.setdefault(upload.bank_account_id, []).append(upload)
+    moves: dict[int, list[tuple[dt.date, int, Decimal]]] = {}
+    for account, date, source, total in (
+        BankTransaction.objects.filter(company=company, bank_account__in=known)
+        .order_by()
+        .values_list("bank_account", "date", "bank_import")
+        .annotate(total=Sum("amount"))
+    ):
+        moves.setdefault(account, []).append((date, source or 0, total))
+    out = {}
+    for account, uploads in known.items():
+        previous: tuple[Decimal, Decimal] | None = None
+        for upload in uploads:
+            closing, day = upload.closing_balance, upload.closing_date
+            assert closing is not None and day is not None  # noqa: S101 - filtered above
+            moved = sum(
+                (
+                    total
+                    for date, source, total in moves.get(account, [])
+                    if date < day or (date == day and source <= upload.pk)
+                ),
+                ZERO,
+            )
+            gap = None if previous is None else (closing - previous[0]) - (moved - previous[1])
+            out[upload.pk] = BalanceCheck(closing, day, gap)
+            previous = (closing, moved)
+    return out
+
+
+def known_balance(account: BankAccount) -> tuple[Decimal, dt.date | None]:
+    """What the uploaded statements say is on a bank account now.
+
+    Args:
+        account: The bank account.
+
+    Returns:
+        The latest closing balance plus every line after it, and the date of
+        that closing balance; just the sum of the lines and None when no
+        closing balance is known.
+    """
+    total = BankTransaction.objects.filter(bank_account=account).aggregate(t=Sum("amount"))["t"]
+    latest = (
+        BankImport.objects.filter(
+            bank_account=account, closing_balance__isnull=False, closing_date__isnull=False
+        )
+        .order_by("-closing_date", "-id")
+        .first()
+    )
+    if latest is None or latest.closing_balance is None:
+        return total or ZERO, None
+    newer = BankTransaction.objects.filter(bank_account=account).filter(
+        Q(date__gt=latest.closing_date) | Q(date=latest.closing_date, bank_import__gt=latest.pk)
+    )
+    balance = latest.closing_balance + (newer.aggregate(t=Sum("amount"))["t"] or ZERO)
+    return balance, latest.closing_date
+
+
+@dataclass(frozen=True)
+class BooksCheck:
+    """The bank's latest balance next to the books on the same day.
+
+    Attributes:
+        bank: Balance according to the bank.
+        date: Its date.
+        books: Balance of the ledger account on that date.
+        to_match: Lines up to that date that are not linked yet.
+        expenses: Expenses paid from this account that are in the books
+            already but not linked to a bank line. Linking one books nothing,
+            so their lines are in ``to_match`` and in ``books``.
+        missing: Amount of statement lines missing since the balance before.
+    """
+
+    bank: Decimal
+    date: dt.date
+    books: Decimal
+    to_match: Decimal
+    expenses: Decimal
+    missing: Decimal
+
+    @property
+    def unexplained(self) -> Decimal:
+        """Difference left once every line and expense is matched; zero when all agrees."""
+        return self.bank - self.books - self.to_match - self.expenses
+
+
+def books_check(account: BankAccount, checks: dict[int, BalanceCheck]) -> BooksCheck | None:
+    """Compare the books with the latest closing balance of a bank account.
+
+    Args:
+        account: The bank account.
+        checks: From :func:`balance_checks`.
+
+    Returns:
+        The comparison, or None while no closing balance is known.
+    """
+    latest = (
+        BankImport.objects.filter(bank_account=account, pk__in=checks)
+        .order_by("-closing_date", "-id")
+        .first()
+    )
+    if latest is None:
+        return None
+    check = checks[latest.pk]
+    todo = (
+        BankTransaction.objects.filter(bank_account=account, date__lte=check.date)
+        .exclude(status=_MATCHED)
+        .prefetch_related("matches")
+    )
+    expenses = ZERO
+    if account.ledger_account.system_key == "bank":  # the account expenses are booked to
+        found = Expense.objects.filter(
+            company=account.company_id,
+            paid_from=Expense.PaidFrom.BANK,
+            reversal_entry__isnull=True,
+            journal_entry__isnull=False,
+            bank_matches__isnull=True,
+            date__lte=check.date,
+        ).aggregate(total=Sum("gross_amount"))
+        expenses = found["total"] or ZERO
+    return BooksCheck(
+        bank=check.balance,
+        date=check.date,
+        books=balance_of(account.ledger_account, check.date),
+        to_match=sum((tx.remaining for tx in todo), ZERO),
+        expenses=expenses,
+        missing=check.gap or ZERO,
+    )
+
+
+def in_transit(company: Company) -> tuple[LedgerAccount, Decimal] | None:
+    """Transfers between own accounts of which only one side is booked.
+
+    Args:
+        company: The company.
+
+    Returns:
+        The *Money in transit* account and the amount on it, or None when it is zero.
+    """
+    account = LedgerAccount.objects.filter(company=company, system_key="transit").first()
+    if account is None:
+        return None
+    amount = balance_of(account)
+    return (account, abs(amount)) if amount else None
+
+
+def upload_files(uploads: Iterable[BankImport]) -> dict[int, int]:
+    """Attachment id of the original file per upload.
+
+    Args:
+        uploads: Uploads on the page.
+
+    Returns:
+        ``{upload id: attachment id}``; older uploads have no file.
+    """
+    return dict(
+        Attachment.objects.filter(
+            content_type=ContentType.objects.get_for_model(BankImport),
+            object_id__in=[u.pk for u in uploads],
+            removed_at__isnull=True,
+        ).values_list("object_id", "pk")
+    )
 
 
 def upload_history(company: Company, limit: int = 20) -> QuerySet[BankImport]:

@@ -82,7 +82,7 @@ def setup_steps(company: Company, member_count: int, invoices: int = 0) -> list[
         ),
         SetupStep(
             "Upload a bank statement",
-            "Import your bank's CSV and link payments to invoices and bills.",
+            "Upload your bank statement and link payments to invoices and bills.",
             BankTransaction.objects.filter(company=company).exists(),
             url_name="bank:upload",
         ),

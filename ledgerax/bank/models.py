@@ -71,9 +71,20 @@ class BankImport(TenantModel):
         rows_total: Lines in the file.
         rows_new: Lines added.
         rows_duplicate: Lines skipped because they were imported before.
+        file_format: CSV, CAMT.053 or MT940.
+        closing_balance: Balance at the bank after the last line, from the
+            file or typed by the user; None when unknown.
+        closing_date: Date of that balance.
         created_by: Who uploaded it.
         created_at: When.
     """
+
+    class Format(models.TextChoices):
+        """File formats."""
+
+        CSV = "csv", "CSV"
+        CAMT = "camt", "CAMT.053"
+        MT940 = "mt940", "MT940"
 
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="+")
     bank_account = models.ForeignKey(BankAccount, on_delete=models.CASCADE, related_name="imports")
@@ -81,6 +92,11 @@ class BankImport(TenantModel):
     rows_total = models.PositiveIntegerField(default=0)
     rows_new = models.PositiveIntegerField(default=0)
     rows_duplicate = models.PositiveIntegerField(default=0)
+    file_format = models.CharField(
+        max_length=5, choices=Format.choices, default=Format.CSV, db_default=Format.CSV
+    )
+    closing_balance = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    closing_date = models.DateField(null=True, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -191,6 +207,11 @@ class BankMatch(TenantModel):
         journal_entry: Posting of the payment (none for an expense already
             booked against this bank account).
         description: Booking text for direct ledger bookings.
+        transfer_account: The company's other bank account, when this is a
+            transfer between own accounts. Both sides are booked to *Money in
+            transit*, so the transfer counts once.
+        other_side: The link of the bank line on the other account, once that
+            line is there too.
         is_auto: True if found by a Match button rather than linked by hand.
         created_by: Who linked it.
         created_at: When.
@@ -241,6 +262,12 @@ class BankMatch(TenantModel):
         JournalEntry, null=True, blank=True, on_delete=models.RESTRICT, related_name="+"
     )
     description = models.CharField(max_length=200, blank=True)
+    transfer_account = models.ForeignKey(
+        BankAccount, null=True, blank=True, on_delete=models.RESTRICT, related_name="+"
+    )
+    other_side = models.OneToOneField(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     is_auto = models.BooleanField(default=False)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
@@ -310,6 +337,8 @@ class BankMatch(TenantModel):
     @property
     def target_label(self) -> str:
         """Readable name of the target."""
+        if self.transfer_account is not None:
+            return f"transfer {'to' if self.amount < 0 else 'from'} {self.transfer_account}"
         if self.kind == self.Kind.VAT:
             return f"VAT return {self.vat_period}"
         if self.kind == self.Kind.BILL and self.bill is not None:

@@ -9,7 +9,11 @@ document:
 * expense paid from the bank: already booked against the bank when entered,
   so the link only records which bank line it was (no new posting);
 * VAT quarter: debit (or credit for a refund) the VAT settlement account;
-* ledger account: bank charges, interest, tax, transfers between own accounts.
+* ledger account: bank charges, interest, tax;
+* transfer between the company's own bank accounts: each side books its bank
+  account against *Money in transit*, so the transfer counts once, whichever
+  statement is uploaded first, and the transit account returns to zero when
+  both sides are in.
 
 Removing a link reverses its posting and opens the document again.
 
@@ -22,16 +26,20 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 
-from ledgerax.bank.csv_import import ParsedLine, fingerprints, normalise_iban, parse_csv
+from ledgerax.attachments import services as attachments
+from ledgerax.bank.csv_import import ParsedLine, fingerprints, normalise_iban
 from ledgerax.bank.models import BankAccount, BankImport, BankMatch, BankRule, BankTransaction
+from ledgerax.bank.statement_files import EXTENSIONS, Statement, read_statement
 from ledgerax.books.chart import ensure_chart, system_account
 from ledgerax.books.models import JournalEntry, LedgerAccount, VatPeriod
 from ledgerax.books.posting import Line, PostingError, post_entry, reverse_entry
@@ -44,6 +52,16 @@ from ledgerax.tenancy.models import Company
 
 if TYPE_CHECKING:
     from ledgerax.users.models import User
+
+
+#: Statement files the attachments store doesn't take from other screens.
+STATEMENT_TYPES: attachments.FileTypes = {
+    ".940": ("text/plain", ()),
+    ".mt940": ("text/plain", ()),
+    ".sta": ("text/plain", ()),
+    ".swi": ("text/plain", ()),
+    ".zip": ("application/zip", (b"PK\x03\x04",)),
+}
 
 
 class BankError(ValueError):
@@ -84,11 +102,59 @@ class ImportResult:
         bank_import: The stored upload.
         new: Lines added.
         duplicates: Lines skipped because they were already imported.
+        gap: What the file's lines fall short of its own balances.
     """
 
     bank_import: BankImport
     new: int
     duplicates: int
+    gap: Decimal = ZERO
+
+
+def _from_other_format(
+    bank_account: BankAccount,
+    lines: list[ParsedLine],
+    prints: list[str],
+    existing: set[str],
+    file_format: str,
+) -> list[bool]:
+    """Spot lines that were imported before from a file in another format.
+
+    The same payment has different texts in a CSV and in a CAMT or MT940
+    file, so its fingerprint differs. Per date and amount, as many lines are
+    taken to be the same as the other formats already brought in.
+
+    Args:
+        bank_account: The account.
+        lines: Parsed lines.
+        prints: Fingerprint per line.
+        existing: Those already imported.
+        file_format: Format of this file.
+
+    Returns:
+        Per line, whether it was imported before, by fingerprint or as above.
+    """
+    known = [fp in existing for fp in prints]
+    dates = [ln.date for ln in lines]
+    if not dates:
+        return known
+    seen: Counter[tuple[dt.date, Decimal]] = Counter(
+        BankTransaction.objects.filter(
+            bank_account=bank_account,
+            bank_import__isnull=False,
+            date__range=(min(dates), max(dates)),
+        )
+        .exclude(bank_import__file_format=file_format)
+        .exclude(fingerprint__in=existing)
+        .values_list("date", "amount")
+    )
+    out = []
+    for ln, is_known in zip(lines, known, strict=True):
+        same = not is_known and seen[(ln.date, ln.amount)] > 0
+        if same:
+            seen[(ln.date, ln.amount)] -= 1
+        out.append(is_known or same)
+    return out
 
 
 def import_lines(
@@ -96,6 +162,9 @@ def import_lines(
     lines: list[ParsedLine],
     file_name: str,
     user: User | None = None,
+    *,
+    statement: Statement | None = None,
+    data: bytes | None = None,
 ) -> ImportResult:
     """Store parsed statement lines, skipping lines imported before.
 
@@ -104,6 +173,8 @@ def import_lines(
         lines: Parsed lines.
         file_name: Name of the uploaded file.
         user: Who uploads.
+        statement: Format and balances of the file the lines came from.
+        data: The file itself, kept as proof for the legal retention period.
 
     Returns:
         What was added.
@@ -117,13 +188,17 @@ def import_lines(
         raise BankError(
             f"This statement is for {', '.join(sorted(own))}, not for {bank_account} ({iban})."
         )
+    if len(own) > 1:
+        raise BankError("This file has lines of several bank accounts. Export one at a time.")
     company = bank_account.company
+    file_format = statement.format if statement else BankImport.Format.CSV
     prints = fingerprints(lines)
     existing = set(
         BankTransaction.objects.filter(
             bank_account=bank_account, fingerprint__in=prints
         ).values_list("fingerprint", flat=True)
     )
+    skip = _from_other_format(bank_account, lines, prints, existing, file_format)
     with transaction.atomic():
         upload = BankImport.objects.create(
             account_id=company.account_id,
@@ -131,6 +206,9 @@ def import_lines(
             bank_account=bank_account,
             file_name=file_name[:200],
             rows_total=len(lines),
+            file_format=file_format,
+            closing_balance=statement.closing_balance if statement else None,
+            closing_date=statement.closing_date if statement else None,
             created_by=user,
         )
         new = [
@@ -147,8 +225,8 @@ def import_lines(
                 reference=ln.reference,
                 fingerprint=fp,
             )
-            for ln, fp in zip(lines, prints, strict=True)
-            if fp not in existing
+            for ln, fp, seen in zip(lines, prints, skip, strict=True)
+            if not seen
         ]
         BankTransaction.objects.bulk_create(new)
         upload.rows_new = len(new)
@@ -157,19 +235,43 @@ def import_lines(
         if not iban and len(own) == 1:
             bank_account.iban = own.pop()
             bank_account.save(update_fields=["iban"])
+        if data is not None:
+            _keep_file(upload, data, file_name, user)
         audit.record(
             "bank.import",
             obj=upload,
             summary=f"Imported {upload.rows_new} bank lines into {bank_account}",
             changes={"new": upload.rows_new, "duplicates": upload.rows_duplicate},
         )
-    return ImportResult(upload, upload.rows_new, upload.rows_duplicate)
+    gap = statement.gap if statement else ZERO
+    return ImportResult(upload, upload.rows_new, upload.rows_duplicate, gap)
+
+
+def _keep_file(upload: BankImport, data: bytes, file_name: str, user: User | None) -> None:
+    """Keep the statement file itself as an attachment of the upload.
+
+    Args:
+        upload: The upload.
+        data: The file's bytes.
+        file_name: Its name.
+        user: Who uploaded it.
+    """
+    name = file_name or "statement"
+    if not name.lower().endswith(EXTENSIONS):
+        name += {"camt": ".xml", "mt940": ".940"}.get(upload.file_format, ".csv")
+    attachments.add(
+        upload,
+        [SimpleUploadedFile(name[-200:], data)],
+        user,
+        f"Bank statement {upload.bank_account}"[:200],
+        extra_types=STATEMENT_TYPES,
+    )
 
 
 def import_statement(
     bank_account: BankAccount, data: bytes, file_name: str, user: User | None = None
 ) -> ImportResult:
-    """Read a CSV statement and store its new lines.
+    """Read a statement (CSV, CAMT.053, MT940 or zip), store its new lines and keep the file.
 
     Args:
         bank_account: The account the statement belongs to.
@@ -184,11 +286,17 @@ def import_statement(
         StatementError: If the file can't be read.
         BankError: If the file belongs to another IBAN.
     """
-    return import_lines(bank_account, parse_csv(data), file_name, user)
+    statement = read_statement(data)
+    return import_lines(
+        bank_account, statement.lines, file_name, user, statement=statement, data=data
+    )
 
 
 def delete_import(upload: BankImport, user: User | None = None) -> int:
     """Remove an upload and its lines, if none of them is linked yet.
+
+    The file itself stays in storage for the retention period, like every
+    removed attachment.
 
     Args:
         upload: The upload.
@@ -204,6 +312,8 @@ def delete_import(upload: BankImport, user: User | None = None) -> int:
         raise BankError("Some lines of this upload are linked. Remove those links first.")
     with transaction.atomic():
         count, _ = upload.transactions.all().delete()
+        for att in attachments.for_record(upload):
+            attachments.withdraw(att, "statement upload deleted")
         audit.record("bank.import_delete", obj=upload, summary=f"Deleted upload {upload}")
         upload.delete()
     return count
@@ -660,8 +770,9 @@ def link_ledger(
 ) -> BankMatch:
     """Book (part of) a bank line straight to a ledger account.
 
-    For bank charges, interest, tax payments, salary, loans and transfers
-    between the company's own accounts. Costs with VAT are better entered as
+    For bank charges, interest, tax payments, salary and loans. The ledger
+    account of another own bank account is booked as a transfer
+    (:func:`link_transfer`). Costs with VAT are better entered as
     an expense or bill and linked from there, so the VAT is reclaimed.
 
     Args:
@@ -682,6 +793,9 @@ def link_ledger(
         raise BankError("Pick an active account of this company.")
     if account.pk == tx.bank_account.ledger_account_id:
         raise BankError("Pick an account other than this bank account itself.")
+    own = BankAccount.objects.filter(company_id=tx.company_id, ledger_account=account).first()
+    if own is not None:  # booking the bank account directly would count its own statement twice
+        return link_transfer(tx, own, amount=amount, user=user, auto=auto)
     with transaction.atomic():
         tx = _lock(tx)
         remaining = tx.remaining
@@ -700,8 +814,178 @@ def link_ledger(
         )
 
 
+@dataclass(frozen=True)
+class TransferSide:
+    """A bank line that may be the other side of a transfer between own accounts.
+
+    Attributes:
+        tx: The line on the other account.
+        match: Its link, if that side is booked already.
+        direct: That link was booked straight to this account's ledger
+            account (before Ledgerax used *Money in transit*), so this side
+            is in the books as well.
+    """
+
+    tx: BankTransaction
+    match: BankMatch | None = None
+
+    @property
+    def direct(self) -> bool:
+        """True when the other side's posting already covers this side."""
+        return self.match is not None and self.match.transfer_account_id is None
+
+
+def transfer_sides(company: Company, tx: BankTransaction | None = None) -> list[TransferSide]:
+    """Bank lines still waiting for the other side of a transfer.
+
+    Args:
+        company: The company.
+        tx: Only look at this line, if given.
+
+    Returns:
+        Lines without any link, transfers of which only one side is known,
+        and lines booked straight to another bank account.
+    """
+    accounts = dict(BankAccount.objects.filter(company=company).values_list("ledger_account", "id"))
+    if len(accounts) < 2:
+        return []
+    free = BankTransaction.objects.filter(
+        company=company, status=BankTransaction.Status.UNMATCHED
+    ).select_related("bank_account")
+    booked = BankMatch.objects.filter(
+        Q(transfer_account__isnull=False)
+        | Q(ledger_account__in=accounts, journal_entry__isnull=False),
+        transaction__company=company,
+        other_side__isnull=True,
+    ).select_related("transaction__bank_account", "ledger_account")
+    if tx is not None:
+        free, booked = free.filter(pk=tx.pk), booked.filter(transaction=tx)
+    return [TransferSide(line) for line in free] + [
+        TransferSide(m.transaction, m) for m in booked if m.amount == m.transaction.amount
+    ]
+
+
+def _fits(tx: BankTransaction, side: TransferSide) -> bool:
+    """Whether a line can be the other side of a transfer.
+
+    Args:
+        tx: The bank line, without links.
+        side: The candidate.
+
+    Returns:
+        True for the opposite amount on another account, unless that side is
+        already booked as a transfer with a third account.
+    """
+    if side.tx.bank_account_id == tx.bank_account_id or side.tx.amount != -tx.amount:
+        return False
+    if side.match is None:
+        return True
+    if side.direct:
+        return side.match.ledger_account_id == tx.bank_account.ledger_account_id
+    return side.match.transfer_account_id == tx.bank_account_id
+
+
+def link_transfer(
+    tx: BankTransaction,
+    account: BankAccount,
+    other: BankTransaction | None = None,
+    amount: Decimal | None = None,
+    user: User | None = None,
+    *,
+    auto: bool = False,
+) -> BankMatch:
+    """Book a bank line as a transfer to or from another own bank account.
+
+    Both sides are booked against *Money in transit*. With ``other`` both
+    lines are linked at once; without it the transfer waits until the other
+    account's statement is uploaded and that line is linked too.
+
+    Args:
+        tx: The bank line.
+        account: The company's other bank account.
+        other: The matching line on that account, if it is there already.
+        amount: Part of the line to book, when ``other`` isn't given.
+        user: Who links.
+        auto: True when found by a Match button.
+
+    Returns:
+        The link on ``tx``.
+
+    Raises:
+        BankError: If the accounts or amounts don't fit.
+    """
+    if account.company_id != tx.company_id or account.pk == tx.bank_account_id:
+        raise BankError("Pick another bank account of this company.")
+    if other is not None and other.bank_account_id != account.pk:
+        raise BankError("That line isn't on the chosen bank account.")
+    with transaction.atomic():
+        # Lock in a fixed order, so two people linking both sides can't block each other.
+        locked = {t.pk: _lock(t) for t in sorted((t for t in (tx, other) if t), key=lambda t: t.pk)}
+        tx = locked[tx.pk]
+        side = None
+        if other is not None:
+            side = next(iter(transfer_sides(tx.company, locked[other.pk])), None)
+            if side is None or tx.remaining != tx.amount or not _fits(tx, side):
+                raise BankError("These two lines don't form one transfer.")
+        value = _amount_for(tx, tx.remaining, amount if amount is not None else tx.remaining)
+        if side is not None and side.direct:  # booked in full on the other side
+            mine = _create(
+                tx,
+                BankMatch.Kind.LEDGER,
+                value,
+                None,
+                ledger_account=account.ledger_account,
+                transfer_account=account,
+                is_auto=auto,
+                created_by=user,
+            )
+        else:
+            mine = _transfer_side(tx, account, value, user, auto=auto)
+        if side is not None:
+            theirs = side.match or _transfer_side(
+                locked[side.tx.pk], tx.bank_account, side.tx.amount, user, auto=auto
+            )
+            theirs.other_side, mine.other_side = mine, theirs
+            theirs.save(update_fields=["other_side"])
+            mine.save(update_fields=["other_side"])
+    return mine
+
+
+def _transfer_side(
+    tx: BankTransaction, account: BankAccount, value: Decimal, user: User | None, *, auto: bool
+) -> BankMatch:
+    """Book one side of a transfer against *Money in transit*.
+
+    Args:
+        tx: The locked bank line.
+        account: The other bank account.
+        value: Signed amount.
+        user: Who links.
+        auto: True when found by a Match button.
+
+    Returns:
+        The link.
+    """
+    transit = system_account(tx.company, "transit")
+    text = f"Transfer {'to' if value < 0 else 'from'} {account}"[:200]
+    return _create(
+        tx,
+        BankMatch.Kind.LEDGER,
+        value,
+        _post(tx, transit, value, text, tx.reference[:40], user, description=text),
+        ledger_account=transit,
+        transfer_account=account,
+        description=text,
+        is_auto=auto,
+        created_by=user,
+    )
+
+
 def unlink(match: BankMatch, user: User | None = None) -> None:
     """Remove a link: reverse its posting and reopen the document.
+
+    When the other side of a transfer has no posting of its own (this link's
+    posting covers it), that link is removed as well.
 
     Args:
         match: The link.
@@ -709,6 +993,11 @@ def unlink(match: BankMatch, user: User | None = None) -> None:
     """
     with transaction.atomic():
         tx = _lock(match.transaction)
+        twin = match.other_side
+        if twin is not None and twin.journal_entry_id is None:
+            twin_tx = twin.transaction
+            twin.delete()
+            _refresh_tx(twin_tx)
         if match.journal_entry is not None:
             reverse_entry(
                 match.journal_entry,
@@ -838,6 +1127,8 @@ class OpenDocuments:
         receipts: Receipts booked as two or more unlinked bank-paid expenses,
             with their total.
         periods: Finalised VAT quarters with an open amount.
+        sides: Lines that may be the other side of a transfer, by amount.
+        own_accounts: The company's bank accounts with an IBAN.
     """
 
     invoices: list[tuple[Invoice, Decimal]]
@@ -845,6 +1136,8 @@ class OpenDocuments:
     expenses: dict[Decimal, list[Expense]]
     receipts: list[tuple[Any, int, Decimal]]
     periods: list[tuple[VatPeriod, Decimal]]
+    sides: dict[Decimal, list[TransferSide]]
+    own_accounts: list[BankAccount]
 
 
 def open_documents(company: Company) -> OpenDocuments:
@@ -865,7 +1158,12 @@ def open_documents(company: Company) -> OpenDocuments:
         bank_matches__isnull=True,
     ):
         expenses.setdefault(exp.gross_amount, []).append(exp)
+    sides: dict[Decimal, list[TransferSide]] = {}
+    for side in transfer_sides(company):
+        sides.setdefault(side.tx.amount, []).append(side)
     return OpenDocuments(
+        sides=sides,
+        own_accounts=list(BankAccount.objects.filter(company=company).exclude(iban="")),
         invoices=[
             (inv, invoice_open_amount(inv))
             for inv in Invoice.objects.filter(company=company, status=Invoice.Status.OPEN)
@@ -905,7 +1203,7 @@ def suggestions(
         Suggestions with a score above zero.
     """
     docs = docs or open_documents(tx.company)
-    out: list[Suggestion] = []
+    out = _transfer_suggestions(tx, docs)
     kind = Invoice.Kind.INVOICE if tx.amount > 0 else Invoice.Kind.CREDIT_NOTE
     for inv, open_amount in docs.invoices:
         if inv.kind != kind:
@@ -949,6 +1247,51 @@ def suggestions(
             )
     out.sort(key=lambda s: -s.score)
     return out[:limit]
+
+
+def _transfer_suggestions(tx: BankTransaction, docs: OpenDocuments) -> list[Suggestion]:
+    """Transfers between own accounts a bank line may be part of.
+
+    Args:
+        tx: The bank line.
+        docs: The company's open documents.
+
+    Returns:
+        Suggestions of kind ``transfer`` (the line on the other account is
+        there) or ``own_account`` (only the account number is recognised).
+    """
+    if tx.status != BankTransaction.Status.UNMATCHED:
+        return []
+    out = []
+    mine = normalise_iban(tx.bank_account.iban)
+    names = _words(tx.company.name)
+    for side in docs.sides.get(-tx.amount, []):
+        if not _fits(tx, side) or abs((side.tx.date - tx.date).days) > 5:
+            continue
+        theirs = normalise_iban(side.tx.bank_account.iban)
+        numbers = {tx.counterparty_iban, side.tx.counterparty_iban} - {""}
+        if numbers - {mine, theirs}:
+            continue  # one of the two names another account
+        if numbers or side.match is not None:
+            score, reason = 100, "amount and own account number match"
+        elif names and names <= _words(tx.counterparty_name):
+            score, reason = 90, "amount and your own name match"
+        else:
+            score, reason = 60, "opposite amount on your other account"
+        if side.match is not None and not numbers:
+            reason = "the other side of a booked transfer"
+        label = f"Transfer {'to' if tx.amount < 0 else 'from'} {side.tx.bank_account}"
+        out.append(Suggestion("transfer", side.tx, label, tx.amount, score, reason))
+    if not out and tx.counterparty_iban:
+        for account in docs.own_accounts:
+            if (
+                account.pk != tx.bank_account_id
+                and normalise_iban(account.iban) == tx.counterparty_iban
+            ):
+                label = f"Transfer {'to' if tx.amount < 0 else 'from'} {account}"
+                reason = "own account number"
+                out.append(Suggestion("own_account", account, label, tx.amount, 95, reason))
+    return out
 
 
 def _open_receipts(company: Company) -> list[tuple[Any, int, Decimal]]:
@@ -1017,15 +1360,41 @@ class Proposal:
     Attributes:
         suggestions: Documents scoring at least :data:`LIKELY`, best first.
         rule: The bank rule that applies, if any.
+        remaining: What is still to link on the line.
     """
 
     suggestions: list[Suggestion]
     rule: BankRule | None = None
+    remaining: Decimal = ZERO
 
     @property
     def found(self) -> bool:
         """True when there is a document or a rule to suggest."""
         return bool(self.suggestions or self.rule)
+
+    @property
+    def pick(self) -> tuple[str, int] | None:
+        """What ticking the line confirms: ``(kind, id)``.
+
+        None when the user has to look first, because two documents fit
+        equally well or the amount differs.
+        """
+        if self.suggestions:
+            best = self.suggestions[0]
+            tied = len(self.suggestions) > 1 and self.suggestions[1].score == best.score
+            if tied or best.open_amount != self.remaining:
+                return None
+            return best.kind, best.obj.pk  # type: ignore[attr-defined]
+        return ("rule", self.rule.pk) if self.rule else None
+
+    @property
+    def pick_label(self) -> str:
+        """What ticking the line links it to, in words."""
+        if self.pick is None:
+            return ""
+        if self.suggestions:
+            return self.suggestions[0].label
+        return str(self.rule.ledger_account) if self.rule else ""
 
 
 #: Lowest score shown as a suggestion in the list (the amount or number fits).
@@ -1063,7 +1432,7 @@ def proposals(company: Company, lines: Iterable[BankTransaction]) -> dict[int, P
         rule = None
         if tx.status == BankTransaction.Status.UNMATCHED:
             rule = next((r for r in rules if r.applies_to(tx)), None)
-        out[tx.pk] = Proposal(likely, rule)
+        out[tx.pk] = Proposal(likely, rule, tx.remaining)
     return out
 
 
@@ -1118,6 +1487,11 @@ def link_suggestion(
         return link_expense(tx, s.obj, user=user, auto=auto)  # type: ignore[arg-type]
     if s.kind == "receipt":
         return link_receipt(tx, s.obj, user=user, auto=auto)[-1]
+    if s.kind == "transfer":
+        other: BankTransaction = s.obj  # type: ignore[assignment]
+        return link_transfer(tx, other.bank_account, other, user=user, auto=auto)
+    if s.kind == "own_account":
+        return link_transfer(tx, s.obj, user=user, auto=auto)  # type: ignore[arg-type]
     return link_vat(tx, s.obj, user=user, auto=auto)  # type: ignore[arg-type]
 
 
@@ -1187,24 +1561,19 @@ def auto_match(
     rules = active_rules(company)
     used: set[tuple[str, int]] = set()
     for tx in _unlinked_lines(company, upload):
+        if ("transfer", tx.pk) in used:
+            continue  # linked a moment ago as the other side of a transfer
         best = [s for s in suggestions(tx) if s.score >= 90 and (s.kind, s.obj.pk) not in used]  # type: ignore[attr-defined]
         try:
             certain = best and (len(best) == 1 or best[0].score > best[1].score)
             if certain and _untouched(best[0]):
                 result.linked.append(link_suggestion(tx, best[0], user, auto=True))
-                used.add((best[0].kind, best[0].obj.pk))  # type: ignore[attr-defined]
+                if best[0].kind != "own_account":  # an account takes any number of transfers
+                    used.add((best[0].kind, best[0].obj.pk))  # type: ignore[attr-defined]
                 continue
             rule = next((r for r in rules if r.applies_to(tx)), None)
             if rule is not None:
-                result.linked.append(
-                    link_ledger(
-                        tx,
-                        rule.ledger_account,
-                        description=f"{rule.name}: {tx.description}"[:200],
-                        user=user,
-                        auto=True,
-                    )
-                )
+                result.linked.append(apply_rule(tx, rule, user, auto=True))
                 continue
         except (BankError, PostingError, IntegrityError):
             pass
@@ -1212,6 +1581,71 @@ def auto_match(
     if result.linked:
         audit.record("bank.match_all", summary=f"Auto-match linked {len(result.linked)} bank lines")
     return result
+
+
+def confirm_many(
+    company: Company, picks: Iterable[tuple[int, str, int]], user: User | None = None
+) -> MatchResult:
+    """Confirm the suggestions a user ticked in the list.
+
+    Each line is looked at again just before linking. It is skipped when its
+    suggestion is no longer the one the user saw.
+
+    Args:
+        company: The company.
+        picks: ``(bank line id, kind, id)`` of the suggestion shown; kind
+            ``rule`` for a bank rule.
+        user: Who confirms.
+
+    Returns:
+        The links made, and how many lines were skipped.
+    """
+    result = MatchResult([])
+    for tx_id, kind, obj_id in picks:
+        tx = (
+            BankTransaction.objects.filter(company=company, pk=tx_id)
+            .exclude(status=BankTransaction.Status.MATCHED)
+            .select_related("bank_account__ledger_account", "company")
+            .first()
+        )
+        if tx is None:
+            # The other side of a transfer ticked in the same go is done already.
+            if kind != "transfer" or not any(
+                m.other_side is not None and m.other_side.transaction_id == tx_id
+                for m in result.linked
+            ):
+                result.skipped += 1
+            continue
+        proposal = proposals(company, [tx])[tx.pk]
+        if proposal.pick != (kind, obj_id):
+            result.skipped += 1
+            continue
+        try:
+            if kind == "rule":
+                result.linked.append(apply_rule(tx, proposal.rule, user))  # type: ignore[arg-type]
+            else:
+                result.linked.append(link_suggestion(tx, proposal.suggestions[0], user))
+        except (BankError, PostingError, IntegrityError):
+            result.skipped += 1
+    return result
+
+
+def apply_rule(
+    tx: BankTransaction, rule: BankRule, user: User | None = None, *, auto: bool = False
+) -> BankMatch:
+    """Book a bank line to the account of a bank rule.
+
+    Args:
+        tx: The bank line.
+        rule: The rule.
+        user: Who applies it.
+        auto: True when done by a Match button.
+
+    Returns:
+        The link.
+    """
+    text = f"{rule.name}: {tx.description}"[:200]
+    return link_ledger(tx, rule.ledger_account, description=text, user=user, auto=auto)
 
 
 def _untouched(s: Suggestion) -> bool:
@@ -1223,6 +1657,8 @@ def _untouched(s: Suggestion) -> bool:
     Returns:
         True if the document is free.
     """
+    if s.kind in {"transfer", "own_account"}:
+        return True  # only lines still waiting for their other side are suggested
     return not s.obj.bank_matches.exists()  # type: ignore[attr-defined]
 
 

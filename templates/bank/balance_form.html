@@ -1,0 +1,15 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Closing balance{% endblock %}
+{% block crumb %}Closing balance{% endblock %}
+{% block content %}
+<div class="mb-6"><h1 class="page-title">Closing balance of {{ upload.file_name }}</h1><p class="page-subtitle">Ledgerax compares it with the balance before it, so you see at once when a bank line is missing.</p></div>
+<form method="post" class="card max-w-2xl">{% csrf_token %}
+  <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="sm:col-span-2">{% include "web/_form_errors.html" %}</div>
+    {% include "web/_field.html" with field=form.closing_balance %}
+    {% include "web/_field.html" with field=form.closing_date %}
+  </div>
+  <div class="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3.5"><a href="{% url 'bank:upload' %}" class="btn btn-secondary">Cancel</a><button class="btn btn-primary">Save</button></div>
+</form>
+{% endblock %}

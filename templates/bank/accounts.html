@@ -11,6 +11,7 @@
   {% if can_write %}<a href="{% url 'bank:account_create' %}" class="btn btn-primary">{% icon 'plus' 'size-4' %} Register bank account</a>{% endif %}
 </div>
 {% include "bank/_tabs.html" with tab="accounts" %}
+{% include "bank/_transit.html" %}
 <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>article]:bg-white [&>article]:shadow-card">
   {% for c in cards %}{% include "bank/_account_card.html" %}{% endfor %}
 </div>
