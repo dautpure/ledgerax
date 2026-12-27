@@ -43,6 +43,7 @@ from ledgerax.demo.payroll_demo import seed_company_payroll
 from ledgerax.demo.quotes_demo import seed_company_quotes
 from ledgerax.demo.receipts_demo import seed_company_receipts
 from ledgerax.demo.reminders_demo import seed_reminders
+from ledgerax.demo.reserve_demo import seed_reserve
 from ledgerax.demo.vat_correction_demo import seed_vat_correction
 from ledgerax.demo.vatschemes_demo import seed_kor_company, seed_oss_company
 from ledgerax.payroll.models import Employee
@@ -304,6 +305,10 @@ def _seed_account() -> DemoSummary:
         seed_company_attachments(company, owner)  # type: ignore[arg-type]
     # The receipt inbox: two to review (one by e-mail), two booked, one rejected.
     seed_company_receipts(sole, owner)  # type: ignore[arg-type]
+    # Last, when the profit is final. Tax money: too little on the savings account of
+    # one company, a virtual pot that is on track in the other.
+    seed_reserve(sole, owner, pot=False)  # type: ignore[arg-type]
+    seed_reserve(werk_bvs[0], owner, pot=True)  # type: ignore[arg-type]
     seed_process_lists(owner, account)  # type: ignore[arg-type]
     # Ledgerax's own monthly plan invoices to this customer (paid, open, overdue).
     seed_account_billing(account)  # type: ignore[arg-type]

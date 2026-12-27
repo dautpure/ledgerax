@@ -1,0 +1,1 @@
+{% if not reserve.target and not reserve.reserved %}<span class="badge badge-draft">Nothing to set aside</span>{% elif reserve.on_track %}<span class="badge badge-paid">On track</span>{% else %}<span class="badge badge-warning">Under-reserved</span>{% endif %}

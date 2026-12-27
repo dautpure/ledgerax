@@ -90,20 +90,28 @@ def test_dashboard_obligations_empty_state(client, two_tenants):
 def test_free_cash_and_actions():
     from decimal import Decimal
 
+    from ledgerax.reserves.services import Part, Reserve
     from ledgerax.web.figures import actions_needed, free_cash
 
     figures = {
         "bank": Decimal("47893.56"),
         "payable": {"open": Decimal("12707.55"), "overdue": Decimal("11751.46")},
         "receivable": {"open": Decimal("100"), "overdue": Decimal("0")},
-        "vat_payable": Decimal("4227.84"),
-        "vat_oss": Decimal("0"),
     }
-    cash = free_cash(figures)
-    assert cash.net == Decimal("30958.17")
-    assert free_cash({**figures, "vat_payable": Decimal("-50")}).vat_reserved == 0
-    # Unpaid one-stop-shop VAT is reserved too.
-    assert free_cash({**figures, "vat_oss": Decimal("100")}).net == Decimal("30858.17")
+
+    def reserve(vat, tax=Decimal("0"), moved=Decimal("0")):
+        """A reserve with these amounts."""
+        parts = [Part("vat", "VAT", "Q4 2026", vat, ""), Part("tax", "IB", "2026", tax, "")]
+        return Reserve(tuple(parts), Decimal("0"), moved, None, "IB/Zvw")
+
+    vat = Decimal("4227.84")
+    assert free_cash(figures, reserve(vat)).net == Decimal("30958.17")
+    assert free_cash(figures, reserve(vat, Decimal("5000"))).net == Decimal("25958.17")
+    # Money that already left the bank for the savings account is not taken off twice...
+    moved = free_cash(figures, reserve(vat, Decimal("5000"), Decimal("3000")))
+    assert (moved.set_aside, moved.net) == (Decimal("3000"), Decimal("28958.17"))
+    # ...and more savings than tax don't make free cash.
+    assert free_cash(figures, reserve(vat, moved=Decimal("9000"))).net == Decimal("35186.01")
     actions = actions_needed(figures, overdue_obligations=2)
     assert [a.link_text for a in actions] == ["Open calendar", "Review bills"]
     assert actions[1].text == "€ 11.751,46 in supplier bills is overdue"

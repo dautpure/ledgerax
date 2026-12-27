@@ -17,6 +17,7 @@ from ledgerax.books.reports import balance, vat_summary
 from ledgerax.core.money import ZERO
 from ledgerax.purchases.models import Bill
 from ledgerax.purchases.services import payables_summary
+from ledgerax.reserves.services import Reserve
 from ledgerax.sales.models import Invoice
 from ledgerax.sales.services import receivables_summary
 from ledgerax.tenancy.models import Company
@@ -72,33 +73,40 @@ class FreeCash:
     Attributes:
         bank: Bank balance per the ledger.
         payable: Open supplier bills.
-        vat_reserved: VAT to pay for the current quarter (zero for a refund),
-            plus unpaid one-stop-shop VAT.
-        net: ``bank - payable - vat_reserved``.
+        vat: All unpaid VAT, earlier quarters included (refunds left out).
+        tax: Income tax and Zvw, or Vpb, still to pay according to the estimate.
+        set_aside: Part of ``vat + tax`` that already left the bank balance for
+            the savings account, so it must not be taken off twice.
+        net: ``bank - payable - vat - tax + set_aside``.
     """
 
     bank: Decimal
     payable: Decimal
-    vat_reserved: Decimal
-    net: Decimal
+    vat: Decimal
+    tax: Decimal
+    set_aside: Decimal
+
+    @property
+    def net(self) -> Decimal:
+        """What is left once everything owed is paid."""
+        return self.bank - self.payable - self.vat - self.tax + self.set_aside
 
 
-def free_cash(figures: dict[str, object]) -> FreeCash:
-    """Work out the free cash from the dashboard figures.
+def free_cash(figures: dict[str, object], reserve: Reserve) -> FreeCash:
+    """Work out the free cash from the dashboard figures and the tax reserve.
 
     A VAT refund is not counted as cash until it is received.
 
     Args:
         figures: The result of :func:`key_figures`.
+        reserve: The result of :func:`ledgerax.reserves.services.reserve_for`.
 
     Returns:
         The calculation.
     """
     bank = Decimal(str(figures["bank"]))
     payable = Decimal(str(figures["payable"]["open"]))  # type: ignore[index]
-    vat = max(Decimal(str(figures["vat_payable"])), ZERO)
-    vat += max(Decimal(str(figures["vat_oss"])), ZERO)
-    return FreeCash(bank, payable, vat, bank - payable - vat)
+    return FreeCash(bank, payable, reserve.vat, reserve.tax, reserve.covered)
 
 
 @dataclass(frozen=True)

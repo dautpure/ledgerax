@@ -170,6 +170,17 @@ def _new_lines(company: Company, today: dt.date) -> list[ParsedLine]:
     return lines
 
 
+def _ing_iban() -> str:
+    """Make up an ING account number with valid check digits.
+
+    Returns:
+        The IBAN, without spaces.
+    """
+    number = f"INGB000{fake.numerify('#######')}"
+    digits = int("".join(str(int(char, 36)) for char in f"{number}NL00"))
+    return f"NL{98 - digits % 97:02d}{number}"
+
+
 def _savings_account(company: Company) -> BankAccount:
     """Add a savings account with its own ledger account.
 
@@ -190,7 +201,7 @@ def _savings_account(company: Company) -> BankAccount:
         account_id=company.account_id,
         company=company,
         name="ING savings account",
-        iban=f"NL{fake.numerify('##')}INGB000{fake.numerify('#######')}",
+        iban=_ing_iban(),
         ledger_account=ledger,
     )
 
@@ -210,7 +221,7 @@ def seed_company_bank(company: Company, owner: User, today: dt.date | None = Non
     finalise_ended_quarters(company, owner, today)
     account = default_bank_account(company)
     account.name = "ING business account"
-    account.iban = f"NL{fake.numerify('##')}INGB000{fake.numerify('#######')}"
+    account.iban = _ing_iban()
     account.save(update_fields=["name", "iban"])
     BankRule.objects.create(
         account_id=company.account_id,

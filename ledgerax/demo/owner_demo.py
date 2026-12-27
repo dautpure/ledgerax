@@ -210,7 +210,7 @@ def seed_company_owner(
     entries = _log_hours(company, owner, year_start, today)
     inputs = estimate_for(company, today.year)
     inputs.owner = owner
-    inputs.provisional_paid = D(fake.random_int(20, 60) * 100)
+    inputs.provisional_paid = D(fake.random_int(3, 6) * 100)
     inputs.non_deductible = D("150.00")
     inputs.save()
     use = private_use_for(company, today.year)

@@ -17,12 +17,18 @@ A business car you also drive privately adds a percentage of its list price
 to the profit, and VAT is due on the private use (2.7% of the list price, box
 1d). The private part of the phone bill is not a cost either.
 
+Not everything in the business account is yours to withdraw. Part of it is
+VAT and income tax you pay later. Look at **Net available cash** on the
+dashboard first: that is what is left after both.
+
 ## Do it in Ledgerax
 
 1. Link private transfers on the bank screen to **0710 Private withdrawals**.
 2. Record cash on *Bookkeeping → Private account*.
 3. At the year end, open **Private use**, enter the car and phone figures and
    click **Book**, before you finalise the Q4 VAT return.
+4. On the dashboard, click **Set aside**, transfer the amount shown to your
+   savings account and click **Mark as reserved**.
 
 ## Check yourself
 

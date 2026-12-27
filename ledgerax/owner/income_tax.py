@@ -89,6 +89,37 @@ def private_totals(company: Company, start: dt.date, end: dt.date) -> tuple[Deci
     return out[0], out[1]
 
 
+def new_estimate(company: Company, year: int) -> IncomeTaxYear:
+    """Inputs for a year nobody filled in yet, not saved.
+
+    Args:
+        company: The business.
+        year: Calendar year.
+
+    Returns:
+        The inputs; the owner and profit share come from an earlier year, else
+        the company's first owner.
+    """
+    from ledgerax.tenancy.models import Membership
+
+    earlier = IncomeTaxYear.objects.filter(company=company, year__lt=year).first()
+    owner = (
+        earlier.owner_id
+        if earlier
+        else Membership.objects.filter(company=company, role=Membership.Role.OWNER)
+        .order_by("id")
+        .values_list("user_id", flat=True)
+        .first()
+    )
+    return IncomeTaxYear(
+        account_id=company.account_id,
+        company=company,
+        year=year,
+        owner_id=owner,
+        profit_share=earlier.profit_share if earlier else Decimal(100),
+    )
+
+
 def estimate_for(company: Company, year: int) -> IncomeTaxYear:
     """Return the stored inputs for a year, creating an empty row on first use.
 
@@ -100,24 +131,10 @@ def estimate_for(company: Company, year: int) -> IncomeTaxYear:
         The inputs; the owner defaults to the company's first owner.
     """
     row = IncomeTaxYear.objects.filter(company=company, year=year).first()
-    if row:
-        return row
-    from ledgerax.tenancy.models import Membership
-
-    owner = (
-        Membership.objects.filter(company=company, role=Membership.Role.OWNER)
-        .order_by("id")
-        .values_list("user_id", flat=True)
-        .first()
-    )
-    earlier = IncomeTaxYear.objects.filter(company=company, year__lt=year).first()
-    return IncomeTaxYear.objects.create(
-        account_id=company.account_id,
-        company=company,
-        year=year,
-        owner_id=earlier.owner_id if earlier else owner,
-        profit_share=earlier.profit_share if earlier else Decimal(100),
-    )
+    if row is None:
+        row = new_estimate(company, year)
+        row.save()
+    return row
 
 
 @dataclass
