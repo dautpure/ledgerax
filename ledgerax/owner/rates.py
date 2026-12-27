@@ -82,6 +82,8 @@ class YearRates:
 
     Attributes:
         brackets: Box 1 brackets.
+        deduction_max_rate: Highest rate at which deductions count (the
+            tariefsaanpassing takes back the rest of the top rate).
         general_credit: Maximum general tax credit (algemene heffingskorting).
         general_from: Income above which the general credit is reduced.
         general_reduction: Reduction per euro above :attr:`general_from`.
@@ -96,6 +98,7 @@ class YearRates:
     """
 
     brackets: tuple[Bracket, ...]
+    deduction_max_rate: Decimal
     general_credit: Decimal
     general_from: Decimal
     general_reduction: Decimal
@@ -117,6 +120,32 @@ class YearRates:
     def zvw_percent(self) -> str:
         """The Zvw rate as text, e.g. "4.85"."""
         return percent(self.zvw_rate)
+
+    @property
+    def deduction_max_percent(self) -> str:
+        """The highest rate for deductions as text, e.g. "37.56"."""
+        return percent(self.deduction_max_rate)
+
+    @property
+    def top_from(self) -> Decimal:
+        """Income above which the top rate applies."""
+        return max((b.upto for b in self.brackets if b.upto is not None), default=ZERO)
+
+    def deduction_cap(self, income: Decimal, deductions: Decimal) -> tuple[Decimal, Decimal]:
+        """Extra tax because deductions don't count at the top rate (tariefsaanpassing).
+
+        Article 2.10 Wet IB 2001: the part of the deductions that came off
+        income in the top bracket counts at :attr:`deduction_max_rate` only.
+
+        Args:
+            income: Taxable income from work and home, after the deductions.
+            deductions: The deductions the cap applies to.
+
+        Returns:
+            ``(deductions that fall in the top bracket, extra tax)``.
+        """
+        in_top = max(min(deductions, income + deductions - self.top_from), ZERO)
+        return in_top, money(in_top * (self.brackets[-1].rate - self.deduction_max_rate))
 
     def box1_tax(self, income: Decimal) -> list[tuple[Bracket, Decimal, Decimal]]:
         """Tax per bracket on a box 1 income.
@@ -180,6 +209,7 @@ RATES: dict[int, YearRates] = {
             Bracket(D(76817), D("0.3748")),
             Bracket(None, D("0.4950")),
         ),
+        deduction_max_rate=D("0.3748"),
         general_credit=D(3068),
         general_from=D(28406),
         general_reduction=D("0.06337"),
@@ -204,6 +234,7 @@ RATES: dict[int, YearRates] = {
             Bracket(D(78426), D("0.3756")),
             Bracket(None, D("0.4950")),
         ),
+        deduction_max_rate=D("0.3756"),
         general_credit=D(3115),
         general_from=D(29736),
         general_reduction=D("0.06398"),

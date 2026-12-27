@@ -14,7 +14,9 @@ The steps follow the income tax return for an entrepreneur:
 4. less the **SME profit exemption** (MKB-winstvrijstelling), a percentage
    of what is left (also of a loss);
 5. the **taxable profit** joins wages and other box 1 income, less personal
-   deductions, and is taxed in the **box 1 brackets**;
+   deductions, and is taxed in the **box 1 brackets**. Deductions that come off income
+   in the top bracket count at a lower maximum rate, so the difference is
+   added back (tariefsaanpassing);
 6. less the **general tax credit**, which follows the taxable income, and the
    **labour tax credit**, which follows the labour income: the profit *before*
    the entrepreneur's deduction and the SME profit exemption, plus wages and
@@ -217,8 +219,37 @@ class IncomeTaxCalculation:
 
     @property
     def box1_tax(self) -> Decimal:
-        """Box 1 tax and premiums before credits."""
+        """Box 1 tax and premiums from the brackets, before the cap on deductions and credits."""
         return sum((t for _, _, t in self.brackets), ZERO)
+
+    @property
+    def capped_deductions(self) -> Decimal:
+        """Deductions that never count at the top rate (grondslagverminderende posten).
+
+        The entrepreneur's deduction, the SME profit exemption (not on a loss)
+        and the personal deductions. The KIA is part of the profit and is not
+        capped.
+        """
+        return (
+            self.entrepreneur_deduction
+            + max(self.sme_exemption, ZERO)
+            + self.inputs.personal_deductions
+        )
+
+    @property
+    def deductions_in_top(self) -> Decimal:
+        """The part of the deductions that comes off income in the top bracket."""
+        return self.rates.deduction_cap(self.box1_income, self.capped_deductions)[0]
+
+    @property
+    def deduction_cap_tax(self) -> Decimal:
+        """Extra tax because deductions count at a maximum rate (tariefsaanpassing)."""
+        return self.rates.deduction_cap(self.box1_income, self.capped_deductions)[1]
+
+    @property
+    def tax_before_credits(self) -> Decimal:
+        """Box 1 tax with the cap on deductions, before credits."""
+        return self.box1_tax + self.deduction_cap_tax
 
     @property
     def general_credit(self) -> Decimal:
@@ -243,12 +274,12 @@ class IncomeTaxCalculation:
     @property
     def credits_used(self) -> Decimal:
         """Tax credits taken off, never more than the tax."""
-        return min(self.general_credit + self.labour_credit, self.box1_tax)
+        return min(self.general_credit + self.labour_credit, self.tax_before_credits)
 
     @property
     def income_tax(self) -> Decimal:
         """Income tax after credits."""
-        return self.box1_tax - self.credits_used
+        return self.tax_before_credits - self.credits_used
 
     @property
     def zvw_base(self) -> Decimal:

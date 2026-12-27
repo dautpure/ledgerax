@@ -48,6 +48,7 @@
         {% if inputs.personal_deductions %}<tr><td>Less: personal deductions</td><td class="num">−{{ inputs.personal_deductions|eur }}</td></tr>{% endif %}
         <tr class="font-medium"><td>Taxable income box 1 <span class="text-xs font-normal text-neutral-500">(whole euros)</span></td><td class="num">{{ calc.box1_income|eur }}</td></tr>
         {% for b, part, tax in calc.brackets %}<tr><td class="text-neutral-600">{{ part|eur }} at {{ b.percent }}%{% if b.upto %} <span class="text-xs">(bracket up to {{ b.upto|eur }})</span>{% endif %}</td><td class="num">{{ tax|eur }}</td></tr>{% endfor %}
+        {% if calc.deduction_cap_tax %}<tr><td>Add: deductions count at {{ calc.rates.deduction_max_percent }}% at most <span class="text-xs text-neutral-500">(tariefsaanpassing, on {{ calc.deductions_in_top|eur }})</span></td><td class="num">{{ calc.deduction_cap_tax|eur }}</td></tr>{% endif %}
         <tr><td>Less: general tax credit <span class="text-xs text-neutral-500">(algemene heffingskorting)</span></td><td class="num">−{{ calc.general_credit|eur }}</td></tr>
         <tr><td>Less: labour tax credit <span class="text-xs text-neutral-500">(arbeidskorting, on {{ calc.labour_income|eur }} from work before the deductions)</span></td><td class="num">−{{ calc.labour_credit|eur }}</td></tr>
         <tr class="font-medium"><td>Income tax</td><td class="num">{{ calc.income_tax|eur }}</td></tr>

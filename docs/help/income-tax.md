@@ -4,7 +4,7 @@ summary: See what income tax and Zvw your eenmanszaak's profit costs you, with t
 section: Accounting
 order: 12
 screens: [owner:income_tax, owner:income_tax_year]
-keywords: [inkomstenbelasting, ib, aangifte, box 1, winst uit onderneming, ondernemersaftrek, zelfstandigenaftrek, startersaftrek, mkb-winstvrijstelling, heffingskorting, arbeidskorting, zvw, voorlopige aanslag, eenmanszaak, vof, zzp]
+keywords: [inkomstenbelasting, ib, aangifte, box 1, winst uit onderneming, ondernemersaftrek, zelfstandigenaftrek, startersaftrek, mkb-winstvrijstelling, heffingskorting, arbeidskorting, tariefsaanpassing, zvw, voorlopige aanslag, eenmanszaak, vof, zzp]
 ---
 
 # Income tax (IB) for the owner
@@ -24,6 +24,11 @@ from profit to tax the law gives entrepreneurs a few breaks:
   year (see [Fixed assets](fixed-assets.md));
 * the **SME profit exemption** (MKB-winstvrijstelling): 12.7% of the profit
   after the deductions is not taxed. It needs no hours.
+
+With a **high income** (above € 78,426 in 2026) these deductions, and personal
+deductions such as mortgage interest, save you 37.56% at most, not the top rate
+of 49.50%. The page then shows an extra line, *deductions count at 37.56% at
+most* (tariefsaanpassing). The KIA is not limited.
 
 Box 1 tax is then reduced by the **general tax credit** and the **labour tax
 credit**. The labour tax credit looks at your profit *before* the

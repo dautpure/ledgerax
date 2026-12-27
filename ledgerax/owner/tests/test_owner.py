@@ -129,6 +129,43 @@ def test_labour_credit_uses_the_profit_before_the_deductions(
     assert calc.zvw_base == int(calc.taxable_profit)
 
 
+@pytest.mark.parametrize(
+    ("year", "profit", "in_top", "extra"),
+    [
+        (2026, "78426.00", "0", "0"),  # exactly at the threshold before the deductions
+        (2026, "78526.00", "99.40", "11.87"),  # just above: only that part (whole-euro income)
+        (2026, "80000.00", "1573.60", "187.89"),  # taxable income itself is below the threshold
+        (2026, "120000.00", "16287.60", "1944.74"),  # all deductions in the top bracket
+        (2025, "76817.00", "0", "0"),
+        (2025, "120000.00", "17396.31", "2091.04"),
+    ],
+)
+def test_deductions_count_at_a_maximum_rate(sole, two_tenants, year, profit, in_top, extra):
+    _book(sole, dt.date(year, 3, 1), "revenue", D(profit))
+    _hours(sole, two_tenants["alice"], 1300, year)
+    calc = calculate(estimate_for(sole, year), today=dt.date(year, 12, 31))
+    assert calc.deductions_in_top == D(in_top)
+    assert calc.deduction_cap_tax == D(extra)
+    assert calc.income_tax == calc.box1_tax + D(extra) - calc.credits_used
+
+
+def test_personal_deductions_are_capped_and_a_loss_is_not(sole):
+    _book(sole, dt.date(2026, 3, 1), "general_expense", D("-10000.00"), "Costs")
+    inputs = estimate_for(sole, 2026)
+    inputs.wages, inputs.personal_deductions = D(120000), D(5000)
+    calc = calculate(inputs, today=dt.date(2026, 12, 31))
+    assert calc.sme_exemption == D("-1270.00")  # makes the loss smaller, so it is no deduction
+    assert calc.capped_deductions == D(5000)
+    assert calc.deduction_cap_tax == D("597.00")
+
+
+def test_the_page_shows_the_cap_on_deductions(client, sole, two_tenants):
+    _book(sole, dt.date(2026, 3, 1), "revenue", D("120000.00"))
+    _signed_in(client, two_tenants["alice"], sole)
+    page = client.get("/income-tax/2026/").content.decode()
+    assert "tariefsaanpassing" in page and "37.56%" in page
+
+
 def test_wages_and_other_work_count_for_the_labour_credit(sole):
     _book(sole, dt.date(2026, 3, 1), "revenue", D("10000.00"))
     inputs = estimate_for(sole, 2026)
