@@ -45,6 +45,8 @@ AUDITED_MODELS = (
     "assettax.PropertyAssessment",
     "assettax.Vehicle",
     "fixedassets.FixedAsset",
+    "mileage.Car",
+    "mileage.Trip",
     "owner.IncomeTaxYear",
     "owner.PrivateUse",
     "owner.BvConversion",

@@ -1,0 +1,107 @@
+{% extends "layouts/app.html" %}
+{% load static ui l10n %}
+{% block title %}Mileage log {{ year }}{% endblock %}
+{% block crumb %}Mileage log {{ year }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-[13px] font-medium text-neutral-500">{{ tenant.company.name }}</p>
+    <h1 class="page-title mt-1">Mileage log {{ year }}</h1>
+    <p class="page-subtitle">Driving your own car for the business gives {{ rate|eur }} per business kilometre as a cost. A business car needs every trip, private ones too, to prove at most 500 private kilometres a year.</p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    {% if cars|length > 1 %}<form method="get"><select name="car" class="input h-8 py-0 text-[13px]" onchange="this.form.submit()" aria-label="Vehicle"><option value="">All vehicles</option>{% for c in cars %}<option value="{{ c.pk }}" {% if c == car %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></form>{% endif %}
+    {% include "owner/_years.html" with route="mileage:log_year" qs=car_qs %}
+  </div>
+</div>
+{% if not rate_known %}<div class="alert-warning mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>The amount per kilometre for {{ year }} is not in Ledgerax yet; {{ rate|eur }} of the nearest known year is used.</div></div>{% endif %}
+
+{% if not cars %}
+<section class="card"><div class="card-body flex flex-col items-center py-12 text-center">
+  <span class="text-neutral-400">{% icon 'car' 'size-8' %}</span>
+  <h2 class="card-title mt-3">Add the vehicle you drive first</h2>
+  <p class="mt-1 max-w-md text-sm text-neutral-500">Your own car, motorcycle or bicycle, or a vehicle that is on the books of the business.</p>
+  {% if can_write %}<a href="{% url 'mileage:car_create' %}" class="btn btn-primary mt-4">{% icon 'plus' 'size-4' %} Add vehicle</a>{% endif %}
+</div></section>
+{% else %}
+
+<div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+  <div class="kpi"><p class="kpi-label">Business</p><p class="kpi-value">{{ business_km|km }} km</p></div>
+  <div class="kpi"><p class="kpi-label">Commuting</p><p class="kpi-value">{{ commute_km|km }} km</p></div>
+  <div class="kpi"><p class="kpi-label">Private</p><p class="kpi-value">{{ private_km|km }} km</p></div>
+  {% if open_claims %}<a href="#allowance" class="kpi hover:ring-2 hover:ring-brand-200"><p class="kpi-label">Allowance to book</p><p class="kpi-value">{{ open_amount|eur }}</p></a>{% else %}<div class="kpi"><p class="kpi-label">Allowance to book</p><p class="kpi-value">{{ open_amount|eur }}</p></div>{% endif %}
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <div class="space-y-6 lg:col-span-3">
+    {% for log in logs %}{% for p in log.problems %}<div class="alert-warning">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>{{ log.car }}: {{ p }}</div></div>{% endfor %}
+    {% for g in log.gaps %}<div class="alert-warning">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div class="flex flex-1 flex-wrap items-center justify-between gap-2"><span>{{ log.car }}: {{ g.km|km }} km missing between {{ g.start|km }} and {{ g.end|km }} km ({{ g.after|date:"j M" }} to {{ g.before|date:"j M Y" }}).</span>{% if can_write %}<a href="{% url 'mileage:log_year' year %}?car={{ log.car.pk }}&gap={{ g.start|unlocalize }}-{{ g.end|unlocalize }}&on={{ g.before|date:'Y-m-d' }}#trip-form" class="font-medium underline">Log as private</a>{% endif %}</div></div>{% endfor %}{% endfor %}
+
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Trips</h2>{% if car %}<a href="{% url 'mileage:print' car.pk year %}" target="_blank" class="btn btn-ghost btn-sm">{% icon 'document' 'size-4' %} Print the log</a>{% endif %}</div>
+      <table class="table">
+        <thead><tr><th>Date</th><th>Trip</th><th class="num">km</th><th></th></tr></thead>
+        <tbody>
+          {% for t in trips %}
+          <tr>
+            <td class="whitespace-nowrap tabular-nums">{{ t.date|date:"d-m-Y" }}</td>
+            <td><a href="{% url 'mileage:trip' t.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{% if t.to_address %}{% if t.from_address %}{{ t.from_address }} → {% endif %}{{ t.to_address }}{% else %}Private{% endif %}</a>
+              <span class="mt-0.5 block text-xs text-neutral-500">{% if t.kind == "private" %}<span class="badge badge-draft">Private</span>{% elif t.kind == "commute" %}<span class="badge badge-filed">Commuting</span>{% else %}<span class="badge badge-sent">Business</span>{% endif %}{% if t.contact %} {{ t.contact }}{% endif %}{% if t.purpose %} · {{ t.purpose }}{% endif %}{% if cars|length > 1 and not car %} · {{ t.car }}{% endif %}{% if t.start_odometer is not None %} · {{ t.start_odometer|km }} to {{ t.end_odometer|km }}{% endif %}</span></td>
+            <td class="num font-medium">{{ t.distance_km|km }}{% if t.private_km and t.kind != "private" %}<span class="block text-xs font-normal text-neutral-500">{{ t.private_km|km }} private</span>{% endif %}</td>
+            <td class="whitespace-nowrap text-right">{% if t.claim_id %}<span class="text-neutral-400" title="In a booked allowance">{% icon 'lock' 'size-4 inline' %}</span>{% endif %}{% if can_write and t.kind != "private" %} <a href="{% url 'mileage:log_year' year %}?{% if car_qs %}{{ car_qs }}&{% endif %}repeat={{ t.pk }}#trip-form" class="btn btn-ghost btn-sm" title="Log this trip again">{% icon 'repeat' 'size-4' %} Again</a>{% endif %}</td>
+          </tr>
+          {% empty %}<tr><td colspan="4" class="py-8 text-center text-sm text-neutral-500">No trips in {{ year }} yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <div class="space-y-6 lg:col-span-2">
+    {% if can_write %}
+    <form method="post" class="card" id="trip-form">{% csrf_token %}
+      <div class="card-header"><h2 class="card-title">Log a trip</h2></div>
+      {% include "mileage/_trip_fields.html" %}
+      <div class="flex justify-end border-t border-neutral-100 px-5 py-3.5"><button class="btn btn-primary">Log trip</button></div>
+    </form>
+    {% endif %}
+
+    {% if open_claims or claims %}
+    <section class="card scroll-mt-20" id="allowance">
+      <div class="card-header"><h2 class="card-title">Allowance for private vehicles</h2></div>
+      <div class="card-body space-y-4 text-sm text-neutral-700">
+        {% for c in open_claims %}
+        <form method="post" action="{% url 'mileage:book' year %}" class="space-y-3">{% csrf_token %}
+          <div class="flex justify-between gap-3"><span>{% if c.driver %}{{ c.driver.display_name }}{% else %}Former user{% endif %}<span class="block text-xs text-neutral-500">{{ c.km|km }} km × {{ c.rate|eur }}, {{ c.trips }} trip{{ c.trips|pluralize }}</span></span><span class="font-semibold tabular-nums text-neutral-900">{{ c.amount|eur }}</span></div>
+          {% if can_write %}<input type="hidden" name="driver" value="{{ c.driver.pk|default_if_none:''|unlocalize }}">
+          <div class="flex items-end gap-2"><div class="flex-1"><label class="label" for="until-{{ forloop.counter }}">Trips up to and including</label><input type="date" name="until" id="until-{{ forloop.counter }}" class="input" value="{{ book_until|date:'Y-m-d' }}" min="{{ year|unlocalize }}-01-01" max="{{ year|unlocalize }}-12-31" required></div><button class="btn btn-primary">Book</button></div>{% endif %}
+        </form>
+        {% endfor %}
+        {% if open_claims %}<p class="text-xs text-neutral-500">Books the amount as a cost (4220), {% if is_owner_business %}as a private deposit (0720){% else %}owed on the director's current account (1700){% endif %}, without VAT. It covers fuel, insurance, parking and tolls: don't book those for the same car.{% if payroll_km %} <strong class="text-warning-text">Payroll already pays an employee per kilometre. Don't book the same trips twice.</strong>{% endif %}</p>{% endif %}
+        {% if claims %}<ul class="divide-y divide-neutral-100 {% if open_claims %}border-t border-neutral-100{% endif %}">
+          {% for c in claims %}<li class="flex items-center justify-between gap-3 py-2.5"><span>Until {{ c.until|date:"d-m-Y" }}<span class="block text-xs text-neutral-500">{% if c.driver %}{{ c.driver.display_name }} · {% endif %}{{ c.km|km }} km × {{ c.rate|eur }} · <a class="font-mono text-brand-600 hover:text-brand-700" href="{% url 'books:entry' c.entry_id %}">{{ c.entry.number }}</a></span></span><span class="flex items-center gap-2"><span class="tabular-nums">{{ c.amount|eur }}</span>{% if can_write %}<form method="post" action="{% url 'mileage:undo' c.pk %}">{% csrf_token %}<button class="btn btn-ghost btn-sm">Undo</button></form>{% endif %}</span></li>{% endfor %}
+        </ul>{% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if logs %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Business vehicle check</h2></div>
+      <div class="card-body space-y-5 text-sm text-neutral-700">
+        {% for log in logs %}{% include "mileage/_log_check.html" %}{% endfor %}
+        {% if is_owner_business %}<a href="{% url 'owner:private_use' year %}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Private use {{ year }}</a>{% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="card overflow-hidden">
+      <div class="card-header"><h2 class="card-title">Vehicles</h2>{% if can_write %}<a href="{% url 'mileage:car_create' %}" class="btn btn-ghost btn-sm">{% icon 'plus' 'size-4' %} Add vehicle</a>{% endif %}</div>
+      <ul class="divide-y divide-neutral-100 text-sm">
+        {% for c in cars %}<li class="flex items-center justify-between gap-3 px-5 py-3"><span><a href="{% url 'mileage:car' c.pk %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ c }}</a><span class="block text-xs text-neutral-500">{% if c.is_business %}Business{% else %}Private{% endif %}{% if c.driver %} · {{ c.driver.display_name }}{% endif %}{% if c.used_until %} · until {{ c.used_until|date:"d-m-Y" }}{% endif %}{% if c.vehicle_id %} · <a href="{% url 'assettax:vehicle' c.vehicle_id %}" class="text-brand-600 hover:text-brand-700">Road tax</a>{% endif %}</span></span><a href="{% url 'mileage:print' c.pk year %}" target="_blank" class="btn btn-ghost btn-sm">{% icon 'document' 'size-4' %} Log {{ year }}</a></li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+<script src="{% static 'js/mileage.js' %}" defer></script>
+{% endif %}
+{% endblock %}

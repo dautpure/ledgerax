@@ -73,6 +73,7 @@ SUM_FIELDS = (
     "whk",
     "zvw",
     "travel_allowance",
+    "travel_taxed",
     "home_allowance",
     "other_allowance",
     "wkr_perks",
@@ -310,8 +311,8 @@ class Totals:
 
     @property
     def gross(self) -> Decimal:
-        """Salary, one-off pay and holiday allowance paid."""
-        return self.salary + self.bonus + self.holiday_paid
+        """Salary, one-off pay, holiday allowance and taxed travel allowance paid."""
+        return self.salary + self.bonus + self.holiday_paid + self.travel_taxed
 
     @property
     def tax_free(self) -> Decimal:
@@ -327,6 +328,7 @@ class Totals:
             + self.holiday_accrual
             + self.premiums
             + self.pension_employer
+            + self.travel_taxed
             + self.tax_free
         )
 
@@ -370,6 +372,11 @@ def entry_lines(company: Company, t: Totals, label: str) -> list[Line]:
         Line(account=acc("social_charges"), debit=t.premiums, description="Employer premiums"),
         Line(account=acc("pension_costs"), debit=t.pension_employer),
         Line(account=acc("staff_allowances"), debit=t.tax_free, description="Tax-free allowances"),
+        Line(
+            account=acc("staff_allowances"),
+            debit=t.travel_taxed,
+            description="Travel allowance above the tax-free maximum",
+        ),
         Line(
             account=acc("wage_tax"),
             credit=t.wage_tax + t.premiums,

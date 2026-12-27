@@ -707,6 +707,24 @@ TEAM: tuple[Process, ...] = (
         keywords=("urencriterium",),
     ),
     Process(
+        "mileage-log",
+        "Keep the mileage log",
+        "Team",
+        "Every business trip with a private vehicle, and every trip with a business vehicle.",
+        "After every trip; book the allowance monthly or yearly",
+        why="Private vehicle: a cost per business kilometre. Business vehicle: proof of at most "
+        "500 private kilometres a year.",
+        document=Document("Rittenregistratie", "Mileage log"),
+        steps=(
+            Step("Log the trip", "Team → Mileage log.", "mileage:log", "Mileage log"),
+            Step("Book the allowance", "Private vehicles: click Book on the mileage log."),
+        ),
+        url_name="mileage:log",
+        start_label="Mileage log",
+        badge="After every trip",
+        keywords=("kilometerregistratie", "rittenregistratie", "kilometervergoeding", "auto"),
+    ),
+    Process(
         "dba-check",
         "Yearly Wet DBA check",
         "Team",

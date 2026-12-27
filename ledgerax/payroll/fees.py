@@ -109,7 +109,7 @@ class Cost:
         self.holiday += slip.holiday_accrual
         self.premiums += slip.employer_premiums
         self.pension += slip.pension_employer
-        self.allowances += slip.tax_free_total
+        self.allowances += slip.tax_free_total + slip.travel_taxed
 
 
 def projected_cost(agreement: ManagementAgreement, year: int) -> Cost:

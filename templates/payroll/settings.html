@@ -14,6 +14,10 @@
     {% include "web/_field.html" with field=form.whk_rate %}
     {% include "web/_field.html" with field=form.pay_day %}
     {% include "web/_field.html" with field=form.holiday_pay_month %}
+    <div>
+      {% include "web/_field.html" with field=form.km_rate %}
+      <p class="mt-1 text-xs text-neutral-500">Tax-free up to {{ rates.km_allowance|eur }} per km in {{ rates.year }}. Anything above that is taxed as wage on the payslip.</p>
+    </div>
     {% include "web/_field.html" with field=form.large_employer wrap="sm:col-span-2" %}
   </div>
   <div class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">{{ rates.year }} figures used: WW premium {{ rates.awf_low }}% (permanent) or {{ rates.awf_high }}%, WIA premium {{ rates.aof_small }}% (small) or {{ rates.aof_large }}% (large), average Whk {{ rates.whk_default }}%, Zvw levy {{ rates.zvw_employer }}%, up to {{ rates.max_premium_wage|eur }} a year.</div>

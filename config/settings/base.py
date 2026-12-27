@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "ledgerax.processes",
     "ledgerax.assettax",
     "ledgerax.fixedassets",
+    "ledgerax.mileage",
     "ledgerax.owner",
     "ledgerax.modules",
     "ledgerax.billing",
@@ -219,6 +220,11 @@ LEDGERAX_RECEIPT_AI_REGION = env("LEDGERAX_RECEIPT_AI_REGION", default="eu-centr
 LEDGERAX_RECEIPT_SCAN_LIMIT_MODE = env("LEDGERAX_RECEIPT_SCAN_LIMIT_MODE", default="warn")
 #: Read uploaded receipts in a background thread so the upload returns at once.
 LEDGERAX_RECEIPTS_IN_BACKGROUND = env.bool("LEDGERAX_RECEIPTS_IN_BACKGROUND", default=True)
+
+# --- Mileage log -------------------------------------------------------------
+#: Address search and distance estimates: "pdok" (free address service of the
+#: Dutch government, no key) or "off" (people type addresses themselves).
+LEDGERAX_ADDRESS_LOOKUP = env("LEDGERAX_ADDRESS_LOOKUP", default="pdok")
 
 #: S3 bucket for documents (Object Lock, 7-year retention). Used from phase 2.
 DOCUMENTS_BUCKET = env("DOCUMENTS_BUCKET", default="")
