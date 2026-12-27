@@ -16,7 +16,8 @@ every invoice: your company **name and address**, your **KvK number** and
 your **VAT number** (btw-id), among other things. Your **IBAN** tells the
 customer where to pay and is needed for the
 [payment QR code](invoices.md#let-the-customer-pay-with-a-qr-code). Ledgerax prints these from one place, so fill them in
-before you send your first invoice.
+before you send your first invoice. Your logo and colours are under
+[Invoice design](invoice-design.md).
 
 ## How to do it in Ledgerax
 

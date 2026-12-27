@@ -36,6 +36,7 @@ from ledgerax.demo.factories import (
     UserFactory,
     fake,
 )
+from ledgerax.demo.invoice_design_demo import seed_invoice_design
 from ledgerax.demo.mileage_demo import seed_company_mileage
 from ledgerax.demo.owner_demo import seed_company_owner
 from ledgerax.demo.payroll_demo import seed_company_payroll
@@ -249,7 +250,8 @@ def _seed_account() -> DemoSummary:
         company=werk_bvs[0],  # type: ignore[misc]
     )
     books = BooksCounts()
-    for company in operating:
+    for index, company in enumerate(operating):
+        seed_invoice_design(company, index)  # type: ignore[arg-type]
         c = seed_company_books(company, owner)  # type: ignore[arg-type]
         books = BooksCounts(*(getattr(books, f) + getattr(c, f) for f in vars(books)))
     # The first werk-BV owns its office, a van and leases a car (OZB and road tax).

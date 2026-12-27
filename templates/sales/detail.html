@@ -8,7 +8,7 @@
   <div>
     <p class="flex items-center gap-2 text-[13px] font-medium text-neutral-500"><span class="badge {{ invoice.display_status|status_badge }}">{{ invoice.display_status }}</span>{% if invoice.is_credit_note %}<span>Credit note</span>{% endif %}</p>
     <h1 class="page-title mt-2">{% if invoice.number %}{{ invoice.number }}{% else %}Draft{% endif %} · {{ invoice.contact.name }}</h1>
-    <p class="page-subtitle">{{ invoice.issue_date|date:"j F Y" }}{% if invoice.due_date %} · due {{ invoice.due_date|date:"j F Y" }}{% endif %}{% if invoice.reference %} · ref. {{ invoice.reference }}{% endif %}</p>
+    <p class="page-subtitle">{{ invoice.issue_date|date:"j F Y" }}{% if invoice.due_date %} · due {{ invoice.due_date|date:"j F Y" }}{% endif %}{% if invoice.reference %} · ref. {{ invoice.reference }}{% endif %} · in {{ invoice.get_language_display }}</p>
   </div>
   <div class="flex flex-wrap gap-2">
     <a href="{% url 'sales:print' invoice.pk %}" target="_blank" class="btn btn-secondary">{% icon 'document' 'size-4 text-neutral-500' %} Print / PDF</a>
@@ -52,6 +52,16 @@
   </div>
 
   <div class="space-y-6">
+    {% if credit %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Credit check</h2><span class="badge {{ credit.check.badge }}">{{ credit.check.label }}</span></div>
+      <div class="space-y-1.5 px-5 py-3 text-sm text-neutral-700">
+        <p>{{ invoice.contact.name }} owes you <span class="tabular-nums">{{ credit.check.open_amount|eur }}</span>, without this draft.</p>
+        {% for w in credit.warnings %}<p class="font-medium text-warning-text">{{ w }}</p>{% endfor %}
+        {% if credit.warnings %}<p class="text-xs text-neutral-500">This is a warning only. You can still finalise the invoice.</p>{% endif %}
+      </div>
+    </section>
+    {% endif %}
     {% attachments_card invoice %}
     {% if qr_needs_iban %}
     <section class="card card-body text-sm text-neutral-700">

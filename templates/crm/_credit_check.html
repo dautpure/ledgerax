@@ -1,0 +1,12 @@
+{% load ui %}
+<section class="card" id="credit-check">
+  <div class="card-header"><h2 class="card-title">Credit check</h2><span class="badge {{ credit.badge }}">{{ credit.label }}</span></div>
+  {% with warnings=credit.warnings %}{% if warnings %}<ul class="space-y-1 border-b border-neutral-100 bg-warning-bg px-5 py-3 text-sm font-medium text-warning-text">{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}{% endwith %}
+  <dl class="divide-y divide-neutral-100 text-sm">
+    <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Owes you now</dt><dd class="font-medium text-neutral-900 tabular-nums">{{ credit.open_amount|eur }}</dd></div>
+    <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Of which overdue</dt><dd class="text-neutral-900 tabular-nums">{{ credit.overdue_amount|eur }}</dd></div>
+    <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Credit limit</dt><dd class="text-right text-neutral-900 tabular-nums">{% if credit.limit is None %}<span class="text-neutral-500">None set</span>{% else %}{{ credit.limit|eur }}<span class="block text-xs text-neutral-500">{{ credit.room|eur }} left</span>{% endif %}</dd></div>
+    <div class="flex justify-between gap-4 px-5 py-2.5"><dt class="text-neutral-500">Pays after</dt><dd class="text-right text-neutral-900">{% if credit.average_days is None %}<span class="text-neutral-500">No paid invoices yet</span>{% else %}{{ credit.average_days }} day{{ credit.average_days|pluralize }} on average<span class="block text-xs text-neutral-500">{{ credit.late_count }} of {{ credit.paid_count }} paid late</span>{% endif %}</dd></div>
+  </dl>
+  <p class="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">From your own invoices of the last two years. To see if a Dutch company is bankrupt, search the free <a href="https://insolventies.rechtspraak.nl/" target="_blank" rel="noopener noreferrer" class="font-medium text-brand-600 hover:text-brand-700">insolvency register</a>{% if contact.kvk_number %} with KvK number {{ contact.kvk_number }}{% endif %}.</p>
+</section>

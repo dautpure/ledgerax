@@ -1,0 +1,4 @@
+<p class="eyebrow mb-1">{{ t.bill_to }}</p>
+<p class="font-medium text-neutral-900">{{ doc.contact.name }}</p>
+{% for l in doc.contact_address %}<p>{{ l }}</p>{% endfor %}
+{% if doc.contact.vat_number %}<p class="mt-1">{{ t.vat_number }} {{ doc.contact.vat_number }}</p>{% endif %}
