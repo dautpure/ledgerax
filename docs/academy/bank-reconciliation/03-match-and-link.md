@@ -15,6 +15,8 @@ minutes: 6
    right shows what it could pay.
 3. If the **best suggestion** is right, click **Confirm match**. The next line
    opens by itself.
+   Quicker for many lines: tick the rows whose blue suggestion is right and
+   click **Confirm selected**.
 4. If not, click **Search for a document or link part of the amount**: choose Invoices, Bills, Expenses or VAT
    returns, search, and click **Link**. Type an amount to link only part.
 5. Check: the line leaves *To match*; the invoice or bill shows **Paid** once

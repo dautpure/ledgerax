@@ -190,6 +190,13 @@ TARGETS: dict[str, Target] = {
             hint="Payment proof, bank advice, loan statement.",
         ),
         Target(
+            "bank.bankimport",
+            "Bank statement",
+            lambda i: f"{reverse('bank:transactions')}?status=all&upload={i.pk}",
+            is_final=_always,
+            hint="The statement file as downloaded from the bank.",
+        ),
+        Target(
             "books.journalentry",
             "Journal entry",
             lambda e: reverse("books:entry", args=[e.pk]),

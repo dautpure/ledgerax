@@ -11,8 +11,10 @@ payment, payments that only show the customer's name, bank charges,
 interest, a transfer to savings, everyday costs with no bill (rent,
 insurance, lease, software) and money from an unknown sender.
 
-Nothing is written to the database; the files are built on the fly. The
-screen only offers them where demo tools are on (never in production).
+The same lines can be downloaded as CAMT.053 or MT940 instead
+(:func:`sample_standard_file`). Nothing is written to the database; the files
+are built on the fly. The screen only offers them where demo tools are on
+(never in production).
 """
 
 from __future__ import annotations
@@ -26,10 +28,13 @@ from collections import Counter
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from ledgerax.bank.csv_import import normalise_iban
+from ledgerax.bank.csv_import import ParsedLine, normalise_iban
 from ledgerax.bank.models import BankAccount, BankTransaction
+from ledgerax.bank.reconcile import known_balance
+from ledgerax.bank.sample_formats import FORMATS
 from ledgerax.bank.services import bill_open_amount, invoice_open_amount, vat_open_amount
 from ledgerax.books.models import VatPeriod
+from ledgerax.core.money import ZERO
 from ledgerax.purchases.models import Bill, Expense
 from ledgerax.sales.models import Invoice
 from ledgerax.tenancy.models import Company
@@ -627,6 +632,52 @@ def sample_file(
     """
     lines = build_samples(company, today).lines[bank]
     return _WRITERS[bank](lines, own_iban(bank, account))
+
+
+def sample_standard_file(
+    company: Company,
+    bank: str,
+    file_format: str,
+    account: BankAccount | None = None,
+    today: dt.date | None = None,
+) -> tuple[bytes, str]:
+    """One bank's sample statement as CAMT.053 or MT940, with balances.
+
+    The opening balance is what the uploaded statements add up to now, so
+    download the next sample after uploading this one. Payments are dated on
+    or after the last known closing balance: made-up lines before it would
+    contradict that balance.
+
+    Args:
+        company: The company.
+        bank: One of :data:`BANKS`.
+        file_format: Key of :data:`~ledgerax.bank.sample_formats.FORMATS`.
+        account: The bank account it will be uploaded to.
+        today: Date of the closing balance.
+
+    Returns:
+        The file and its name.
+
+    Raises:
+        KeyError: For an unknown bank or format.
+    """
+    write, extension = FORMATS[file_format]
+    today = today or dt.date.today()
+    opening, start = known_balance(account) if account else (ZERO, None)
+    today = max(today, start or today)
+    lines = [
+        ParsedLine(
+            max(ln.date, start or ln.date),
+            ln.amount,
+            ln.name,
+            ln.iban,
+            ln.description,
+            ln.reference,
+        )
+        for ln in build_samples(company, today).lines[bank]
+    ]
+    data = write(lines, own_iban(bank, account), opening, today)
+    return data, file_name(bank, company, today).replace(".csv", extension)
 
 
 def sample_zip(

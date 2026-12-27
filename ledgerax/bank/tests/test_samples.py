@@ -9,7 +9,7 @@ import pytest
 from django.test import override_settings
 from django.urls import reverse
 
-from ledgerax.bank import samples, services
+from ledgerax.bank import reconcile, samples, services
 from ledgerax.bank.csv_import import ParsedLine, parse_csv
 from ledgerax.bank.models import BankTransaction
 from ledgerax.bank.tests.test_bank import _bill, _invoice
@@ -119,6 +119,17 @@ def test_sample_downloads_only_where_demo_tools_are_on(client, books, open_items
     one = client.get(reverse("bank:sample_csv", args=["rabobank"]))
     assert one.status_code == 200 and one["Content-Type"] == "text/csv"
     assert client.get(reverse("bank:sample_csv", args=["nope"])).status_code == 404
+    # In CAMT.053 and MT940 the balance follows on from what is uploaded already.
+    for n, (file_format, extension) in enumerate((("camt", ".xml"), ("mt940", ".940"))):
+        bank = ["ing", "rabobank"][n]
+        r = client.get(
+            reverse("bank:sample_csv", args=[bank]),
+            {"account": account.pk, "format": file_format},
+        )
+        assert r["Content-Disposition"].endswith(f'{extension}"')
+        services.import_statement(account, r.content, f"s{extension}")
+    checks = reconcile.balance_checks(books["company"])
+    assert [c.gap for c in checks.values()] == [None, 0]
     with override_settings(LEDGERAX_DEMO_TOOLS_ENABLED=False):
         assert b"Sample statements" not in client.get(reverse("bank:upload")).content
         assert client.get(reverse("bank:sample_zip")).status_code == 404

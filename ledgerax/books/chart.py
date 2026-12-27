@@ -76,6 +76,7 @@ DEFAULT_CHART: tuple[AccountTemplate, ...] = (
     ),
     AccountTemplate("1000", "Cash (kas)", T.ASSET, "cash"),
     AccountTemplate("1100", "Bank", T.ASSET, "bank"),
+    AccountTemplate("1190", "Money in transit (kruisposten)", T.ASSET, "transit"),
     AccountTemplate("1300", "Accounts receivable (debiteuren)", T.ASSET, "receivables"),
     AccountTemplate("1400", "Input VAT (te vorderen btw)", T.ASSET, "vat_input"),
     AccountTemplate("1500", "VAT payable, high rate (btw hoog)", T.LIABILITY, "vat_high"),

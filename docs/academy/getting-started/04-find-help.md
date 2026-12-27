@@ -17,7 +17,8 @@ Dutch practice) and **what to click and check** in Ledgerax.
 
 1. On any screen, click **Help** in the top bar. It opens the help page for
    that exact screen. Try it now on *Sales → Invoices*.
-2. Use the **Search help…** box in the top bar. Dutch words work too: try
+2. Use the **search box** in the top bar. It finds your own invoices, bills and
+   bank lines as well as help. Dutch words work too: try
    *factuur*, *btw* or *jaaropgave*.
 3. In the sidebar under **Help**, open the **Help center** for all pages by
    topic, or the **Academy** for courses like this one.

@@ -43,12 +43,15 @@ MAX_FILES = 10
 #: How long after upload a wrong file can still be removed from a booked record.
 GRACE = dt.timedelta(hours=24)
 
+#: Extension -> content type and accepted first bytes.
+type FileTypes = dict[str, tuple[str, tuple[bytes, ...]]]
+
 _OLE = (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",)
 _ZIP = (b"PK\x03\x04",)
 
 #: Accepted extensions: content type and the byte signatures the file must start with
 #: (empty for plain-text formats).
-FILE_TYPES: dict[str, tuple[str, tuple[bytes, ...]]] = {
+FILE_TYPES: FileTypes = {
     ".pdf": ("application/pdf", (b"%PDF-",)),
     ".png": ("image/png", (b"\x89PNG\r\n\x1a\n",)),
     ".jpg": ("image/jpeg", (b"\xff\xd8\xff",)),
@@ -97,11 +100,12 @@ class Row:
     lock_reason: str
 
 
-def check_file(upload: UploadedFile) -> str:
+def check_file(upload: UploadedFile, extra: FileTypes | None = None) -> str:
     """Check one uploaded file and return its content type.
 
     Args:
         upload: The file from the form.
+        extra: File types accepted on top of :data:`FILE_TYPES`.
 
     Returns:
         The content type to store and serve it with.
@@ -112,7 +116,8 @@ def check_file(upload: UploadedFile) -> str:
     """
     name = upload.name or ""
     ext = PurePosixPath(name).suffix.lower()
-    if ext not in FILE_TYPES:
+    types = FILE_TYPES | (extra or {})
+    if ext not in types:
         raise ValidationError(
             f"{name}: this file type is not accepted. Use PDF, an image, XML or an office file."
         )
@@ -120,7 +125,7 @@ def check_file(upload: UploadedFile) -> str:
         raise ValidationError(f"{name}: the file is empty.")
     if upload.size > MAX_BYTES:
         raise ValidationError(f"{name}: larger than {MAX_BYTES // (1024 * 1024)} MB.")
-    mime, signatures = FILE_TYPES[ext]
+    mime, signatures = types[ext]
     upload.seek(0)
     head = upload.read(16)
     upload.seek(0)
@@ -131,11 +136,14 @@ def check_file(upload: UploadedFile) -> str:
     return mime
 
 
-def check_files(uploads: Iterable[UploadedFile]) -> list[UploadedFile]:
+def check_files(
+    uploads: Iterable[UploadedFile], extra: FileTypes | None = None
+) -> list[UploadedFile]:
     """Check a batch of uploads before anything is saved.
 
     Args:
         uploads: Files from one form.
+        extra: File types accepted on top of :data:`FILE_TYPES`.
 
     Returns:
         The files as a list.
@@ -149,7 +157,7 @@ def check_files(uploads: Iterable[UploadedFile]) -> list[UploadedFile]:
     errors = []
     for f in files:
         try:
-            check_file(f)
+            check_file(f, extra)
         except ValidationError as exc:
             errors.extend(exc.messages)
     if errors:
@@ -227,6 +235,7 @@ def add(
     process: str = "",
     period: str = "",
     version: int | None = None,
+    extra_types: FileTypes | None = None,
 ) -> list[Attachment]:
     """Attach files to a record.
 
@@ -245,6 +254,8 @@ def add(
         process: Process that produced a generated file (see :func:`file_generated`).
         period: Period a generated file covers, e.g. ``2026-12``.
         version: Version number of a generated file.
+        extra_types: File types accepted on top of :data:`FILE_TYPES`, for a
+            screen that already checked the content (bank statements).
 
     Returns:
         The new attachments.
@@ -254,7 +265,7 @@ def add(
             the folder belongs to another company, or the type is unknown.
     """
     target = _target(obj)
-    files = check_files(uploads)
+    files = check_files(uploads, extra_types)
     company_id = target.owner(obj)
     if folder is not None and folder.company_id != company_id:
         raise ValidationError("That folder belongs to another company.")
@@ -280,7 +291,7 @@ def add(
                 content_type=content_type,
                 object_id=obj.pk,
                 name=PurePosixPath(f.name or "file").name[:255],
-                mime_type=check_file(f),
+                mime_type=check_file(f, extra_types),
                 size=f.size or 0,
                 sha256=digest,
                 note=note[:200],
@@ -463,13 +474,13 @@ def versions(att: Attachment) -> QuerySet[Attachment]:
 
 
 def withdraw(att: Attachment, why: str) -> None:
-    """Hide a file Ledgerax generated because what it was made from changed.
+    """Hide a file Ledgerax filed itself because what it belongs to changed.
 
-    The file is kept, like every removed file; a person cannot remove a
-    generated file themselves (see :func:`lock_reason`).
+    The file is kept, like every removed file; a person cannot remove such a
+    file themselves (see :func:`lock_reason`).
 
     Args:
-        att: A generated attachment.
+        att: A generated attachment, or the file of a deleted statement upload.
         why: Reason for the activity log, e.g. "pay run 03-2026 undone".
     """
     if att.is_removed:

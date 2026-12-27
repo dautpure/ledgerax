@@ -24,7 +24,7 @@
           {% for m in matches %}
           <tr>
             <td>{% include "bank/_link_target.html" %}{% if m.is_auto %} <span class="badge badge-sent ml-1">{% icon 'sparkles' 'size-3' %} matched by button</span>{% endif %}{% if m.description and m.kind == "ledger" %}<p class="text-xs text-neutral-500">{{ m.description }}</p>{% endif %}</td>
-            <td>{% if m.journal_entry %}<a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' m.journal_entry_id %}">{{ m.journal_entry.number }}</a>{% else %}<span class="text-xs text-neutral-500">booked with the expense</span>{% endif %}</td>
+            <td>{% if m.journal_entry %}<a class="font-mono text-[13px] text-brand-600 hover:text-brand-700" href="{% url 'books:entry' m.journal_entry_id %}">{{ m.journal_entry.number }}</a>{% else %}<span class="text-xs text-neutral-500">{% if m.transfer_account_id %}booked with the other side{% else %}booked with the expense{% endif %}</span>{% endif %}</td>
             <td class="num">{{ m.amount|eur }}</td>
             <td class="text-right">{% if can_write %}<form method="post" action="{% url 'bank:unlink' m.pk %}" onsubmit="return confirm('Remove this link? Its posting is reversed.')">{% csrf_token %}<button class="btn btn-ghost btn-sm">Remove</button></form>{% endif %}</td>
           </tr>
@@ -79,6 +79,12 @@
   <div class="space-y-6 lg:col-span-2">
     {% attachments_card tx %}
     {% if remaining and can_write %}
+    {% if own_accounts %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Transfer between your own accounts</h2></div>
+      <div class="card-body">{% include "bank/_transfer_form.html" %}</div>
+    </section>
+    {% endif %}
     <section class="card">
       <div class="card-header"><h2 class="card-title">Book to an account</h2></div>
       <form method="post" action="{% url 'bank:link_ledger' tx.pk %}" class="card-body space-y-4">{% csrf_token %}
@@ -88,7 +94,7 @@
         {% include "web/_field.html" with field=ledger_form.make_rule %}
         <button class="btn btn-primary w-full">Book</button>
       </form>
-      <p class="px-5 pb-4 text-xs text-neutral-500">For bank charges, interest, tax payments, salary and transfers between your own accounts. A cost with VAT is better entered as an expense and linked, so you reclaim the VAT.</p>
+      <p class="px-5 pb-4 text-xs text-neutral-500">For bank charges, interest, tax payments and salary. A cost with VAT is better entered as an expense and linked, so you reclaim the VAT.</p>
     </section>
     {% endif %}
     <section class="card">

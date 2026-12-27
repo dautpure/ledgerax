@@ -57,8 +57,9 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
   the percentage when saved), `post_entry` (the only way to write to the ledger), reports
 - `ledgerax/catalog`: products and services (`Item`) with default price, tax rate and account for line prefill
 - `ledgerax/crm`: customers and suppliers; `ledgerax/sales`: invoices and credit notes; `ledgerax/timesheets`: time to invoice;
-  `ledgerax/purchases`: bills and expenses; `ledgerax/bank`: CSV statement import, bank links (`BankMatch`) and
-  the Match buttons (never automatic, never overwrite a link). VAT returns, locking and btw-eenheid live in
+  `ledgerax/purchases`: bills and expenses; `ledgerax/bank`: statement import (CSV, CAMT.053, MT940; `statement_files.py`), bank
+  links (`BankMatch`), transfers via 1190 Money in transit, balance checks (`reconcile.py`) and the Match buttons
+  (never automatic, never overwrite a link). VAT returns, locking and btw-eenheid live in
   `books/vat_return.py`. Module screens use `ledgerax.web.access.company_view`
 - `ledgerax/payroll`: employees, pay runs and payslips (`calc.py`, rates per year in `rates.py`), wage tax return
   figures (prepared, never filed), jaaropgave, WKR, DGA customary salary (`dga.py`) and the group management fee

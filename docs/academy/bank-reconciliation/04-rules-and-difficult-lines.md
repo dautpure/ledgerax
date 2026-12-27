@@ -8,8 +8,7 @@ minutes: 5
 
 ## Why it matters
 
-Some bank lines have no invoice behind them: bank charges, interest, a
-transfer to your savings account, a tax payment, salaries. These are booked
+Some bank lines have no invoice behind them: bank charges, interest, a tax payment, salaries. These are booked
 **directly to a ledger account**. Lines that come back every month can be
 booked by a **rule**.
 
@@ -18,7 +17,6 @@ booked by a **rule**.
 1. Click such a line under **To match**.
 2. Use **Book to an account instead** and pick the account, for example:
     * bank charges → *bank costs*;
-    * transfer to savings → the savings account's ledger account;
     * corporate tax payment → *1800* (Vpb payable);
     * net salaries → *1830* (net wages payable).
 3. Tick **Create an auto-match rule for this counterparty** to save a rule, and
@@ -33,10 +31,20 @@ To keep a savings account in the books: first add an asset account in
 click **Register bank account** and pick that ledger account. Then upload its
 statements too.
 
+A transfer to savings is on both statements but happened once. Open the line,
+choose **Transfer between your own accounts**, pick the savings account and click
+**Book as transfer**, or confirm the suggestion when both statements are in.
+Both sides pass through *1190 Money in transit*. Check: the grey *in transit* bar
+disappears once both lines are linked.
+
 ## Check yourself
 
 <details><summary>Do rules run automatically when you upload?</summary>
 Only if you click Upload and auto-match. Upload only links nothing; you can run auto-match later.
+</details>
+
+<details><summary>€ 2.500 has been in transit for three weeks. What is likely wrong?</summary>
+The statement of the other account isn't uploaded, or its line isn't linked yet.
 </details>
 
 ## Learn more

@@ -255,6 +255,8 @@ def _seed_account() -> DemoSummary:
     seed_company_assettax(werk_bvs[0], owner)  # type: ignore[arg-type]
     # The holding and the first werk-BV file VAT together (btw-eenheid).
     _demo_unity(holding, werk_bvs[0])  # type: ignore[arg-type]
+    # Before the bank statements, whose balances include what is booked here.
+    seed_company_owner(sole, owner, werk_bvs[0])  # type: ignore[arg-type]
     bank_lines = 0
     for company in operating:
         bank_lines += seed_company_bank(company, owner)  # type: ignore[arg-type]
@@ -263,7 +265,6 @@ def _seed_account() -> DemoSummary:
     seed_handled_history(companies, owner)  # type: ignore[arg-type]
     for company in operating:
         seed_company_attachments(company, owner)  # type: ignore[arg-type]
-    seed_company_owner(sole, owner, werk_bvs[0])  # type: ignore[arg-type]
     # The receipt inbox: one to review, an e-invoice and a ticket booked, one rejected.
     seed_company_receipts(sole, owner)  # type: ignore[arg-type]
     seed_process_lists(owner, account)  # type: ignore[arg-type]
