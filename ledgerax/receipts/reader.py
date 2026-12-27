@@ -13,6 +13,7 @@ import base64
 import io
 import json
 import logging
+import re
 from decimal import Decimal
 from pathlib import PurePosixPath
 from typing import Any, Protocol
@@ -143,6 +144,28 @@ def _client() -> AiClient:
     return AnthropicBedrock(  # type: ignore[no-any-return]
         aws_region=settings.LEDGERAX_RECEIPT_AI_REGION, timeout=120.0, max_retries=2
     )
+
+
+def model_options(model: str) -> dict[str, Any]:
+    """Request settings that differ per Claude model.
+
+    Models before Claude 4.7 only take Bedrock's older API version, and Haiku
+    4.5 has no effort setting. So the model can be changed with a setting alone.
+
+    Args:
+        model: Bedrock model or inference profile id.
+
+    Returns:
+        Arguments for ``messages.create``, with the JSON answer format.
+    """
+    answer_format = {"type": "json_schema", "schema": SCHEMA}
+    version = re.search(r"claude-[a-z]+-(\d+)(?:-(\d{1,2})(?!\d))?", model)
+    if version and (int(version[1]), int(version[2] or 0)) < (4, 7):
+        return {
+            "output_config": {"format": answer_format},
+            "extra_body": {"anthropic_version": "bedrock-2023-05-31"},
+        }
+    return {"output_config": {"effort": "medium", "format": answer_format}}
 
 
 def _image_block(data: bytes, suffix: str) -> dict[str, Any]:
@@ -277,12 +300,13 @@ def read_with_ai(data: bytes, name: str, client: AiClient | None = None) -> Extr
     import anthropic
 
     client = client or _client()
+    model = settings.LEDGERAX_RECEIPT_AI_MODEL
     try:
         response = client.messages.create(
-            model=settings.LEDGERAX_RECEIPT_AI_MODEL,
+            model=model,
             max_tokens=16000,  # Includes the model's thinking.
-            output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
             messages=[{"role": "user", "content": [block, {"type": "text", "text": PROMPT}]}],
+            **model_options(model),
         )
     except (
         anthropic.BadRequestError,

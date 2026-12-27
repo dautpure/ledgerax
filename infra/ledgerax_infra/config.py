@@ -84,7 +84,7 @@ class EnvConfig:
     idle_minutes: int = 120
     nightly_sleep_hour_utc: int = 1
     inbound_domain: str | None = None
-    receipt_ai_model: str = "anthropic.claude-haiku-5-5"
+    receipt_ai_model: str = "anthropic.claude-haiku-4-5-20251001-v1:0"
 
     @property
     def https(self) -> bool:
