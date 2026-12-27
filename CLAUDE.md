@@ -89,7 +89,7 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
   `{% attachments_card obj %}` on the screen. Never deleted within 7 years (DB trigger + S3 Object Lock); "remove" hides
 - `ledgerax/helpcenter`: `/help/` and `/academy/`, rendered from `docs/help` and `docs/academy` (`export_help` for AI)
 - `ledgerax/web`: app shell, dashboard, navigation, company details, Companies screen, Users & access
-- `infra/`: CDK (Python) stacks; `.github/workflows/`: CI, deploy, rollback
+- `infra/`: CDK (Python) stacks (`mail_stack.py` + `mail_receiver/`: SES, S3, SQS, Lambda to `/inbound/email/`); `.github/workflows/`: CI, deploy, rollback
 
 ## Workflow
 
