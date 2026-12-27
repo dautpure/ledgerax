@@ -80,7 +80,7 @@
       <div class="flex justify-between gap-4 px-5 py-2"><dt class="text-neutral-500">VAT number</dt><dd class="font-mono text-[13px] text-neutral-900">{{ tenant.company.vat_number|default:"—" }}</dd></div>
       <div class="flex justify-between gap-4 px-5 py-2"><dt class="text-neutral-500">Financial year starts</dt><dd class="text-neutral-900">Month {{ tenant.company.fiscal_year_start_month }}</dd></div>
       <div class="flex justify-between gap-4 px-5 py-2"><dt class="text-neutral-500">Parent company</dt><dd class="text-right text-neutral-900"><a href="{% url 'web:group' %}" class="hover:text-brand-700">{{ tenant.company.parent.name|default:"—" }}{% if tenant.company.ownership_percentage %} ({{ tenant.company.ownership_percentage|pct }}){% endif %}</a></dd></div>
-      <div class="flex justify-between gap-4 px-5 py-2"><dt class="text-neutral-500">Your role</dt><dd class="capitalize text-neutral-900">{{ tenant.role|cut:"_"|default:"—" }}</dd></div>
+      <div class="flex justify-between gap-4 px-5 py-2"><dt class="text-neutral-500">Your role</dt><dd class="text-neutral-900">{{ tenant.role_label|default:"—" }}</dd></div>
       <div class="flex justify-between gap-4 px-5 py-2"><dt class="text-neutral-500">Account</dt><dd class="text-right text-neutral-900">{{ tenant.account.name }}</dd></div>
       <div class="px-5 py-2.5">
         <div class="flex items-center justify-between gap-4"><dt class="text-neutral-500">Set-up</dt><dd class="text-xs font-medium tabular-nums {% if setup_done == setup_steps|length %}text-success-text{% else %}text-neutral-700{% endif %}">{{ setup_done }} of {{ setup_steps|length }} done</dd></div>
@@ -97,7 +97,7 @@
       <li class="flex items-center gap-3 px-5 py-2.5">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[11px] font-semibold text-neutral-600 ring-1 ring-neutral-200">{{ m.user.initials }}</span>
         <div class="min-w-0 flex-1"><p class="truncate text-sm font-medium text-neutral-900">{{ m.user.display_name }}</p><p class="truncate text-xs text-neutral-500">{{ m.user.email }}</p></div>
-        <span class="badge {% if m.role == 'owner' %}badge-sent{% elif m.role == 'accountant' %}badge-filed{% else %}badge-draft{% endif %}">{{ m.get_role_display }}</span>
+        <span class="badge {% if m.role == 'owner' %}badge-sent{% elif m.role == 'accountant' or m.role == 'accountant_read' %}badge-filed{% else %}badge-draft{% endif %}">{{ m.get_role_display }}</span>
       </li>
       {% empty %}
       <li class="px-5 py-6 text-center text-sm text-neutral-500">No memberships yet.</li>

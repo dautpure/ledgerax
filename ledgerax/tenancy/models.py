@@ -9,7 +9,7 @@
   account. Customer admins (``is_admin``) manage the account and see every
   company in it.
 * :class:`Membership` gives a user a role in one company: owner, member,
-  accountant or read-only.
+  accountant, accountant (read-only) or read-only.
 """
 
 from __future__ import annotations
@@ -300,8 +300,17 @@ class AccountUser(TenantModel):
         return f"{self.user} @ {self.account}"
 
 
+#: Roles of an outside accountant. Someone with only these roles in an account
+#: does not count as a user of the plan (see :mod:`ledgerax.plans.usage`).
+ACCOUNTANT_ROLES = frozenset({"accountant", "accountant_read"})
+
+
 class Membership(TenantModel):
     """A user's role in one company.
+
+    An accountant who only looks (``accountant_read``) sees everything the
+    accountant role sees, payroll included, but can't change anything; the
+    plain read-only role does not see payroll.
 
     Attributes:
         company: The company the role applies to.
@@ -315,6 +324,7 @@ class Membership(TenantModel):
         OWNER = "owner", "Owner"
         MEMBER = "member", "Member"
         ACCOUNTANT = "accountant", "Accountant"
+        ACCOUNTANT_READ = "accountant_read", "Accountant (read-only)"
         READ_ONLY = "read_only", "Read-only"
 
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="memberships")

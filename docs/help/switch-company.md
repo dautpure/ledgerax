@@ -3,7 +3,7 @@ title: Switching company
 summary: Move between your holding, your operating company and any other company you have a role in.
 section: Getting started
 order: 4
-keywords: [holding, werk-bv, company switcher, bedrijf wisselen]
+keywords: [holding, werk-bv, company switcher, accountant, klanten, bedrijf wisselen]
 ---
 
 # Switching company
@@ -23,6 +23,13 @@ always work in one company at a time: the **active company**.
 
 Everything you see and create from then on belongs to that company. With
 only one company the name is shown without a menu.
+
+### Accountants with several customers
+
+If more than one customer invited you, the same menu lists the companies of
+your other customers below those of the current one, under the customer's name.
+Pick one to open its books. You keep one login for all of them, and customers
+never see each other.
 
 ## Good to know
 

@@ -79,6 +79,7 @@ nav:
           - VAT unity (btw-eenheid): help/vat-unity.md
           - Year-end close: help/year-end.md
           - Annual accounts: help/annual-accounts.md
+          - Audit file (XAF): help/audit-file.md
           - Corporate tax (Vpb): help/corporate-tax.md
           - Dividends: help/dividends.md
           - Income tax (IB) for the owner: help/income-tax.md
@@ -155,6 +156,7 @@ nav:
           - 1. The year-end cycle and its deadlines: academy/year-end/01-the-year-end-cycle.md
           - 2. Close the year: academy/year-end/02-close-the-year.md
           - 3. Adopt and file the annual accounts: academy/year-end/03-adopt-and-file.md
+          - 4. Send the audit file to your accountant: academy/year-end/04-send-the-audit-file.md
       - Corporate tax and dividends:
           - Overview: academy/corporate-tax-and-dividends/index.md
           - 1. How corporate tax (Vpb) works: academy/corporate-tax-and-dividends/01-how-vpb-works.md

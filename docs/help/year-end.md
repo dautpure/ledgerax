@@ -40,6 +40,11 @@ Dutch B.V. is:
    filing, the **KvK filing date**. Click **Save dates**. Check: the
    compliance calendar ticks off both tasks.
 
+### Hand the books to your accountant
+
+Click **Audit file (XAF)** at the top of the year to download all postings of
+the year in one file. See [Audit file](audit-file.md).
+
 ### Keep the signed accounts
 
 Open the year and use the **Attachments** card for the signed annual accounts,

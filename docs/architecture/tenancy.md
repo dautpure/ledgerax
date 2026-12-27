@@ -4,7 +4,7 @@
 Account (billed customer, the tenant)
  ├── Company  (legal entity: holding BV, werk-BV, eenmanszaak; own ledger, KvK, VAT)
  ├── AccountUser (user ↔ account; is_admin = customer admin, sees all companies)
- └── Membership  (user ↔ company; role = owner | member | accountant | read_only)
+ └── Membership  (user ↔ company; role = owner | member | accountant | accountant_read | read_only)
 User (global sign-in identity; can belong to several accounts, e.g. an accountant)
 ```
 
@@ -42,6 +42,12 @@ companies where they have a membership.
 | Platform admin | `User.is_staff` (e.g. info@forcelocker.com); no account links | Only `/platform/`; customer screens redirect there |
 | Customer admin | `AccountUser.is_admin` on one of the account's own users (`tenancy/admins.py`) | Every company in their account; Users & access |
 | User | `AccountUser` + a `Membership` per company | Only companies with a membership |
+
+An accountant's `accountant_read` role sees what `accountant` sees (payroll
+included) but is not in `WRITE_ROLES`. People with only accountant roles are not
+counted against the plan's user limit (`plans.usage.free_accountants`;
+`LEDGERAX_ACCOUNTANTS_FREE=false` counts them). `TenantContext.other_clients`
+lists the companies a user can open in their other accounts, for the switcher.
 
 Platform admins are never linked to customer accounts. Migration
 `tenancy.0007_customer_admins` moved their old links to generated

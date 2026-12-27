@@ -436,6 +436,36 @@ ACCOUNTING: tuple[Process, ...] = (
         keywords=("jaarafsluiting", "jaareinde"),
     ),
     Process(
+        "audit-file",
+        "Send the audit file to your accountant",
+        "Accounting",
+        "One file with the full books of a year, for your accountant's software or a tax audit.",
+        "When your accountant or the Belastingdienst asks",
+        document=Document(
+            "XML Auditfile Financieel (XAF)",
+            "Audit file",
+            used_for="Your accountant imports it; the Belastingdienst can ask for it in an audit.",
+        ),
+        steps=(
+            Step(
+                "Finish the year's bookkeeping",
+                "Match the bank and finalise the VAT returns first.",
+                "books:years",
+                "Year-end",
+            ),
+            Step(
+                "Download the year",
+                "General ledger → Audit file → Download.",
+                "books:audit_files",
+                "Audit file",
+            ),
+        ),
+        url_name="books:audit_files",
+        start_label="Audit file",
+        badge="When needed",
+        keywords=("auditfile", "xaf", "accountant", "belastingcontrole"),
+    ),
+    Process(
         "annual-accounts",
         "Adopt the annual accounts",
         "Accounting",
