@@ -1,0 +1,2 @@
+{% include "receipts/_rows.html" %}
+{% if ai_on and can_write %}<template>{% include "receipts/_scans.html" with refresh=True %}</template>{% endif %}

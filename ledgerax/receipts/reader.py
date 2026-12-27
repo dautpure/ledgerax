@@ -42,13 +42,14 @@ MAX_SIDE = 2000
 MAX_PDF = 20 * 1024 * 1024
 
 #: The answer must follow this JSON schema (structured output). The fields come
-#: in this order: the AI first says what it sees and judges only after reading.
+#: in this order: the AI first says what it sees, then picks the kind. Don't ask
+#: "is this a receipt?": Haiku 4.5 then said no to plain invoices.
 SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
     "required": [
         "seen",
-        "document_type",
+        "document_kind",
         "supplier_name",
         "supplier_vat",
         "supplier_kvk",
@@ -61,11 +62,13 @@ SCHEMA: dict[str, Any] = {
         "card_last4",
         "lines",
         "confidence",
-        "is_receipt",
     ],
     "properties": {
         "seen": {"type": "string"},
-        "document_type": {"type": "string", "enum": ["receipt", "invoice"]},
+        "document_kind": {
+            "type": "string",
+            "enum": ["receipt", "invoice", "credit_note", "payment_reminder", "quote", "other"],
+        },
         "supplier_name": {"type": "string"},
         "supplier_vat": {"type": "string"},
         "supplier_kvk": {"type": "string"},
@@ -102,26 +105,39 @@ SCHEMA: dict[str, Any] = {
                 "lines": {"type": "number"},
             },
         },
-        "is_receipt": {"type": "boolean"},
     },
 }
 
-#: Shown with a document the AI doesn't take for a receipt.
+#: Shown with documents that need another treatment than a receipt or invoice.
+KIND_NOTES = {
+    "credit_note": "This is a credit note: the supplier gives money back, so the amounts are "
+    "negative. Book it as a bill.",
+    "payment_reminder": "This looks like a payment reminder. Check that the invoice itself is "
+    "in your books, and don't book the reminder as well.",
+    "quote": "This looks like a quote, order or pro forma, not an invoice. Wait for the invoice "
+    "before you book it.",
+}
+#: Shown with a document the AI doesn't take for any of these.
 DOUBT = "The AI doubts that this is a receipt or invoice. Check it before you book it."
 #: The same, when it read no details either.
 NOTHING_READ = "This does not look like a receipt or invoice, and no details could be read."
+#: Shown when the kind is clear, but nothing on it is.
+UNREADABLE = "No details could be read; type them in."
 
 PROMPT = """You read receipts and supplier invoices for a Dutch bookkeeping app.
 Return the details of the attached document as JSON.
 
 - seen: one short English sentence that says what kind of document this is.
   If no document reached you or the page is empty, say that.
-- is_receipt: false if this is not a receipt or invoice at all (a photo of
-  something else, a quote, a bank statement). An invoice marked as a test,
-  sample or copy is still an invoice. Fill in the other fields either way.
-- document_type: "receipt" if it was paid on the spot (till receipt, card
-  slip, "betaald", "voldaan"); "invoice" if it still has to be paid (has a
-  due date or "te betalen").
+- document_kind, one of:
+  "receipt": paid on the spot (till receipt, card slip, "kassabon");
+  "invoice": a supplier's invoice ("factuur"), paid or still to pay, also when
+  it is marked as a test, sample or copy;
+  "credit_note": the supplier gives money back ("creditnota", "creditfactuur");
+  "payment_reminder": asks to pay an earlier invoice ("herinnering", "aanmaning");
+  "quote": a quote, order confirmation or pro forma ("offerte", "orderbevestiging");
+  "other": anything else, such as a bank statement or a photo of something else.
+  Fill in the other fields whatever the kind is.
 - Dates as YYYY-MM-DD. Amounts as plain numbers with a dot, e.g. 12.50.
 - lines: one line per VAT rate as printed in the VAT summary (BTW 21%, 9%,
   0%), with the amount excluding VAT (net) and the VAT. If the document
@@ -235,8 +251,9 @@ def _parse(answer: dict[str, Any]) -> Extraction:
         answer: The JSON object.
 
     Returns:
-        What was read. If the AI says it is not a receipt, the details are
-        kept and ``note`` holds a warning, because the AI can be wrong.
+        What was read. The details are always kept; ``note`` holds a warning
+        when it is not a normal receipt or invoice. A credit note gets negative
+        amounts, as in an e-invoice.
     """
     lines = []
     for raw in answer.get("lines") or []:
@@ -251,6 +268,14 @@ def _parse(answer: dict[str, Any]) -> Extraction:
                 vat=to_decimal(raw.get("vat")) or Decimal("0.00"),
             )
         )
+    kind = answer.get("document_kind")
+    total = to_decimal(answer.get("total"))
+    if kind == "credit_note":
+        printed = total if total is not None else sum((ln.net for ln in lines), Decimal("0.00"))
+        if printed > 0:
+            total = -total if total is not None else None
+            for line in lines:
+                line.net, line.vat = -line.net, -line.vat
     conf = {}
     for key, value in (answer.get("confidence") or {}).items():
         try:
@@ -260,7 +285,7 @@ def _parse(answer: dict[str, Any]) -> Extraction:
     kvk = "".join(ch for ch in str(answer.get("supplier_kvk") or "") if ch.isdigit())
     found = Extraction(
         method="ai",
-        document_type="invoice" if answer.get("document_type") == "invoice" else "receipt",
+        document_type="receipt" if kind in ("receipt", None) else "invoice",
         supplier_name=str(answer.get("supplier_name") or "")[:200],
         supplier_vat=str(answer.get("supplier_vat") or "").replace(" ", "").upper()[:20],
         supplier_kvk=kvk if len(kvk) == 8 else "",
@@ -269,17 +294,21 @@ def _parse(answer: dict[str, Any]) -> Extraction:
         date=to_date(answer.get("date")),
         due_date=to_date(answer.get("due_date")),
         currency=(str(answer.get("currency") or "EUR").upper() or "EUR")[:3],
-        total=to_decimal(answer.get("total")),
+        total=total,
         card_last4=str(answer.get("card_last4") or "")[-4:],
         lines=lines,
         confidence=conf,
     )
-    if not answer.get("is_receipt", True):
-        seen = " ".join(str(answer.get("seen") or "").split())[:150]
-        anything = found.supplier_name or found.number or found.date or found.total or lines
+    anything = found.supplier_name or found.number or found.date or found.total or lines
+    if kind == "other":
         found.note = DOUBT if anything else NOTHING_READ
-        if seen:
-            found.note += f' It describes the file as: "{seen}"'
+    elif not anything:
+        found.note = UNREADABLE
+    else:
+        found.note = KIND_NOTES.get(str(kind), "")
+    seen = " ".join(str(answer.get("seen") or "").split())[:150]
+    if seen and (kind == "other" or not anything):
+        found.note += f' The AI describes the file as: "{seen}"'
     return found
 
 
@@ -297,13 +326,13 @@ def _log_answer(response: Any, size: int, answer: dict[str, Any] | None = None) 
     usage = getattr(response, "usage", None)
     logger.info(
         "Receipt AI answered: model=%s stop=%s input_tokens=%s output_tokens=%s file_bytes=%s "
-        "is_receipt=%s filled=%s",
+        "kind=%s filled=%s",
         getattr(response, "model", None),
         response.stop_reason,
         getattr(usage, "input_tokens", None),
         getattr(usage, "output_tokens", None),
         size,
-        None if answer is None else answer.get("is_receipt"),
+        None if answer is None else answer.get("document_kind"),
         None if answer is None else sorted(k for k in SCHEMA["properties"] if answer.get(k)),
     )
 

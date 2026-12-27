@@ -104,7 +104,10 @@ out again.
 | Possible duplicate | Open the other one. If it is the same receipt, **Reject** this one as *Duplicate*; if not, press **Not a duplicate**. |
 | Possible duplicate: Bill … | The supplier's invoice number is already on a bill, even if the amount or date differs. Reject this one, unless the supplier used the number twice. |
 | VAT quarter already final | The VAT goes into the next open quarter. |
-| The AI doubts that this is a receipt or invoice | The details it read are filled in anyway. Look at the file: book it if it is a real receipt, **Reject** it if it is a quote, a statement or something else. |
+| The AI doubts that this is a receipt or invoice | The details it read are filled in anyway. Look at the file: book it if it is a real receipt, **Reject** it if it is something else. |
+| This is a credit note | The supplier gives money back, so the amounts are negative. Check them, and choose **Book as** *Bill*. |
+| This looks like a payment reminder | The invoice itself should be in your books. **Reject** the reminder; if you never got the invoice, ask the supplier for it. |
+| This looks like a quote, order or pro forma | There is nothing to book yet. **Reject** it and wait for the invoice. |
 | VAT number format | Only the format is checked, not the EU VIES register. |
 
 ### Paid from the company bank
