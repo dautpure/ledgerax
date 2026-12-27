@@ -136,9 +136,11 @@ def _client() -> AiClient:
     Returns:
         An Anthropic client for Bedrock.
     """
-    from anthropic import AnthropicBedrockMantle
+    # Not AnthropicBedrockMantle: that endpoint doesn't serve the model in
+    # Frankfurt. See docs/operations/receipt-reading.md.
+    from anthropic import AnthropicBedrock
 
-    return AnthropicBedrockMantle(  # type: ignore[no-any-return]
+    return AnthropicBedrock(  # type: ignore[no-any-return]
         aws_region=settings.LEDGERAX_RECEIPT_AI_REGION, timeout=120.0, max_retries=2
     )
 
@@ -278,10 +280,22 @@ def read_with_ai(data: bytes, name: str, client: AiClient | None = None) -> Extr
     try:
         response = client.messages.create(
             model=settings.LEDGERAX_RECEIPT_AI_MODEL,
-            max_tokens=4096,
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
+            max_tokens=16000,  # Includes the model's thinking.
+            output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
             messages=[{"role": "user", "content": [block, {"type": "text", "text": PROMPT}]}],
         )
+    except (
+        anthropic.BadRequestError,
+        anthropic.AuthenticationError,
+        anthropic.PermissionDeniedError,
+        anthropic.NotFoundError,
+    ) as exc:
+        # Trying again won't help: the model, its access or the request is wrong.
+        logger.error("Receipt AI is not set up right (%s): %s", exc.status_code, exc)
+        raise ReadError(
+            "AI reading is not available right now; type the details in. "
+            "Ledgerax support has to look at this."
+        ) from exc
     except anthropic.APIError as exc:
         logger.warning("Receipt AI call failed: %s", exc)
         raise ReadError("The reading service did not answer. Try Read again later.") from exc

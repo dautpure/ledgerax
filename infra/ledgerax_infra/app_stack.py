@@ -201,9 +201,25 @@ class AppStack(Stack):
         )
         data.documents_bucket.grant_read_write(task.task_role)
         # Receipt inbox: photos and PDFs are read by Claude on Amazon Bedrock in
-        # this account and region (the model must be enabled in the Bedrock console).
+        # this account. The EU profile picks an EU region per request, so the role
+        # may use the model in any region, but only through that profile. The model
+        # must be used once in the console first: docs/operations/receipt-reading.md.
+        profile_arn = self.format_arn(
+            service="bedrock",
+            resource="inference-profile",
+            resource_name=f"eu.{env_cfg.receipt_ai_model}",
+        )
         task.task_role.add_to_principal_policy(
-            iam.PolicyStatement(actions=["bedrock-mantle:CreateInference"], resources=["*"])
+            iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=[profile_arn])
+        )
+        task.task_role.add_to_principal_policy(
+            iam.PolicyStatement(
+                actions=["bedrock:InvokeModel"],
+                resources=[
+                    f"arn:{self.partition}:bedrock:*::foundation-model/{env_cfg.receipt_ai_model}"
+                ],
+                conditions={"StringEquals": {"bedrock:InferenceProfileArn": profile_arn}},
+            )
         )
 
         base_env = {
@@ -217,6 +233,7 @@ class AppStack(Stack):
             "DOCUMENTS_BUCKET": data.documents_bucket.bucket_name,
             "AWS_REGION": env_cfg.region,
             "LEDGERAX_RECEIPT_AI": "bedrock",
+            "LEDGERAX_RECEIPT_AI_MODEL": f"eu.{env_cfg.receipt_ai_model}",
             "LEDGERAX_RECEIPT_AI_REGION": env_cfg.region,
         }
         common_secrets = {"DJANGO_SECRET_KEY": ecs.Secret.from_secrets_manager(django_secret)}
