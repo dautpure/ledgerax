@@ -15,7 +15,8 @@ it once a week.
 ## The flow
 
 1. **Capture**: *Purchases → Receipt inbox → Take photo* (or drop a PDF or
-   e-invoice).
+   e-invoice). Or forward the supplier's mail to your company's own
+   [receipt address](../../help/receipts-by-email.md).
 2. **Read**: e-invoices are read exactly; photos and PDFs by AI.
 3. **Check**: Ledgerax checks that the VAT lines add up to the total, that
    the VAT matches the rate, and that you didn't book it before.
@@ -39,4 +40,8 @@ Open the other record. Same receipt: reject this one as a duplicate. Different r
 
 <details><summary>Do e-invoices use up AI scans?</summary>
 No. They are read field by field, without AI.
+</details>
+
+<details><summary>A receipt came in by e-mail with the badge "Unknown sender". What do you check?</summary>
+That you really ordered it, and that the bank account number is the supplier's own. Fake invoices are a common fraud. Reject it if you don't recognise it.
 </details>

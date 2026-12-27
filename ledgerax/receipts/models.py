@@ -27,6 +27,7 @@ class Receipt(TenantModel):
         company: The company the receipt belongs to.
         status: Reading, to review, booked or rejected.
         source: Phone camera, upload or e-mail.
+        inbound_email: The e-mail it arrived with, for source "Email-in".
         file_name: Name of the uploaded file, for the list.
         sha256: Hash of the file, to spot the same file twice.
         uploaded_by: Who added it.
@@ -74,7 +75,7 @@ class Receipt(TenantModel):
 
         CAMERA = "camera", "Phone camera"
         UPLOAD = "upload", "Upload"
-        EMAIL = "email", "E-mail"
+        EMAIL = "email", "Email-in"
 
     class ReadMethod(models.TextChoices):
         """How the details were read."""
@@ -92,6 +93,13 @@ class Receipt(TenantModel):
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="receipts")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.READING)
     source = models.CharField(max_length=10, choices=Source.choices, default=Source.UPLOAD)
+    inbound_email = models.ForeignKey(
+        "receipts.InboundEmail",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="receipts",
+    )
     file_name = models.CharField(max_length=255, blank=True)
     sha256 = models.CharField(max_length=64, blank=True)
     uploaded_by = models.ForeignKey(
@@ -182,3 +190,76 @@ class Receipt(TenantModel):
         from ledgerax.bank.models import BankMatch
 
         return BankMatch.objects.filter(expense__receipt=self)
+
+
+class InboundAddress(TenantModel):
+    """The placeholder address a company forwards its receipts to.
+
+    There is one real mailbox for all customers. The label after the ``+`` says
+    which company a mail is for: ``receipts+acme-1k7q2mz@in.ledgerax.com``. It
+    holds the account id and a random part, so the mail can be filed inside
+    that account's own row-level security (see
+    :mod:`ledgerax.receipts.inbound`).
+
+    Attributes:
+        company: The company; each has one address at a time.
+        label: The part after the ``+``.
+        created_at: When this address was made (or last replaced).
+    """
+
+    company = models.OneToOneField(
+        Company, on_delete=models.CASCADE, related_name="inbound_address"
+    )
+    label = models.CharField(max_length=60, unique=True)
+    created_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        """Return the label."""
+        return self.label
+
+
+class InboundEmail(TenantModel):
+    """One e-mail that arrived for a company, and what came of it.
+
+    Only who sent it, the subject and the outcome are kept. The text of the
+    mail is not stored; its attachments become receipts.
+
+    Attributes:
+        company: The company it was sent to.
+        message_key: Hash of the mail's Message-ID (or of the whole mail), so the same mail
+            delivered twice is handled once.
+        sender: The address it says it is from. A sender can be faked, so this
+            is information, never a permission.
+        sender_name: The name next to the address.
+        subject: Subject line.
+        received_at: When Ledgerax handled it.
+        known_sender: The address belongs to a user of the company or one of
+            its contacts.
+        is_test: Made with the test button, not a real mail.
+        files_added: Number of receipts made from it.
+        skipped: Attachments not used, with the reason: a list of
+            ``{"name", "reason"}``.
+    """
+
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="inbound_emails")
+    message_key = models.CharField(max_length=64)
+    sender = models.CharField(max_length=254, blank=True)
+    sender_name = models.CharField(max_length=200, blank=True)
+    subject = models.CharField(max_length=250, blank=True)
+    received_at = models.DateTimeField(auto_now_add=True)
+    known_sender = models.BooleanField(default=False)
+    is_test = models.BooleanField(default=False)
+    files_added = models.PositiveSmallIntegerField(default=0)
+    skipped = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["-received_at", "-id"]
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=["company", "message_key"], name="inbound_email_once_per_company"
+            )
+        ]
+
+    def __str__(self) -> str:
+        """Return the sender and subject."""
+        return f"{self.sender or 'unknown'}: {self.subject or '(no subject)'}"

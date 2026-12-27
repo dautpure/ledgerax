@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 
 from ledgerax.books.models import VatPeriod
 from ledgerax.core.money import money
@@ -103,6 +103,35 @@ def low_confidence_fields(receipt: Receipt) -> list[str]:
     return [k for k in FIELD_LABELS if float(conf.get(k, 1.0)) < LOW_CONFIDENCE]
 
 
+def _same_bills(receipt: Receipt) -> QuerySet[Bill]:
+    """Bills of the same supplier with the same invoice number, or amount and date.
+
+    The number alone is enough: an invoice that comes in twice (typed in and
+    mailed) is found even while its total or date is still unread. The supplier
+    matches on VAT number or name.
+
+    Args:
+        receipt: The receipt.
+
+    Returns:
+        The bills, without the one booked from this receipt.
+    """
+    supplier = Q(pk__in=[])
+    if receipt.supplier_name:
+        supplier |= Q(contact__name__iexact=receipt.supplier_name.strip())
+    if receipt.supplier_vat:
+        supplier |= Q(contact__vat_number__iexact=receipt.supplier_vat.replace(" ", ""))
+    same = Q(pk__in=[])
+    if receipt.number:
+        same |= Q(supplier_reference__iexact=receipt.number.strip())
+    if receipt.total is not None and receipt.receipt_date:
+        days = dt.timedelta(days=DUPLICATE_DAYS)
+        window = (receipt.receipt_date - days, receipt.receipt_date + days)
+        same |= Q(total=receipt.total, bill_date__range=window)
+    bills = Bill.objects.filter(supplier & same, company=receipt.company)
+    return bills.exclude(receipts=receipt)
+
+
 def duplicates(receipt: Receipt) -> list[tuple[str, str]]:
     """Other receipts, expenses or bills that look like the same receipt.
 
@@ -147,16 +176,8 @@ def duplicates(receipt: Receipt) -> list[tuple[str, str]]:
                     reverse("purchases:expense_detail", args=[e.pk]),
                 )
             )
-        bill_match = Q(total=receipt.total, bill_date__range=window)
-        if receipt.number:
-            bill_match |= Q(supplier_reference=receipt.number)
-        bills = Bill.objects.filter(
-            Q(company=receipt.company, contact__name__iexact=receipt.supplier_name) & bill_match
-        ).exclude(receipts=receipt)
-        for b in bills[:5]:
-            out.append(
-                (f"Bill {b.supplier_reference}", reverse("purchases:bill_detail", args=[b.pk]))
-            )
+    for b in _same_bills(receipt)[:5]:
+        out.append((f"Bill {b.supplier_reference}", reverse("purchases:bill_detail", args=[b.pk])))
     return out
 
 

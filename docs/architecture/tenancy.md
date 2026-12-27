@@ -76,6 +76,14 @@ variant off (default off in production).
 for platform work: migrations (`migrate_locked`), the platform area (staff
 only, `/platform/` paths) and the demo-data tools.
 
+## Requests without a signed-in user
+
+The public quote page and the inbound e-mail endpoint have no user, so no
+tenant. Both carry the account id in the link or address next to a random part
+(`receipts+acme-1k7q2mz@…`: account `1`). The code opens `tenant_context` for
+that account and then looks for the full link or label with ordinary RLS. A
+made-up account id finds nothing; the bypass is never used.
+
 ## Database roles on AWS
 
 * `ledgerax_owner` (RDS master): owns the tables; used only by the `migrate`

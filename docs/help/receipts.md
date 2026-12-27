@@ -56,6 +56,7 @@ How it is read:
 | Lines don't add up to the total | Correct a line or the total; booking is blocked until they match. |
 | VAT is not the rate times the amount | Usually rounding per item on the receipt. Look again; you can still book. |
 | Possible duplicate | Open the other one. If it is the same receipt, **Reject** this one as *Duplicate*; if not, press **Not a duplicate**. |
+| Possible duplicate: Bill … | The supplier's invoice number is already on a bill, even if the amount or date differs. Reject this one, unless the supplier used the number twice. |
 | VAT quarter already final | The VAT goes into the next open quarter. |
 | VAT number format | Only the format is checked, not the EU VIES register. |
 
@@ -80,4 +81,4 @@ receipt booked as two expenses is suggested as one match for the total.
   still read.
 * Only euro receipts can be booked from the inbox. Enter foreign currency
   receipts as an expense with the euro amount from your bank.
-* E-mailing receipts to your own inbox address comes next.
+* You can also forward receipts by e-mail: see [Receipts by e-mail](receipts-by-email.md).

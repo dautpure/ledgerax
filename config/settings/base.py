@@ -224,6 +224,12 @@ LEDGERAX_RECEIPT_AI_REGION = env("LEDGERAX_RECEIPT_AI_REGION", default="eu-centr
 LEDGERAX_RECEIPT_SCAN_LIMIT_MODE = env("LEDGERAX_RECEIPT_SCAN_LIMIT_MODE", default="warn")
 #: Read uploaded receipts in a background thread so the upload returns at once.
 LEDGERAX_RECEIPTS_IN_BACKGROUND = env.bool("LEDGERAX_RECEIPTS_IN_BACKGROUND", default=True)
+#: Domain of the one address customers mail receipts to, e.g. "in.ledgerax.com"
+#: (receipts+<company label>@<domain>). Empty hides the address everywhere.
+LEDGERAX_INBOUND_EMAIL_DOMAIN = env("LEDGERAX_INBOUND_EMAIL_DOMAIN", default="")
+#: Shared secret the mail receiver signs its calls to /inbound/email/ with.
+#: Empty means no mail receiver is connected: the endpoint answers 404.
+LEDGERAX_INBOUND_EMAIL_SECRET = env("LEDGERAX_INBOUND_EMAIL_SECRET", default="")
 
 # --- Mileage log -------------------------------------------------------------
 #: Address search and distance estimates: "pdok" (free address service of the

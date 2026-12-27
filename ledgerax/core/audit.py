@@ -58,6 +58,7 @@ AUDITED_MODELS = (
     "payroll.ManagementAgreement",
     "payroll.FeeReview",
     "attachments.Folder",
+    "receipts.InboundAddress",
 )
 
 #: Personal fields that are never copied into the audit log, only marked as set.
