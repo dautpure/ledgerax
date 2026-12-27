@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 from ledgerax.books import annual_accounts, year_end
 from ledgerax.books.models import FiscalYear
 from ledgerax.books.posting import PostingError
+from ledgerax.core import audit
 from ledgerax.tenancy.impersonation import system_setup
 from ledgerax.web.access import can_write, company_view, shell
 from ledgerax.web.forms import DateInput, StyledFormMixin
@@ -126,10 +127,12 @@ def year_detail(request: HttpRequest, year: int) -> HttpResponse:
     from ledgerax.corporate.models import Dividend, VpbEstimate
     from ledgerax.fixedassets.models import DepreciationRun, FixedAsset
     from ledgerax.modules.rules import FILES_ACCOUNTS
-    from ledgerax.owner.models import PrivateUse
+    from ledgerax.readiness.services import check_year
 
     owner = year_end.is_owner_business(company)
+    readiness = check_year(fy)
     context = {
+        "readiness": readiness,
         "is_owner": owner,
         "files_accounts": company.legal_form in FILES_ACCOUNTS,
         "equity_account": "0700 Owner's capital" if owner else "0600 Other reserves",
@@ -137,9 +140,6 @@ def year_detail(request: HttpRequest, year: int) -> HttpResponse:
         .exclude(disposed_on__lt=fy.start)
         .exists(),
         "depreciation": DepreciationRun.objects.filter(company=company, year=fy.year).first(),
-        "private_use": PrivateUse.objects.filter(company=company, year=fy.year).first()
-        if owner
-        else None,
         "fy": fy,
         "result": year_end.net_result(company, fy.start, fy.end),
         "blockers": year_end.close_blockers(fy),
@@ -158,20 +158,40 @@ def year_detail(request: HttpRequest, year: int) -> HttpResponse:
 def year_close(request: HttpRequest, year: int) -> HttpResponse:
     """Close a year: book the result to other reserves and lock it.
 
+    With open points in the readiness score, the person must have ticked the
+    box under the list of them; the points they accepted go into the audit log.
+
     Args:
-        request: POST.
+        request: POST with ``accept`` (the box) and ``seen`` (which list was shown).
         year: Start year.
 
     Returns:
         A redirect to the year.
     """
     _require_close(request)
+    from ledgerax.readiness.services import check_year
+
     fy = _year(request, year)
+    readiness = check_year(fy)
+    if not readiness.is_complete and not fy.is_closed:
+        if not request.POST.get("accept"):
+            messages.error(request, "Tick the box under the open points to close the year anyway.")
+            return redirect("books:year", year)
+        if request.POST.get("seen") != readiness.fingerprint:
+            messages.error(request, "The open points changed. Look at the list again, then close.")
+            return redirect("books:year", year)
     try:
         year_end.close_year(fy, request.user)  # type: ignore[arg-type]
     except PostingError as exc:
         messages.error(request, str(exc))
     else:
+        if not readiness.is_complete:
+            audit.record(
+                "year.close_with_open_points",
+                obj=fy,
+                summary=f"Closed {fy} with {readiness.ready} of {readiness.total} checks ready",
+                changes={i.title: i.detail for i in readiness.warnings},
+            )
         target = year_end.equity_target(request.company)  # type: ignore[attr-defined]
         messages.success(request, f"{fy} is closed. The result is in {target.code} {target.name}.")
     return redirect("books:year", year)

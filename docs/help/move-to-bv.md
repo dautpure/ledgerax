@@ -40,7 +40,11 @@ uses the opening balance sheet.
 5. Look at **Balance sheet that moves**: every asset and debt on the day
    before the move, the net assets, and how they split into share capital and
    share premium (agio).
-6. Click **Carry over to …**. Ledgerax books one entry in the eenmanszaak
+6. Look at **Is … complete?** at the top: the same check as on
+   [Year-end close](year-end.md), for the last year before the move. The
+   opening balance comes from that year, so finish the open points before the
+   notary uses it. Check: *5 / 5 ready*.
+7. Click **Carry over to …**. Ledgerax books one entry in the eenmanszaak
    (everything out, against your capital) and the **opening entry** in the
    BV on the move date. Check: the BV's chart shows the bank balance, the
    debtors and the share capital.

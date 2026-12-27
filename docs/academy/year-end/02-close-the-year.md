@@ -11,11 +11,14 @@ minutes: 6
 1. Go to *Accounting → Year-end & accounts* and open the year.
 2. **VAT returns finalised**: if this step is open, finalise the remaining
    quarters on *Accounting → VAT returns*.
-3. Check the books: bank fully linked, no draft invoices or bills left, the
+3. Look at **Is … complete?** at the top of the year: bank lines, receipts
+   and VAT corrections, with links to fix them. You can close with open
+   points, but you must confirm the list.
+4. Check the rest of the books: no draft invoices or bills left, the
    trial balance looks right. Book accruals with manual entries.
-4. **Corporate income tax booked**: go to *Accounting → Corporate tax (Vpb)*,
+5. **Corporate income tax booked**: go to *Accounting → Corporate tax (Vpb)*,
    check the year and click **Book**.
-5. Back on the year, click **Close 2026** (the button shows your year). One
+6. Back on the year, click **Close 2026** (the button shows your year). One
    closing entry moves the year's result to *Other reserves* (0600).
    Check: status *Closed*. Nothing can be booked in the year any more.
 

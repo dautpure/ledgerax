@@ -3,8 +3,8 @@ title: Year-end close
 summary: Close a financial year step by step, lock it, and record when the annual accounts were adopted and filed.
 section: Accounting
 order: 7
-screens: [books:years, books:year]
-keywords: [jaarafsluiting, boekjaar, afsluiten, year end, closing, slotboeking, vaststelling, deponering]
+screens: [books:years, books:year, readiness:missing_proof]
+keywords: [jaarafsluiting, boekjaar, afsluiten, year end, closing, slotboeking, readiness, compleet, ontbrekende bonnen, vaststelling, deponering]
 ---
 
 # Year-end close
@@ -40,6 +40,31 @@ Dutch B.V. is:
    filing, the **KvK filing date**. Click **Save dates**. Check: the
    compliance calendar ticks off both tasks.
 
+### Is the year complete?
+
+The card **Is 2026 complete?** at the top of the year counts what is in order,
+for example *3 / 5 ready*. An eenmanszaak or VOF has five points, other
+companies the first three.
+
+| Point | Ready when | To fix it |
+|---|---|---|
+| Bank lines linked | Every bank line of the year is linked in full. | Click **Open bank & reconciliation**; the list shows only this year's open lines. |
+| Receipts and invoices attached | Every approved bill and every expense has a file. | Click **See which ones**, open each and add the file under *Attachments*. |
+| No open VAT corrections | No suppletie is waiting for this year. See [VAT corrections](vat-corrections.md). | Click **Open VAT corrections**. |
+| Private use corrected | Private use is booked, or you marked that there is none. | Click **Open private use** and book it, or click **No private use**. |
+| Hours criterion proof | You checked the hours and kept the overview, or you don't claim the deduction. | Click **Open hours**, print the overview, then click **Overview checked and saved**. |
+
+1. Work through the points with a warning sign. Check: the count goes up.
+2. Ticked something off by mistake? Click **Undo** under that point.
+3. If the hours change after you ticked them off, the tick no longer counts:
+   print the overview again.
+
+You may **close with open points**. The *Next step* card then lists them, and
+you must tick **I know these points are open and want to close the year
+anyway**. Check: the [activity log](activity-log.md) shows which points were
+open. The VAT returns and the order of the years are hard rules and can't be
+skipped.
+
 ### Hand the books to your accountant
 
 Click **Audit file (XAF)** at the top of the year to download all postings of
@@ -53,12 +78,11 @@ the shareholders' adoption resolution and the KvK filing receipt. See [Attachmen
 ## An eenmanszaak or VOF
 
 A sole proprietorship closes its year too, but it has no shareholders and
-files nothing at the KvK. The checklist then asks for:
+files nothing at the KvK. Next to the five points above, the checklist asks for:
 
 1. the VAT returns, as above;
 2. **Depreciation booked** (see [Fixed assets](fixed-assets.md));
-3. **Private use corrected** (see [Private account](private-account.md));
-4. the **income tax estimate** checked (see [Income tax](income-tax.md)).
+3. the **income tax estimate** checked (see [Income tax](income-tax.md)).
 
 Closing moves the result **and** the year's private withdrawals and deposits
 into **0700 Owner's capital**, so the next year starts with an empty private

@@ -3,8 +3,8 @@
 The demo account keeps the owner's former sole proprietorship. It gets a
 business car, a laptop and furniture in the fixed asset register (bought and
 booked), monthly car costs, private withdrawals, a log of non-client hours
-that keeps the hours criterion on pace, the year's income tax inputs, private
-use of the car and phone, and a plan to move the business into a BV.
+that keeps the hours criterion on pace (ticked off as checked), the year's
+income tax inputs, private use of the car and phone, and a plan to move the business into a BV.
 """
 
 from __future__ import annotations
@@ -15,12 +15,15 @@ from decimal import Decimal
 from ledgerax.books.chart import system_account
 from ledgerax.books.models import JournalEntry, LedgerAccount
 from ledgerax.books.posting import Line, post_entry
+from ledgerax.books.year_end import fiscal_year
 from ledgerax.demo.factories import fake
 from ledgerax.fixedassets.models import FixedAsset
 from ledgerax.owner.hours import progress
 from ledgerax.owner.income_tax import estimate_for
 from ledgerax.owner.models import BvConversion, HoursEntry
 from ledgerax.owner.private import private_use_for, record_movement
+from ledgerax.readiness import services as readiness
+from ledgerax.readiness.models import ReadinessMark
 from ledgerax.tenancy.models import Company
 from ledgerax.users.models import User
 
@@ -217,6 +220,9 @@ def seed_company_owner(
     use.car_first_use_year = today.year
     use.phone_private_percent = D(20)
     use.save()
+    # Hours checked and the overview kept, so the readiness score shows a hand-made tick.
+    fy = fiscal_year(company, today.year)
+    readiness.mark(fy, ReadinessMark.Item.HOURS, ReadinessMark.State.PROOF_KEPT, owner)
     if target is not None:
         BvConversion.objects.create(
             account_id=company.account_id,

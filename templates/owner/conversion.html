@@ -13,6 +13,10 @@
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
   <div class="space-y-6 lg:col-span-3">
+    {% if readiness %}
+    {% include "readiness/_panel.html" with readiness_back="move" %}
+    <p class="-mt-4 px-1 text-xs text-neutral-500">The opening balance sheet comes from {{ readiness.fy.year }}. Finish these points before you give it to the notary.</p>
+    {% endif %}
     {% if steps %}
     <section class="card">
       <div class="card-header"><h2 class="card-title">Steps and deadlines</h2><span class="text-xs text-neutral-500">{{ conv.get_method_display }}</span></div>
