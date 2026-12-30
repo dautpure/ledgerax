@@ -3,7 +3,7 @@ title: Invoices
 summary: Bill a customer with a legally correct, gap-free numbered invoice that posts itself to the books and the VAT quarter.
 section: Sales
 order: 4
-screens: [sales:invoices, sales:create, sales:detail, sales:edit, sales:print]
+screens: [sales:invoices, sales:create, sales:detail, sales:edit, sales:print, sales:pdf]
 keywords: [factuur, facturen, verkoopfactuur, sales invoice, factuurnummer, debiteuren, receivable, finalise, qr-code, betaal-qr, payment QR]
 ---
 
@@ -42,8 +42,13 @@ quarter of the invoice date, even if the customer pays later.
 5. Click **Save draft** to finish later, or **Save and finalise**.
    Check: the invoice now has a number like `2026-0001`, the status is
    *Open* and a **VAT quarter** is shown.
-6. Click **Print / PDF** and use your browser's *Save as PDF*. Send the PDF
-   to the customer.
+6. Click **Send by e-mail**, check the address and the text, and click
+   **Send**. The PDF is attached for you. See
+   [Send by e-mail](send-by-email.md).
+   Check: *E-mail sent* is next to the status, with the date.
+
+Do you send it yourself, for example through a customer's portal? Click
+**Print / PDF** and then **Open as PDF**, and save the file.
 
 ### Send an invoice in Dutch or English
 

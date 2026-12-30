@@ -32,8 +32,8 @@ payment details next to the code. See
 4. Check: the invoice shows **Paid**.
 5. Go to *Sales → Invoices* → **Overdue** tab. These customers are past the
    due date. Click **Draft all overdue**: Ledgerax writes a reminder per
-   invoice, friendly at first and firmer later. Copy it or click **Open in
-   email app**, attach the invoice, send it, and click **Mark as sent**.
+   invoice, friendly at first and firmer later. Click **Check and send**, read
+   the text and click **Send by e-mail**. The invoice is attached for you.
 6. On the *Dashboard*, the **Receivable** figure shows the total owed and the
    overdue part.
 

@@ -60,9 +60,12 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
 - `ledgerax/quotes`: quotes with a public accept page (`public.py`, link = account id + secret, no RLS bypass);
   `ledgerax/recurring`: schedules that make invoices (`run_daily_jobs`, 06:00 UTC; one run per date). Lines of both
   extend `sales/lines.py` `SalesLine`; `copy_lines` turns them into invoice lines
+- `ledgerax/outbox`: e-mails invoices (PDF from `sales/pdf.py`, keep it equal to `sales/print.html`), quotes (link) and
+  reminders to customers. `services.send` is the only way out, only after a click, once per form key. Mailer `customers`
+  (`core/ses.py` on AWS); delivery reports come back signed at `/outbound/events/` and update `SentMail`
 - `ledgerax/crm`: customers and suppliers; `ledgerax/sales`: invoices and credit notes (`layout.py` builds the
   `PrintDocument` that `sales/print.html` prints, `texts.py` the Dutch/English texts, `InvoiceSettings` the design,
-  `credit.py` the credit check, `reminders.py` the reminder texts, never sent by Ledgerax); `ledgerax/timesheets`: time to invoice;
+  `credit.py` the credit check, `reminders.py` the reminder texts); `ledgerax/timesheets`: time to invoice;
   `ledgerax/purchases`: bills and expenses; `ledgerax/bank`: statement import (CSV, CAMT.053, MT940; `statement_files.py`), bank
   links (`BankMatch`), transfers via 1190 Money in transit, balance checks (`reconcile.py`) and the Match buttons
   (never automatic, never overwrite a link). VAT returns, locking and btw-eenheid live in
@@ -90,7 +93,7 @@ cd infra && npx aws-cdk@2 synth -c imageTag=dev
   `{% attachments_card obj %}` on the screen. Never deleted within 7 years (DB trigger + S3 Object Lock); "remove" hides
 - `ledgerax/helpcenter`: `/help/` and `/academy/`, rendered from `docs/help` and `docs/academy` (`export_help` for AI)
 - `ledgerax/web`: app shell, dashboard, navigation, company details, Companies screen, Users & access
-- `infra/`: CDK (Python) stacks (`mail_stack.py` + `mail_receiver/`: SES, S3, SQS, Lambda to `/inbound/email/`); `.github/workflows/`: CI, deploy, rollback
+- `infra/`: CDK (Python) stacks (`mail_stack.py` + `mail_receiver/`: SES, S3, SQS, Lambda to `/inbound/email/`; SES sending and its reports); `.github/workflows/`: CI, deploy, rollback
 
 ## Workflow
 

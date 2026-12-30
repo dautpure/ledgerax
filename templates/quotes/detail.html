@@ -29,6 +29,7 @@
   </div>
 </div>
 
+{% include "outbox/_problem.html" with contact_id=quote.contact_id %}
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
   <div class="space-y-6 lg:col-span-2">
     {% if quote.intro %}<section class="card card-body text-sm whitespace-pre-line text-neutral-700">{{ quote.intro }}</section>{% endif %}
@@ -39,15 +40,17 @@
   <div class="space-y-6">
     {% if quote.is_open %}
     <section class="card">
-      <div class="card-header"><h2 class="card-title">Send this link to your customer</h2></div>
+      <div class="card-header"><h2 class="card-title">{% if can_email and can_write %}Send it to your customer{% else %}Send this link to your customer{% endif %}</h2></div>
       <div class="space-y-3 px-5 py-4 text-sm">
+        {% if can_email and can_write %}<a href="{% url 'outbox:quote' quote.pk %}" class="btn {% if mails %}btn-secondary{% else %}btn-primary{% endif %} w-full">{% icon 'mail' 'size-4' %} {% if mails %}Send again{% else %}Send by e-mail{% endif %}</a>
+        <p class="text-xs text-neutral-500">Or send this link yourself:</p>{% endif %}
         <input id="quote-link" class="input font-mono text-xs" readonly value="{{ link }}" aria-label="Link for your customer" onclick="this.select()">
         <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn btn-primary btn-sm" data-copy="quote-link">Copy link</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-copy="quote-link">Copy link</button>
           <a href="{{ mailto }}" class="btn btn-secondary btn-sm">Open in my mail program</a>
           <a href="{{ link }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">See what they see</a>
         </div>
-        <p class="text-xs text-neutral-500">Ledgerax doesn't send the e-mail for you. Anyone with this link can read and accept the quote, so send it only to your customer.</p>
+        <p class="text-xs text-neutral-500">Anyone with this link can read and accept the quote, so send it only to your customer.</p>
         <p class="text-xs text-neutral-600">{% if quote.opened_at %}First opened on {{ quote.opened_at|date:"j F Y, H:i" }}.{% else %}Not opened yet.{% endif %}</p>
       </div>
     </section>
@@ -75,6 +78,7 @@
       </dl>
     </section>
     {% endif %}
+    {% if mails %}{% include "outbox/_history.html" %}{% endif %}
     {% attachments_card quote %}
     <section class="card">
       <div class="card-header"><h2 class="card-title">Customer</h2><a href="{% url 'crm:detail' quote.contact_id %}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Open</a></div>

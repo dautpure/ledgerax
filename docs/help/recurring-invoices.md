@@ -51,8 +51,8 @@ Ledgerax makes the invoices every morning.
 
 1. Go to *Sales → Invoices*. A draft is under **Drafts**: check it and click
    **Finalise**.
-2. Click **Print / PDF** and send the PDF to your customer. Ledgerax does not
-   send it for you.
+2. Click **Send by e-mail**. It is not e-mailed by itself. See
+   [Send by e-mail](send-by-email.md).
 
 If you see **Create due invoices** on the *Recurring invoices* page, the
 morning run has not happened yet. Click it to make them now.

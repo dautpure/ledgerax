@@ -13,7 +13,8 @@ minutes: 5
 3. Click **Save and get the link**. Check: the quote has a number and the
    status *Sent*.
 4. Click **See what they see**. This is the page your customer gets.
-5. Click **Copy link** and send it to your customer.
+5. Click **Send by e-mail**, check the address and the text, and click
+   **Send**. The link is in the text.
 6. When the status is *Accepted*, open the quote and click **Make invoice**.
    Check: the draft invoice has the same lines.
 
@@ -25,4 +26,4 @@ Open Answered another way on the quote, type who said yes and click Mark accepte
 
 ## Learn more
 
-[Quotes](../../help/quotes.md)
+[Quotes](../../help/quotes.md) · [Send by e-mail](../../help/send-by-email.md)

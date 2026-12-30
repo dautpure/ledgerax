@@ -6,7 +6,7 @@
 <div class="mb-6">
   <p class="text-[13px] font-medium text-neutral-500"><a href="{% url 'sales:invoices' %}?status=overdue" class="hover:text-neutral-800">Overdue invoices</a></p>
   <h1 class="page-title mt-1">Reminder drafts</h1>
-  <p class="page-subtitle">{% if drafts %}{{ drafts|length }} overdue invoice{{ drafts|length|pluralize }}, together {{ total|eur }}. Each text is in the invoice's language and gets firmer the longer it is overdue. Ledgerax never sends anything: copy the text or open it in your mail program.{% else %}Texts to remind customers who haven't paid on time.{% endif %}</p>
+  <p class="page-subtitle">{% if drafts %}{{ drafts|length }} overdue invoice{{ drafts|length|pluralize }}, together {{ total|eur }}. Each text is in the invoice's language and gets firmer the longer it is overdue. Nothing is sent until you open a reminder and click Send.{% else %}Texts to remind customers who haven't paid on time.{% endif %}</p>
 </div>
 {% if drafts and not drafts.0.has_iban %}
 <div class="alert-warning mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>The texts can't name your bank account, because the company has no valid IBAN. <a class="font-medium underline" href="{% url 'web:company' %}">Check company details</a></div></div>
@@ -30,10 +30,11 @@
       <input id="subject-{{ i.pk }}" class="input" value="{{ d.subject }}" readonly>
       <textarea id="body-{{ i.pk }}" class="input h-auto py-2" rows="13" readonly aria-label="Text of the reminder">{{ d.body }}</textarea>
       <div class="flex flex-wrap gap-2">
+        {% if can_email and can_write %}<a class="btn btn-primary btn-sm" href="{% url 'sales:reminder' i.pk %}">{% icon 'mail' 'size-4' %} Check and send</a>{% endif %}
         <button type="button" class="btn btn-secondary btn-sm" data-copy="body-{{ i.pk }}">Copy text</button>
         <a class="btn btn-secondary btn-sm" href="{{ d.mailto }}">Open in email app</a>
-        <a class="btn btn-secondary btn-sm" href="{% url 'sales:print' i.pk %}" target="_blank">Print / PDF to attach</a>
-        <a class="btn btn-ghost btn-sm" href="{% url 'sales:reminder' i.pk %}">Change tone or text</a>
+        <a class="btn btn-secondary btn-sm" href="{% url 'sales:pdf' i.pk %}" target="_blank">Invoice as PDF</a>
+        {% if not can_email or not can_write %}<a class="btn btn-ghost btn-sm" href="{% url 'sales:reminder' i.pk %}">Change tone or text</a>{% endif %}
       </div>
       {% if not i.contact.email %}<p class="text-xs text-warning-text">This customer has no e-mail address yet. <a class="underline" href="{% url 'crm:detail' i.contact_id %}">Add it</a></p>{% endif %}
     </div>

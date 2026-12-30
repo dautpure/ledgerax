@@ -9,9 +9,11 @@ from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 
 from ledgerax.crm.models import Contact
+from ledgerax.outbox.forms import EmailForm
+from ledgerax.outbox.services import connected, draft_reminder
 from ledgerax.sales import reminders as service
 from ledgerax.sales.models import Invoice, InvoiceReminder
-from ledgerax.web.access import company_view, shell
+from ledgerax.web.access import can_write, company_view, shell
 from ledgerax.web.forms import StyledFormMixin
 
 
@@ -52,8 +54,40 @@ def reminders(request: HttpRequest) -> HttpResponse:
         The Reminder drafts page.
     """
     drafts = [service.draft(i) for i in service.overdue_invoices(request.company)]  # type: ignore[attr-defined]
-    context = {"drafts": drafts, "total": sum(d.amount for d in drafts)}
+    context = {
+        "drafts": drafts,
+        "total": sum(d.amount for d in drafts),
+        "can_email": connected(),
+    }
     return shell(request, "sales/reminders.html", context, "invoices")
+
+
+def reminder_page(
+    request: HttpRequest, draft: service.Draft, form: EmailForm | None = None
+) -> HttpResponse:
+    """Show a reminder with the form to send it.
+
+    Args:
+        request: The current request.
+        draft: The reminder.
+        form: The form with errors, after a failed attempt to send.
+
+    Returns:
+        The page.
+    """
+    from ledgerax.outbox.views import compose_context
+
+    mail = draft_reminder(draft)
+    context = {
+        **compose_context(request, mail, form or EmailForm(draft=mail)),
+        "draft": draft,
+        "invoice": draft.invoice,
+        "levels": InvoiceReminder.Level.choices,
+        "languages": Contact.Language.choices,
+        # Someone who may only read can still copy the text.
+        "can_email": connected() and can_write(request),
+    }
+    return shell(request, "sales/reminder.html", context, "invoices")
 
 
 @company_view("invoices")
@@ -78,13 +112,7 @@ def reminder(request: HttpRequest, pk: int) -> HttpResponse:
         int(level) if level.isdigit() else None,
         language if language in Contact.Language.values else "",
     )
-    context = {
-        "draft": draft,
-        "invoice": invoice,
-        "levels": InvoiceReminder.Level.choices,
-        "languages": Contact.Language.choices,
-    }
-    return shell(request, "sales/reminder.html", context, "invoices")
+    return reminder_page(request, draft)
 
 
 @company_view("invoices")
@@ -164,6 +192,9 @@ def remove(request: HttpRequest, pk: int, reminder_pk: int) -> HttpResponse:
         A redirect to the invoice.
     """
     row = get_object_or_404(_invoice(request, pk).reminders, pk=reminder_pk)
+    if hasattr(row, "mail"):
+        messages.error(request, "Ledgerax e-mailed this reminder, so it stays on the timeline.")
+        return redirect("sales:detail", pk)
     service.remove(row)
     messages.success(request, "Reminder removed from the timeline.")
     return redirect("sales:detail", pk)

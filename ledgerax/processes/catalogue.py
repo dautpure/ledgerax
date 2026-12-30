@@ -39,7 +39,7 @@ SALES: tuple[Process, ...] = (
             ),
             Step(
                 "Create and send the invoice",
-                "Sales → Invoices → New invoice.",
+                "Sales → Invoices → New invoice, finalise it and click Send by e-mail.",
                 "sales:invoices",
                 "Invoices",
             ),
@@ -71,11 +71,11 @@ SALES: tuple[Process, ...] = (
             ),
             Step(
                 "Draft a reminder",
-                "Pick the tone, copy the text or open it in your mail program.",
+                "Pick the tone and change the text where needed.",
                 "sales:reminders",
                 "Reminder drafts",
             ),
-            Step("Send it yourself", "Attach the invoice, then mark the reminder as sent."),
+            Step("Send it", "Click Send by e-mail; the invoice is attached for you."),
         ),
         url_name="sales:reminders",
         start_label="Reminder drafts",
@@ -120,7 +120,7 @@ SALES: tuple[Process, ...] = (
         steps=(
             Step(
                 "Make the quote and send the link",
-                "Sales → Quotes → New quote.",
+                "Sales → Quotes → New quote, then Send by e-mail.",
                 "quotes:list",
                 "Quotes",
             ),

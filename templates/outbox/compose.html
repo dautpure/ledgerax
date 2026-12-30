@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}E-mail {{ document }}{% endblock %}
+{% block crumb %}E-mail {{ document }}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500"><a href="{{ back }}" class="hover:text-neutral-800">{{ document }}</a></p>
+  <h1 class="page-title mt-1">E-mail to {{ document.contact.name }}</h1>
+  <p class="page-subtitle">Check the address and the text. Nothing is sent until you click Send.</p>
+</div>
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <form method="post" class="card lg:col-span-2" data-send-once>{% csrf_token %}
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-5 py-3">
+      <h2 class="card-title">Message</h2>
+      <nav class="flex gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Language">
+        {% for value, label in languages %}<a href="?language={{ value }}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if value == mail.language %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}" {% if value == mail.language %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+      </nav>
+    </div>
+    <div class="space-y-4 px-5 py-4">{% include "outbox/_fields.html" %}</div>
+    <div class="flex justify-end gap-2 border-t border-neutral-100 px-5 py-3.5">
+      <a href="{{ back }}" class="btn btn-secondary">Cancel</a>
+      <button class="btn btn-primary">{% icon 'mail' 'size-4' %} Send</button>
+    </div>
+  </form>
+  {% include "outbox/_history.html" with show_send=False %}
+</div>
+{% include "outbox/_send_once_script.html" %}
+{% endblock %}

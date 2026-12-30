@@ -7,6 +7,7 @@ from django.views.generic import RedirectView
 
 from ledgerax.billing import views as billing_views
 from ledgerax.core.views import healthz
+from ledgerax.outbox.events import mail_events
 from ledgerax.receipts.webhook import inbound_email
 from ledgerax.tenancy import views as tenancy_views
 
@@ -15,6 +16,7 @@ P = settings.PLATFORM_URL
 urlpatterns = [
     path("healthz", healthz, name="healthz"),
     path("inbound/email/", inbound_email, name="inbound_email"),
+    path("outbound/events/", mail_events, name="mail_events"),
     path(f"{P}demo/", include("ledgerax.demo.urls")),
     path(f"{P}billing/run/", billing_views.run, name="billing_run"),
     path(f"{P}context/", tenancy_views.platform_context, name="platform_context"),
@@ -47,6 +49,7 @@ urlpatterns = [
     path("", include("ledgerax.sales.urls")),
     path("", include("ledgerax.quotes.urls")),
     path("", include("ledgerax.recurring.urls")),
+    path("", include("ledgerax.outbox.urls")),
     path("", include("ledgerax.timesheets.urls")),
     path("", include("ledgerax.purchases.urls")),
     path("", include("ledgerax.receipts.urls")),

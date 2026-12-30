@@ -34,10 +34,11 @@ obligation (*vrijblijvend*). So pick a date you are comfortable with.
 4. Write your **terms** at the bottom. The next quote starts with the same text.
 5. Click **Save and get the link**.
    Check: the quote has a number like `Q2027-0001` and the status is *Sent*.
-6. Click **Copy link** and paste it in your own message, or click **Open in my
-   mail program** for an e-mail that is already written.
+6. Click **Send by e-mail**, check the address and the text, and click
+   **Send**. See [Send by e-mail](send-by-email.md). Prefer to send it
+   yourself? Click **Copy link** or **Open in my mail program**.
 
-Ledgerax does not send the e-mail itself. Anyone who has the link can read and
+Anyone who has the link can read and
 accept the quote, so send it only to your customer.
 
 ### What your customer does

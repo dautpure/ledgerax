@@ -1,7 +1,13 @@
-"""Receiving e-mail for the receipt inbox: Amazon SES, S3, a queue and a small function.
+"""E-mail in and out with Amazon SES.
+
+Receiving, for the receipt inbox: SES, S3, a queue and a small function.
 
 One hidden address per environment, ``receipts+<label>@<inbound_domain>``.
 Nobody logs in to it. See ``docs/operations/inbound-email.md``.
+
+Sending, for invoices, quotes and reminders: a domain to send from, and reports
+about every e-mail that reach the app the same way. See
+``docs/operations/outbound-email.md``.
 """
 
 from __future__ import annotations
@@ -34,6 +40,18 @@ RETRY_MINUTES = 15
 #: Attempts before a mail goes to the dead-letter queue: about 7 days,
 #: which leaves 7 of the 14 days SQS keeps a message to look at it.
 ATTEMPTS = 672
+
+
+def configuration_set(env_cfg: EnvConfig) -> str:
+    """Name of an environment's SES configuration set.
+
+    Args:
+        env_cfg: Environment settings.
+
+    Returns:
+        The name, fixed so that the App stack doesn't depend on an output.
+    """
+    return f"ledgerax-{env_cfg.name}"
 
 
 class MailRuleSetStack(Stack):
@@ -183,3 +201,95 @@ class MailStack(Stack):
                 description=f"CNAME record {number}: target",
             )
         CfnOutput(self, "FailedMailQueue", value=failed.queue_name)
+        if env_cfg.sending_domain:
+            self._sending(env_cfg)
+
+    def _sending(self, env_cfg: EnvConfig) -> None:
+        """Let the app send e-mail and hear what happened to it.
+
+        Args:
+            env_cfg: Environment settings, with a sending domain.
+        """
+        domain = str(env_cfg.sending_domain)
+        if domain != env_cfg.inbound_domain:  # else it is verified for receiving already
+            sender = ses.EmailIdentity(self, "SendingDomain", identity=ses.Identity.domain(domain))
+            for number, record in enumerate(sender.dkim_records, start=1):
+                CfnOutput(
+                    self,
+                    f"SendingDkimName{number}",
+                    value=record.name,
+                    description=f"Sending, CNAME record {number}: name (Cloudflare, DNS only)",
+                )
+                CfnOutput(
+                    self,
+                    f"SendingDkimTarget{number}",
+                    value=record.value,
+                    description=f"Sending, CNAME record {number}: target",
+                )
+        reports = sns.Topic(self, "Reports")
+        allow = reports.add_to_resource_policy(
+            iam.PolicyStatement(
+                actions=["sns:Publish"],
+                principals=[iam.ServicePrincipal("ses.amazonaws.com")],
+                resources=[reports.topic_arn],
+                conditions={"StringEquals": {"AWS:SourceAccount": self.account}},
+            )
+        )
+        failed = sqs.Queue(
+            self, "ReportsFailed", retention_period=Duration.days(14), enforce_ssl=True
+        )
+        queue = sqs.Queue(
+            self,
+            "ReportsWaiting",
+            visibility_timeout=Duration.minutes(RETRY_MINUTES),
+            retention_period=Duration.days(14),
+            enforce_ssl=True,
+            dead_letter_queue=sqs.DeadLetterQueue(queue=failed, max_receive_count=ATTEMPTS),
+        )
+        reports.add_subscription(subscriptions.SqsSubscription(queue, raw_message_delivery=True))
+        forwarder = lambda_.Function(
+            self,
+            "ReportForwarder",
+            runtime=lambda_.Runtime.PYTHON_3_13,
+            handler="receiver.events_handler",
+            code=lambda_.Code.from_asset(str(RECEIVER_CODE), exclude=["__pycache__"]),
+            timeout=Duration.seconds(110),
+            memory_size=128,
+            environment={
+                "EVENTS_URL": f"https://{env_cfg.domain}/outbound/events/",
+                "SECRET_ARN": self.secret.secret_arn,
+            },
+            log_group=logs.LogGroup(
+                self,
+                "ReportForwarderLogs",
+                retention=logs.RetentionDays.THREE_MONTHS,
+                removal_policy=RemovalPolicy.DESTROY,
+            ),
+        )
+        forwarder.add_event_source(sources.SqsEventSource(queue, batch_size=1, max_concurrency=2))
+        self.secret.grant_read(forwarder)
+        # The app names this set in every e-mail it sends.
+        config_set = ses.CfnConfigurationSet(
+            self,
+            "Sending",
+            name=configuration_set(env_cfg),
+            suppression_options=ses.CfnConfigurationSet.SuppressionOptionsProperty(
+                suppressed_reasons=["BOUNCE", "COMPLAINT"]
+            ),
+        )
+        destination = ses.CfnConfigurationSetEventDestination(
+            self,
+            "SendingReports",
+            configuration_set_name=config_set.ref,
+            event_destination=ses.CfnConfigurationSetEventDestination.EventDestinationProperty(
+                name="app",
+                enabled=True,
+                matching_event_types=["delivery", "bounce", "complaint", "reject", "deliveryDelay"],
+                sns_destination=ses.CfnConfigurationSetEventDestination.SnsDestinationProperty(
+                    topic_arn=reports.topic_arn
+                ),
+            ),
+        )
+        if allow.policy_dependable is not None:
+            destination.node.add_dependency(allow.policy_dependable)
+        CfnOutput(self, "FailedReportsQueue", value=failed.queue_name)

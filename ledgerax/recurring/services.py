@@ -265,8 +265,8 @@ def _notify(company_id: int, runs: list[tuple[int, list[Invoice]]]) -> int:
             "",
             *lines,
             "",
-            "Ledgerax does not send invoices to your customers. Print or save each one as PDF "
-            "and send it yourself.",
+            "Your customers have not received them yet. Open each final invoice and click Send "
+            "by e-mail, or save it as PDF and send it yourself.",
         ]
     )
     to = [user.email for user in recipients(company)]

@@ -7,9 +7,9 @@
       <details>
         <summary class="flex cursor-pointer list-none items-center justify-between gap-3"><span class="font-medium text-neutral-900">{{ r.get_level_display }}</span><span class="badge {% if r.status == 'sent' %}badge-paid{% else %}badge-draft{% endif %}">{{ r.get_status_display }}</span></summary>
         <p class="mt-2 text-xs whitespace-pre-line text-neutral-600">{{ r.body }}</p>
-        {% if can_write %}<form method="post" action="{% url 'sales:reminder_remove' invoice.pk r.pk %}" class="mt-2" onsubmit="return confirm('Remove this reminder from the timeline?')">{% csrf_token %}<button class="btn btn-ghost btn-sm">Remove, marked by mistake</button></form>{% endif %}
+        {% if can_write and not r.mail %}<form method="post" action="{% url 'sales:reminder_remove' invoice.pk r.pk %}" class="mt-2" onsubmit="return confirm('Remove this reminder from the timeline?')">{% csrf_token %}<button class="btn btn-ghost btn-sm">Remove, marked by mistake</button></form>{% endif %}
       </details>
-      <p class="mt-0.5 text-xs text-neutral-500">{{ r.created_at|date:"j M Y H:i" }}{% if r.created_by %} · {{ r.created_by }}{% endif %} · {{ r.amount|eur }}</p>
+      <p class="mt-0.5 text-xs text-neutral-500">{{ r.created_at|date:"j M Y H:i" }}{% if r.created_by %} · {{ r.created_by }}{% endif %} · {{ r.amount|eur }}{% if r.mail %} · e-mailed to {{ r.mail.to }}{% endif %}</p>
     </li>
     {% empty %}<li class="px-5 py-4 text-neutral-500">No reminders yet.</li>{% endfor %}
   </ul>

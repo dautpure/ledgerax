@@ -44,6 +44,7 @@ nav:
       - Staging sleep and wake (staging only): operations/staging-sleep.md
       - Staging domain (staging only): operations/staging-domain.md
       - Receiving e-mail: operations/inbound-email.md
+      - Sending e-mail: operations/outbound-email.md
       - Reading receipts with AI: operations/receipt-reading.md
   - Help center:
       - Getting started:
@@ -64,6 +65,7 @@ nav:
           - Products and services: help/products-and-services.md
           - Quotes: help/quotes.md
           - Invoices: help/invoices.md
+          - Send by e-mail: help/send-by-email.md
           - Payment reminders: help/payment-reminders.md
           - Recurring invoices: help/recurring-invoices.md
           - Credit notes: help/credit-notes.md
@@ -238,6 +240,7 @@ nav:
       - Invoices: reference/sales.md
       - Quotes: reference/quotes.md
       - Recurring invoices: reference/recurring.md
+      - E-mail to customers: reference/outbox.md
       - Timesheets: reference/timesheets.md
       - Bills and expenses: reference/purchases.md
       - Receipt inbox: reference/receipts.md

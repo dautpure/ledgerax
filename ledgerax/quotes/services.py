@@ -94,7 +94,8 @@ def parse_link_key(key: str) -> tuple[int, str] | None:
 def send(quote: Quote) -> Quote:
     """Number a draft and open its web link for the client.
 
-    Ledgerax doesn't mail the client itself; the user sends the link.
+    This doesn't mail the client. The user e-mails the link from Ledgerax
+    (:mod:`ledgerax.outbox`) or sends it themselves.
 
     Args:
         quote: The draft.

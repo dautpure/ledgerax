@@ -6,7 +6,7 @@
 {% block content %}
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
   <div>
-    <p class="flex items-center gap-2 text-[13px] font-medium text-neutral-500"><span class="badge {{ invoice.display_status|status_badge }}">{{ invoice.display_status }}</span>{% if invoice.is_credit_note %}<span>Credit note</span>{% endif %}</p>
+    <p class="flex items-center gap-2 text-[13px] font-medium text-neutral-500"><span class="badge {{ invoice.display_status|status_badge }}">{{ invoice.display_status }}</span>{% with m=mails.0 %}{% if m %}<span class="badge {{ m.badge }}">E-mail {{ m.status_label|lower }}</span><span>{{ m.created_at|date:"j F Y" }}</span>{% endif %}{% endwith %}{% if invoice.is_credit_note %}<span>Credit note</span>{% endif %}</p>
     <h1 class="page-title mt-2">{% if invoice.number %}{{ invoice.number }}{% else %}Draft{% endif %} · {{ invoice.contact.name }}</h1>
     <p class="page-subtitle">{{ invoice.issue_date|date:"j F Y" }}{% if invoice.due_date %} · due {{ invoice.due_date|date:"j F Y" }}{% endif %}{% if invoice.reference %} · ref. {{ invoice.reference }}{% endif %} · in {{ invoice.get_language_display }}</p>
   </div>
@@ -21,10 +21,12 @@
         <form method="post" action="{% url 'recurring:from_invoice' invoice.pk %}">{% csrf_token %}<button class="btn btn-secondary">Make recurring</button></form>
         <form method="post" action="{% url 'sales:credit' invoice.pk %}">{% csrf_token %}<button class="btn btn-secondary">Credit</button></form>
       {% endif %}
+      {% if can_email %}<a href="{% url 'outbox:invoice' invoice.pk %}" class="btn {% if mails %}btn-secondary{% else %}btn-primary{% endif %}">{% icon 'mail' 'size-4' %} {% if mails %}Send again{% else %}Send by e-mail{% endif %}</a>{% endif %}
     {% endif %}
   </div>
 </div>
 
+{% include "outbox/_problem.html" with contact_id=invoice.contact_id %}
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
   <div class="space-y-6 lg:col-span-2">
     <section class="card overflow-hidden">
@@ -63,6 +65,7 @@
       </div>
     </section>
     {% endif %}
+    {% if can_email or mails %}{% include "outbox/_history.html" %}{% endif %}
     {% attachments_card invoice %}
     {% if qr_needs_iban %}
     <section class="card card-body text-sm text-neutral-700">

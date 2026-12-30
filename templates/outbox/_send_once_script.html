@@ -1,0 +1,12 @@
+<script>
+  // Sending takes a few seconds: show it, and ignore a second click.
+  document.querySelectorAll("[data-send-once]").forEach((form) => {
+    form.addEventListener("submit", (e) => {
+      if (form.dataset.busy) { e.preventDefault(); return; }
+      form.dataset.busy = "1";
+      const button = e.submitter;
+      if (button) setTimeout(() => { button.disabled = true; button.textContent = "Working…"; }, 0);
+    });
+  });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+</script>

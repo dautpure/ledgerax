@@ -38,6 +38,7 @@ from ledgerax.demo.factories import (
 )
 from ledgerax.demo.invoice_design_demo import seed_invoice_design
 from ledgerax.demo.mileage_demo import seed_company_mileage
+from ledgerax.demo.outbox_demo import seed_sent_mails
 from ledgerax.demo.owner_demo import seed_company_owner
 from ledgerax.demo.payroll_demo import seed_company_payroll
 from ledgerax.demo.quotes_demo import seed_company_quotes
@@ -302,6 +303,7 @@ def _seed_account() -> DemoSummary:
     seed_vat_correction(sole, owner)  # type: ignore[arg-type]
     for company in operating:
         seed_reminders(company, owner)  # type: ignore[arg-type]
+        seed_sent_mails(company, owner)  # type: ignore[arg-type]
     seed_company_compliance(holding, companies, operating, owner)  # type: ignore[arg-type]
     employees = seed_company_payroll(holding, werk_bvs[0], owner)  # type: ignore[arg-type]
     seed_handled_history(companies, owner)  # type: ignore[arg-type]

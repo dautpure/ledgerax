@@ -40,6 +40,7 @@ from constructs import Construct
 
 from ledgerax_infra.config import RECEIPT_AI_MODELS, EnvConfig
 from ledgerax_infra.data_stack import APP_DB_USER, DB_NAME, DataStack
+from ledgerax_infra.mail_stack import configuration_set
 
 APP_PORT = 8000
 POWER_CODE = Path(__file__).parent / "staging_power"
@@ -267,6 +268,8 @@ class AppStack(Stack):
             web_secrets["LEDGERAX_INBOUND_EMAIL_SECRET"] = ecs.Secret.from_secrets_manager(
                 inbound_secret
             )
+        if env_cfg.sending_domain:
+            self._customer_email(env_cfg, task, web_env)
         if env_cfg.auth_mode == "cognito":
             web_env, web_secrets = self._cognito(env_cfg, web_env, web_secrets)
 
@@ -511,6 +514,37 @@ class AppStack(Stack):
             description="Staging address (shows Wake staging while asleep)",
         )
         CfnOutput(self, "ImageTag", value=image_tag)
+
+    def _customer_email(
+        self, env_cfg: EnvConfig, task: ecs.FargateTaskDefinition, env: dict[str, str]
+    ) -> None:
+        """Let the app e-mail invoices, quotes and reminders with Amazon SES.
+
+        Args:
+            env_cfg: Environment settings, with a sending domain.
+            task: The task that sends.
+            env: Container environment to extend.
+        """
+        names = [str(env_cfg.sending_domain)]
+        if env_cfg.mail_redirect_to:
+            env["LEDGERAX_EMAIL_REDIRECT_TO"] = env_cfg.mail_redirect_to
+            # While SES is in its sandbox it also checks the right to the recipient.
+            names.append(env_cfg.mail_redirect_to)
+        config_set = configuration_set(env_cfg)
+        env["LEDGERAX_CUSTOMER_EMAIL_BACKEND"] = "ledgerax.core.ses.SesEmailBackend"
+        env["LEDGERAX_CUSTOMER_EMAIL_FROM"] = f"mail@{env_cfg.sending_domain}"
+        env["LEDGERAX_SES_REGION"] = env_cfg.region
+        env["LEDGERAX_SES_CONFIGURATION_SET"] = config_set
+        arns = [
+            self.format_arn(service="ses", resource="identity", resource_name=name)
+            for name in names
+        ]
+        arns.append(
+            self.format_arn(service="ses", resource="configuration-set", resource_name=config_set)
+        )
+        task.task_role.add_to_principal_policy(
+            iam.PolicyStatement(actions=["ses:SendEmail", "ses:SendRawEmail"], resources=arns)
+        )
 
     def _cloudfront_prefix_list(self) -> str:
         """Look up the id of CloudFront's origin-facing prefix list at deploy time.

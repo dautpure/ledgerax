@@ -1,0 +1,8 @@
+{% load ui %}
+{# Warning on a document whose latest e-mail didn't arrive. #}
+{% if mail_problem %}
+<div class="alert-warning mb-6" role="alert">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}
+  <div class="flex-1"><p class="font-medium">{{ mail_problem.get_kind_display }} e-mail to {{ mail_problem.to }}: {{ mail_problem.status_label|lower }}</p><p>{{ mail_problem.explanation }}</p></div>
+  {% if can_write %}<div class="flex shrink-0 gap-2"><a href="{% url 'crm:detail' contact_id %}" class="btn btn-secondary btn-sm">Open customer</a><form method="post" action="{% url 'outbox:handled' mail_problem.pk %}">{% csrf_token %}<button class="btn btn-ghost btn-sm">I've handled this</button></form></div>{% endif %}
+</div>
+{% endif %}

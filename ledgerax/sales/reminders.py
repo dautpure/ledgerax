@@ -1,7 +1,8 @@
 """Payment reminders for overdue invoices: which tone, and the text in Dutch or English.
 
-Ledgerax only writes the text. The user copies it or opens it in their own
-mail program, and then records that it was drafted or sent. The texts promise
+This module only writes the text. The user e-mails it from Ledgerax
+(:mod:`ledgerax.outbox`), or sends it themselves and then records that. Nothing
+is sent without their click. The texts promise
 no collection costs or interest: for consumers those need a formal letter with
 fixed wording and amounts, which this is not.
 """

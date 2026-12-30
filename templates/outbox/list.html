@@ -1,0 +1,33 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Sent e-mails{% endblock %}
+{% block crumb %}Sent e-mails{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <p class="text-[13px] font-medium text-neutral-500"><a href="{% url 'sales:invoices' %}" class="hover:text-neutral-800">Invoices</a></p>
+  <h1 class="page-title mt-1">Sent e-mails</h1>
+  <p class="page-subtitle">Invoices, credit notes, quotes and reminders you e-mailed to customers. “Delivered” means the customer's mail server took it, not that somebody read it.</p>
+</div>
+<nav class="mb-4 flex w-fit gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Filter">
+  <a href="?" class="rounded-md px-3 py-1 text-[13px] font-medium {% if not only_problems %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">All</a>
+  <a href="?show=problems" class="rounded-md px-3 py-1 text-[13px] font-medium {% if only_problems %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}">Needs attention</a>
+</nav>
+<div class="card overflow-hidden">
+  <table class="table">
+    <thead><tr><th>Sent</th><th>About</th><th>Customer</th><th>To</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for m in mails %}
+      <tr>
+        <td class="text-neutral-600 tabular-nums">{{ m.created_at|date:"d-m-Y H:i" }}</td>
+        <td><a href="{% if m.quote_id %}{% url 'quotes:detail' m.quote_id %}{% else %}{% url 'sales:detail' m.invoice_id %}{% endif %}" class="font-medium text-neutral-900 hover:text-brand-700">{{ m.document.number }}</a> <span class="text-xs text-neutral-500">{{ m.get_kind_display }}</span></td>
+        <td class="text-neutral-700">{{ m.document.contact.name }}</td>
+        <td class="text-neutral-700">{{ m.to }}</td>
+        <td><span class="badge {{ m.badge }}">{{ m.status_label }}</span>{% if m.explanation %}<span class="mt-1 block max-w-md text-xs text-neutral-500">{{ m.explanation }}</span>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5"><div class="empty"><span class="empty-icon">{% icon 'mail' 'size-5' %}</span><p class="mt-4 text-sm font-semibold text-neutral-900">{% if only_problems %}Every e-mail arrived{% else %}Nothing sent yet{% endif %}</p>{% if not only_problems %}<p class="mt-1 text-sm text-neutral-500">Open a final invoice and click Send by e-mail.</p>{% endif %}</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

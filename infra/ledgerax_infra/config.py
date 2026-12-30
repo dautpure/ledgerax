@@ -68,6 +68,13 @@ class EnvConfig:
             ``in.ledgerax.com``, or None for no mail receiver. Each environment
             needs its own. Needs a domain with a certificate. See
             ``docs/operations/inbound-email.md``.
+        sending_domain: Domain that invoices, quotes and reminders are sent
+            from (``mail@<domain>``), or None to keep sending off. May be the
+            inbound domain. Needs ``inbound_domain``, whose signing secret also
+            protects the delivery reports. See
+            ``docs/operations/outbound-email.md``.
+        mail_redirect_to: Send every e-mail to this address instead of to the
+            customer. For staging; ``load`` refuses it for ``prod``.
     """
 
     name: str
@@ -90,6 +97,8 @@ class EnvConfig:
     idle_minutes: int = 120
     nightly_sleep_hour_utc: int = 1
     inbound_domain: str | None = None
+    sending_domain: str | None = None
+    mail_redirect_to: str | None = None
 
     @property
     def https(self) -> bool:
@@ -144,7 +153,9 @@ def load(raw: dict[str, Any]) -> LedgeraxConfig:
             drops its load balancer; or an environment has no NAT gateway while
             its tasks are in private subnets; or sleeping is set up without its
             prerequisites; or a CloudFront certificate is not in ``us-east-1``;
-            or mail is received without HTTPS or on another environment's domain.
+            or mail is received without HTTPS or on another environment's domain;
+            or mail is sent without a receiver for its reports; or staging would
+            mail real customers, or prod would not.
     """
     envs: dict[str, EnvConfig] = {}
     for name, e in raw["environments"].items():
@@ -152,6 +163,8 @@ def load(raw: dict[str, Any]) -> LedgeraxConfig:
             "domain": None,
             "certificate_arn": None,
             "inbound_domain": None,
+            "sending_domain": None,
+            "mail_redirect_to": None,
             **e,
         }  # CDK drops null context values
         cfg = EnvConfig(
@@ -190,6 +203,12 @@ def load(raw: dict[str, Any]) -> LedgeraxConfig:
             raise ValueError(f"{name}: inbound_domain needs domain and certificate_arn")
         if cfg.inbound_domain and cfg.inbound_domain in {o.inbound_domain for o in envs.values()}:
             raise ValueError(f"{name}: inbound_domain is used by another environment")
+        if cfg.sending_domain and not cfg.inbound_domain:
+            raise ValueError(f"{name}: sending_domain needs inbound_domain")
+        if name == "prod" and cfg.mail_redirect_to:
+            raise ValueError("mail_redirect_to is for staging only: customers would get nothing")
+        if name != "prod" and cfg.sending_domain and not cfg.mail_redirect_to:
+            raise ValueError(f"{name}: sending_domain needs mail_redirect_to outside prod")
         if cfg.auth_mode == "cognito" and not cfg.https:
             # Cognito only accepts HTTPS callback URLs.
             cfg = EnvConfig(**{**cfg.__dict__, "auth_mode": "local"})

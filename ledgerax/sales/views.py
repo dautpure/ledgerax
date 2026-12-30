@@ -17,12 +17,14 @@ from ledgerax.books.posting import PostingError
 from ledgerax.books.tax import contact_rate_map
 from ledgerax.catalog.services import sales_picker_data
 from ledgerax.crm.models import Contact
+from ledgerax.outbox.services import connected
 from ledgerax.sales import services
 from ledgerax.sales.credit import check_draft, credit_checks
 from ledgerax.sales.forms import InvoiceForm, InvoiceLineFormSet, PaymentForm
 from ledgerax.sales.layout import invoice_context
 from ledgerax.sales.models import Invoice
 from ledgerax.sales.payment_qr import awaits_payment, is_valid_iban
+from ledgerax.sales.pdf import file_name, invoice_pdf
 from ledgerax.sales.settings_views import may_edit_design
 from ledgerax.vatschemes.checks import invoice_warnings
 from ledgerax.web.access import company_view, shell
@@ -78,7 +80,7 @@ def _list(request: HttpRequest, kind: str, active: str) -> HttpResponse:
         qs = qs.filter(
             Q(number__icontains=q) | Q(contact__name__icontains=q) | Q(reference__icontains=q)
         )
-    docs = list(qs[:500])
+    docs = list(qs.prefetch_related("mails")[:500])
     context = {
         "documents": docs,
         "kind": kind,
@@ -235,6 +237,8 @@ def detail(request: HttpRequest, pk: int) -> HttpResponse:
     lines = list(
         invoice.lines.select_related("revenue_account", "tax_rate").prefetch_related("time_entries")
     )
+    mails = list(invoice.mails.select_related("sent_by"))
+    can_email = connected() and not invoice.is_draft
     context = {
         "invoice": invoice,
         "lines": lines,
@@ -243,7 +247,10 @@ def detail(request: HttpRequest, pk: int) -> HttpResponse:
         "payment_form": PaymentForm(initial={"date": dt.date.today()}),
         "credit_notes": invoice.credit_notes.all(),
         "credit": check_draft(invoice),
-        "reminders": invoice.reminders.select_related("created_by"),
+        "reminders": invoice.reminders.select_related("created_by", "mail"),
+        "mails": mails,
+        "mail_problem": mails[0] if mails and mails[0].has_problem else None,
+        "can_email": can_email,
         "bank": None if invoice.is_draft else document_box(invoice),
         "qr_needs_iban": awaits_payment(invoice) and not is_valid_iban(invoice.company.iban),
     }
@@ -253,7 +260,7 @@ def detail(request: HttpRequest, pk: int) -> HttpResponse:
 
 @company_view("invoices")
 def print_view(request: HttpRequest, pk: int) -> HttpResponse:
-    """Printable invoice with every field Dutch law requires; print to PDF from the browser.
+    """Printable invoice with every field Dutch law requires, with a link to the PDF file.
 
     Args:
         request: The current request.
@@ -269,6 +276,23 @@ def print_view(request: HttpRequest, pk: int) -> HttpResponse:
         "may_edit_design": may_edit_design(request),
     }
     return render(request, "sales/print.html", context)
+
+
+@company_view("invoices")
+def pdf(request: HttpRequest, pk: int) -> HttpResponse:
+    """The invoice as a PDF file, the same one that goes with an e-mail.
+
+    Args:
+        request: The current request.
+        pk: Invoice id.
+
+    Returns:
+        The file, shown in the browser.
+    """
+    invoice = get_object_or_404(_invoices(request), pk=pk)
+    response = HttpResponse(invoice_pdf(invoice), content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="{file_name(invoice)}"'
+    return response
 
 
 def _finalise(request: HttpRequest, invoice: Invoice) -> HttpResponse:
