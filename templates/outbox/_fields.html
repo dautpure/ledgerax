@@ -1,0 +1,17 @@
+{% load ui %}
+{# The e-mail form's fields. Needs the context of outbox.views.compose_context. #}
+{% if redirect_to %}<p class="alert-info">Test environment: every e-mail goes to {{ redirect_to }}, never to the customer.</p>{% endif %}
+{% for e in mail_form.non_field_errors %}<p class="alert-error" role="alert">{{ e }}</p>{% endfor %}
+{% if failed_before %}<div class="alert-warning">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>Your last e-mail to {{ failed_before.to }} didn't arrive ({{ failed_before.created_at|date:"j F Y" }}). Check the address before you send this one.</div></div>{% endif %}
+{{ mail_form.key }}
+<datalist id="known-addresses">{% for a in mail_form.suggestions %}<option value="{{ a }}"></option>{% endfor %}</datalist>
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+  {% include "web/_field.html" with field=mail_form.to %}
+  {% include "web/_field.html" with field=mail_form.cc %}
+</div>
+{% if mail_form.save_address %}<label class="flex items-center gap-2.5 text-sm text-neutral-800">{{ mail_form.save_address }} {{ mail_form.save_address.label }}</label>{% endif %}
+{% include "web/_field.html" with field=mail_form.subject %}
+{% include "web/_field.html" with field=mail_form.body %}
+{% if mail.attachment_name %}<p class="flex flex-wrap items-center gap-2 text-sm text-neutral-700">{% icon 'document' 'size-4 text-neutral-500' %} Attached: <a href="{% url 'sales:pdf' mail.document.pk %}" target="_blank" class="font-medium text-brand-600 hover:text-brand-700">{{ mail.attachment_name }}</a></p>{% endif %}
+<label class="flex items-center gap-2.5 text-sm text-neutral-800">{{ mail_form.copy_to_me }} {{ mail_form.copy_to_me.label }}</label>
+<p class="text-xs text-neutral-500">The customer sees “{{ sender }}” as the sender. Their reply goes to <span class="font-medium text-neutral-700">{{ reply_to }}</span>.</p>

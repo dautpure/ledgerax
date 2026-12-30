@@ -124,12 +124,15 @@ class Action:
     url: str
 
 
-def actions_needed(figures: dict[str, object], overdue_obligations: int) -> list[Action]:
+def actions_needed(
+    figures: dict[str, object], overdue_obligations: int, failed_mails: int = 0
+) -> list[Action]:
     """The overdue things the dashboard banner points at, most urgent first.
 
     Args:
         figures: The result of :func:`key_figures`.
         overdue_obligations: Open compliance tasks past their deadline.
+        failed_mails: E-mails to customers that didn't arrive.
 
     Returns:
         Zero or more actions.
@@ -145,6 +148,14 @@ def actions_needed(figures: dict[str, object], overdue_obligations: int) -> list
                 f"{_plural(overdue_obligations, 'deadline')} overdue",
                 "Open calendar",
                 reverse("compliance:calendar"),
+            )
+        )
+    if failed_mails:
+        out.append(
+            Action(
+                f"{_plural(failed_mails, 'e-mail')} to customers did not arrive",
+                "Review e-mails",
+                f"{reverse('outbox:list')}?show=problems",
             )
         )
     payable = figures["payable"]["overdue"]  # type: ignore[index]

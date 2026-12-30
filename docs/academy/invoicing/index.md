@@ -4,7 +4,7 @@ summary: Make legally correct Dutch invoices, correct them with credit notes, an
 order: 2
 level: Basics
 audience: Freelancers, directors and anyone who sends invoices.
-help_pages: [customers-and-suppliers, products-and-services, invoices, invoice-design, credit-notes, bank]
+help_pages: [customers-and-suppliers, products-and-services, invoices, send-by-email, invoice-design, credit-notes, bank]
 keywords: [factureren, facturen, invoicing, debiteuren]
 ---
 

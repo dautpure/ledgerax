@@ -16,6 +16,7 @@ from ledgerax.books.chart import ensure_chart
 from ledgerax.books.tax import contact_rate_map
 from ledgerax.catalog.services import sales_picker_data
 from ledgerax.core.money import ZERO
+from ledgerax.outbox.services import connected
 from ledgerax.quotes import services
 from ledgerax.quotes.forms import ManualDecisionForm, QuoteForm, QuoteLineFormSet
 from ledgerax.quotes.models import Quote
@@ -215,8 +216,12 @@ def detail(request: HttpRequest, pk: int) -> HttpResponse:
     quote = get_object_or_404(_quotes(request), pk=pk)
     lines = list(quote.lines.select_related("tax_rate"))
     link = services.public_url(quote, request) if quote.number and not quote.is_draft else ""
+    mails = list(quote.mails.select_related("sent_by"))
     context = {
         "quote": quote,
+        "mails": mails,
+        "mail_problem": mails[0] if mails and mails[0].has_problem and quote.is_open else None,
+        "can_email": connected() and quote.is_open,
         "lines": lines,
         "vat_rows": vat_breakdown(lines),
         "link": link,

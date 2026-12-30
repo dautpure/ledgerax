@@ -27,8 +27,10 @@ correctly.
     * the number, like `2026-0001`, and status *Open*;
     * the **VAT quarter** it belongs to;
     * the due date.
-8. Click **Print / PDF**, then *Save as PDF* in the print dialog, and e-mail
-   the PDF to your customer.
+8. Click **Send by e-mail**. Check the address and the text, look at the
+   attached PDF, and click **Send**.
+9. Look at the **E-mails** card on the invoice a minute later. Check: it says
+   *Delivered*.
 
 ## What was booked
 
@@ -42,6 +44,14 @@ Open *Bookkeeping → General ledger* to see the entry.
 
 ## Check yourself
 
+<details><summary>The E-mails card says Not delivered: the address doesn't exist. What do you do?</summary>
+Correct the address on the customer, then click Send again on the invoice. Until then your customer has no invoice, so don't count on being paid on time.
+</details>
+
 <details><summary>You invoice on 30 September and the customer pays on 15 October. In which VAT quarter is the VAT?</summary>
 Q3, the quarter of the invoice date.
 </details>
+
+## Learn more
+
+[Send by e-mail](../../help/send-by-email.md) · [Invoices](../../help/invoices.md)

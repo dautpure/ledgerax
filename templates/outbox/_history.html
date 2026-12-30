@@ -1,0 +1,19 @@
+{% load ui %}
+<section class="card self-start">
+  <div class="card-header"><h2 class="card-title">E-mails</h2>{% if show_send %}<a href="{{ email_url }}" class="btn btn-secondary btn-sm">{% if mails %}Send again{% else %}Send by e-mail{% endif %}</a>{% endif %}</div>
+  <ul class="divide-y divide-neutral-100 text-sm">
+    {% for m in mails %}
+    <li class="px-5 py-3">
+      <details>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-3"><span class="min-w-0 truncate font-medium text-neutral-900">{{ m.to }}</span><span class="badge {{ m.badge }}">{{ m.status_label }}</span></summary>
+        <p class="mt-2 text-xs font-medium text-neutral-800">{{ m.subject }}</p>
+        <p class="mt-1 text-xs whitespace-pre-line text-neutral-600">{{ m.body }}</p>
+        {% if m.cc %}<p class="mt-2 text-xs text-neutral-500">Copy to {{ m.cc }}</p>{% endif %}
+        {% if m.attachment_name %}<p class="mt-1 text-xs text-neutral-500">Attached: {{ m.attachment_name }}</p>{% endif %}
+      </details>
+      <p class="mt-0.5 text-xs text-neutral-500">{{ m.get_kind_display }} · {{ m.created_at|date:"j M Y H:i" }}{% if m.sent_by %} · {{ m.sent_by }}{% endif %}{% if m.delivered_at and m.status == "delivered" %} · arrived {{ m.delivered_at|date:"H:i" }}{% endif %}</p>
+      {% if m.explanation %}<p class="mt-1 text-xs {% if m.has_problem %}font-medium text-danger-text{% else %}text-neutral-500{% endif %}">{{ m.explanation }}</p>{% endif %}
+    </li>
+    {% empty %}<li class="px-5 py-4 text-neutral-500">Not e-mailed from Ledgerax yet.</li>{% endfor %}
+  </ul>
+</section>

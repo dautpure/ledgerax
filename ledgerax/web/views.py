@@ -20,6 +20,7 @@ from ledgerax.compliance.calendar import sync_calendar
 from ledgerax.compliance.models import ComplianceTask
 from ledgerax.compliance.timeline import build_timeline, clamp_range
 from ledgerax.core.models import AuditEvent
+from ledgerax.outbox.services import problems
 from ledgerax.reserves.services import reserve_for
 from ledgerax.sales.models import Invoice
 from ledgerax.signup.models import JoinRequest
@@ -124,7 +125,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         overdue = ComplianceTask.objects.filter(
             company=tenant.company, status=ComplianceTask.Status.OPEN, due_date__lt=today
         ).count()
-        actions = actions_needed(figures, overdue)
+        actions = actions_needed(figures, overdue, len(problems(tenant.company)))
         reserve = reserve_for(tenant.company, today)
         cash = free_cash(figures, reserve)
     context = {

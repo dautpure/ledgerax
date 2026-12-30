@@ -229,13 +229,14 @@ class InvoiceLine(TaxedLineMixin, TenantModel):
 class InvoiceReminder(TenantModel):
     """A payment reminder the user drafted or sent for an overdue invoice.
 
-    Ledgerax writes the text and never sends it. The row is the note on the
-    invoice's timeline: what was asked, when and by whom.
+    The row is the note on the invoice's timeline: what was asked, when and by
+    whom. A reminder e-mailed from Ledgerax also has a ``mail``
+    (:class:`ledgerax.outbox.models.SentMail`).
 
     Attributes:
         invoice: The overdue invoice.
         level: First, second or final reminder.
-        status: Drafted (text prepared) or sent (the user says they sent it).
+        status: Drafted (text prepared) or sent (from Ledgerax, or the user says they sent it).
         language: Language of the text.
         subject: Subject of the e-mail.
         body: The text as the user left it.

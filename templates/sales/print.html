@@ -19,7 +19,8 @@
 <div class="no-print mx-auto flex max-w-[210mm] justify-end gap-2 py-4" lang="en">
   <a href="{% url 'sales:detail' invoice.pk %}" class="btn btn-secondary">Back</a>
   {% if may_edit_design %}<a href="{% url 'sales:settings' %}" class="btn btn-secondary">Change design</a>{% endif %}
-  <button class="btn btn-primary" onclick="window.print()">Print or save as PDF</button>
+  <button class="btn btn-secondary" onclick="window.print()">Print</button>
+  <a href="{% url 'sales:pdf' invoice.pk %}" class="btn btn-primary">Open as PDF</a>
 </div>
 {% endif %}
 <main class="sheet mx-auto max-w-[210mm] bg-white text-neutral-800 print:p-0 print:shadow-none {% if is_preview %}p-10{% else %}mb-10 p-12 shadow-card{% endif %} {% if design.template == 'compact' %}text-[11.5px]{% else %}text-[13px]{% endif %}">

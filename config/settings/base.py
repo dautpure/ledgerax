@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "ledgerax.sales",
     "ledgerax.quotes",
     "ledgerax.recurring",
+    "ledgerax.outbox",
     "ledgerax.timesheets",
     "ledgerax.purchases",
     "ledgerax.receipts",
@@ -183,7 +184,21 @@ LEDGERAX_PLATFORM_LOGIN_AS = env.bool("LEDGERAX_PLATFORM_LOGIN_AS", default=True
 LEDGERAX_EMAIL_BACKEND = env(
     "LEDGERAX_EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend"
 )
-MAILERS = {"default": {"BACKEND": "ledgerax.core.mail.RedirectingEmailBackend"}}
+#: The backend for mail to our users' customers (invoices, quotes, reminders):
+#: "ledgerax.core.ses.SesEmailBackend" on AWS. Empty means that sending is not
+#: connected: the app then hides "Send by e-mail" and refuses to send.
+LEDGERAX_CUSTOMER_EMAIL_BACKEND = env("LEDGERAX_CUSTOMER_EMAIL_BACKEND", default="")
+MAILERS = {
+    "default": {"BACKEND": "ledgerax.core.mail.RedirectingEmailBackend"},
+    "customers": {"BACKEND": "ledgerax.core.mail.CustomerEmailBackend"},
+}
+#: The address customer mail comes from; the sender's company name is put in front.
+LEDGERAX_CUSTOMER_EMAIL_FROM = env("LEDGERAX_CUSTOMER_EMAIL_FROM", default="mail@ledgerax.test")
+#: Amazon SES region and configuration set (which reports deliveries and bounces).
+LEDGERAX_SES_REGION = env("LEDGERAX_SES_REGION", default="eu-central-1")
+LEDGERAX_SES_CONFIGURATION_SET = env("LEDGERAX_SES_CONFIGURATION_SET", default="")
+#: Most customer mails one account can send in 24 hours, against misuse.
+LEDGERAX_CUSTOMER_EMAILS_PER_DAY = env.int("LEDGERAX_CUSTOMER_EMAILS_PER_DAY", default=200)
 #: When set, every outgoing message goes to this address instead of its real
 #: recipients (staging). The original recipients are named in the subject.
 LEDGERAX_EMAIL_REDIRECT_TO = env("LEDGERAX_EMAIL_REDIRECT_TO", default="")

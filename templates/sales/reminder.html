@@ -12,7 +12,7 @@
 <div class="alert-warning mb-6">{% icon 'alert' 'size-4 mt-0.5 shrink-0' %}<div>The text can't name your bank account, because the company has no valid IBAN. <a class="font-medium underline" href="{% url 'web:company' %}">Check company details</a></div></div>
 {% endif %}
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-  <form method="post" action="{% url 'sales:reminder_mark' invoice.pk %}" class="card lg:col-span-2">{% csrf_token %}
+  <form method="post" action="{% url 'outbox:reminder' invoice.pk %}" class="card lg:col-span-2" data-send-once>{% csrf_token %}
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-5 py-3">
       <nav class="flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1" aria-label="Tone">
         {% for value, label in levels %}<a href="?level={{ value }}&language={{ draft.language }}" class="rounded-md px-3 py-1 text-[13px] font-medium {% if value == draft.level %}bg-white text-neutral-900 shadow-card{% else %}text-neutral-600 hover:text-neutral-900{% endif %}" {% if value == draft.level %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
@@ -23,23 +23,28 @@
     </div>
     <div class="space-y-4 px-5 py-4">
       <input type="hidden" name="level" value="{{ draft.level }}"><input type="hidden" name="language" value="{{ draft.language }}">
-      <div><label class="label" for="subject">Subject</label><input id="subject" name="subject" class="input" maxlength="200" required value="{{ draft.subject }}"></div>
-      <div><label class="label" for="body">Text</label><textarea id="body" name="body" class="input h-auto py-2" rows="15" maxlength="5000" required>{{ draft.body }}</textarea></div>
+      {% if can_email %}{% include "outbox/_fields.html" %}{% else %}
+      {% include "web/_field.html" with field=mail_form.subject %}
+      {% include "web/_field.html" with field=mail_form.body %}
+      {% endif %}
       <div class="flex flex-wrap gap-2">
-        <button type="button" class="btn btn-secondary" data-copy="body">Copy text</button>
-        <a class="btn btn-secondary" href="{{ draft.mailto }}" data-mail-subject="subject" data-mail-body="body">Open in email app</a>
-        <a class="btn btn-secondary" href="{% url 'sales:print' invoice.pk %}" target="_blank">{% icon 'document' 'size-4 text-neutral-500' %} Print / PDF to attach</a>
+        <button type="button" class="btn btn-secondary" data-copy="id_body">Copy text</button>
+        <a class="btn btn-secondary" href="{{ draft.mailto }}" data-mail-subject="id_subject" data-mail-body="id_body">Open in email app</a>
+        <a class="btn btn-secondary" href="{% url 'sales:pdf' invoice.pk %}" target="_blank">{% icon 'document' 'size-4 text-neutral-500' %} Invoice as PDF</a>
       </div>
-      {% if not invoice.contact.email %}<p class="text-xs text-warning-text">This customer has no e-mail address yet. <a class="underline" href="{% url 'crm:detail' invoice.contact_id %}">Add it</a></p>{% endif %}
+      {% if not invoice.contact.email and not can_email %}<p class="text-xs text-warning-text">This customer has no e-mail address yet. <a class="underline" href="{% url 'crm:detail' invoice.contact_id %}">Add it</a></p>{% endif %}
     </div>
     {% if can_write %}
     <div class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 px-5 py-3.5">
-      <p class="text-xs text-neutral-500">Ledgerax doesn't send it. Record what you did:</p>
-      <div class="flex gap-2"><button name="status" value="drafted" class="btn btn-secondary btn-sm">Mark as drafted</button><button name="status" value="sent" class="btn btn-primary btn-sm">Mark as sent</button></div>
+      <div class="flex flex-wrap items-center gap-2 text-xs text-neutral-500">{% if can_email %}Sending it yourself?{% else %}Record what you did:{% endif %}
+        {% url 'sales:reminder_mark' invoice.pk as mark_url %}
+        <button name="status" value="drafted" formaction="{{ mark_url }}" formnovalidate class="btn btn-ghost btn-sm">Mark as drafted</button><button name="status" value="sent" formaction="{{ mark_url }}" formnovalidate class="btn {% if can_email %}btn-ghost{% else %}btn-primary{% endif %} btn-sm">Mark as sent</button></div>
+      {% if can_email %}<button class="btn btn-primary">{% icon 'mail' 'size-4' %} Send by e-mail</button>{% endif %}
     </div>
     {% endif %}
   </form>
   {% include "sales/_reminder_history.html" with reminders=draft.history %}
 </div>
 {% include "sales/_reminder_script.html" %}
+{% include "outbox/_send_once_script.html" %}
 {% endblock %}

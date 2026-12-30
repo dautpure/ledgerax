@@ -53,7 +53,7 @@ def sign(secret: str, timestamp: str, recipients: str, body: bytes) -> str:
     return hmac.new(secret.encode(), text.encode(), hashlib.sha256).hexdigest()
 
 
-def _signature_ok(request: HttpRequest, body: bytes) -> bool:
+def signature_ok(request: HttpRequest, body: bytes) -> bool:
     """Whether a request was signed by the mail receiver a moment ago.
 
     Args:
@@ -93,7 +93,7 @@ def inbound_email(request: HttpRequest) -> JsonResponse:
     body = request.read(MAX_MAIL_BYTES + 1)
     if len(body) > MAX_MAIL_BYTES:
         return JsonResponse({"error": "too large"}, status=413)
-    if not _signature_ok(request, body):
+    if not signature_ok(request, body):
         logger.warning("Inbound e-mail refused: bad or old signature")
         return JsonResponse({"error": "bad signature"}, status=403)
     recipients = request.headers.get("X-Ledgerax-Recipients", "").split(",")

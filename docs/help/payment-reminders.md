@@ -1,6 +1,6 @@
 ---
 title: Payment reminders
-summary: Draft a friendly or firm reminder for every overdue invoice, in Dutch or English, and keep track of what you sent.
+summary: E-mail a friendly or firm reminder for every overdue invoice, in Dutch or English, and keep track of what you sent.
 section: Sales
 order: 5
 screens: [sales:reminders, sales:reminder]
@@ -31,12 +31,14 @@ open, your IBAN, and a new date to pay by (one week from today).
    overdue**. On the dashboard, **Draft reminders** opens the same page.
 2. Click an invoice to read its text. Ledgerax picks the tone from the days
    overdue, and is always one step firmer than the last reminder you sent.
-3. Click **Copy text**, or **Open in email app** to start an e-mail with the
-   address, subject and text filled in.
-4. Click **Print / PDF to attach**, save the invoice as PDF and attach it.
-5. Send the e-mail from your own mail program.
-6. Tick the invoices you did, and click **Mark as sent**.
-   Check: each invoice now shows the reminder with date and name.
+3. Click **Check and send**. Read the text, check the address and click **Send
+   by e-mail**. The invoice is attached for you.
+   Check: the invoice shows the reminder with date, name and address.
+4. Go back to the list for the next one.
+
+Do you send reminders yourself? Click **Copy text** or **Open in email app**,
+attach the file under **Invoice as PDF**, and send it. Then tick the invoices
+you did and click **Mark as sent**.
 
 ### Change one reminder
 
@@ -44,12 +46,15 @@ open, your IBAN, and a new date to pay by (one week from today).
 2. Choose another tone or language. By default it is the language of the
    invoice.
 3. Change the text if you like. The e-mail and the timeline use your version.
-4. Click **Mark as sent**, or **Mark as drafted** if you will send it later.
+4. Click **Send by e-mail**. If you send it yourself, click **Mark as sent**,
+   or **Mark as drafted** if you will send it later.
 
 ## Good to know
 
-* **Ledgerax never sends a reminder for you.** It writes the text and
-  remembers what you did.
+* **Nothing is sent until you click Send.** Ledgerax never sends a reminder by
+  itself.
+* A reminder that Ledgerax e-mailed stays on the timeline. One you marked
+  yourself can be removed.
 * First match your bank statement. A customer who paid yesterday doesn't want
   a reminder today.
 * The texts don't claim interest or collection costs. For consumers you can

@@ -25,6 +25,7 @@
   </nav>
   <form method="get" class="flex items-center gap-2">
     {% if status == "overdue" and documents and kind == "invoice" %}<a href="{% url 'sales:reminders' %}" class="btn btn-secondary btn-sm">Draft all overdue</a>{% endif %}
+    <a href="{% url 'outbox:list' %}" class="btn btn-ghost btn-sm">Sent e-mails</a>
     <input type="hidden" name="status" value="{{ status }}">
     <input type="search" name="q" value="{{ q }}" placeholder="Number, customer or reference" class="input h-9 w-64">
   </form>
@@ -41,7 +42,7 @@
         <td class="text-neutral-600 tabular-nums">{{ d.issue_date|date:"d-m-Y" }}</td>
         <td class="tabular-nums {% if d.is_overdue %}font-medium text-danger-text{% else %}text-neutral-600{% endif %}">{{ d.due_date|date:"d-m-Y"|default:"—" }}</td>
         <td class="text-neutral-600">{{ d.vat_period|default:"—" }}</td>
-        <td><span class="badge {{ d.display_status|status_badge }}">{{ d.display_status }}</span>{% if d.is_overdue and can_write %} <a href="{% url 'sales:reminder' d.pk %}" class="ml-1 text-xs font-medium text-brand-600 hover:text-brand-700">Draft reminder</a>{% endif %}</td>
+        <td><span class="badge {{ d.display_status|status_badge }}">{{ d.display_status }}</span>{% with m=d.mails.all.0 %}{% if m %} <span class="inline-flex items-center gap-1 align-middle text-xs {% if m.has_problem %}font-medium text-danger-text{% else %}text-neutral-500{% endif %}" title="E-mailed to {{ m.to }}: {{ m.status_label|lower }}">{% if m.has_problem %}{% icon 'alert' 'size-3.5' %} E-mail {{ m.status_label|lower }}{% else %}{% icon 'mail' 'size-3.5' %} {{ m.created_at|date:"d-m" }}{% endif %}</span>{% endif %}{% endwith %}{% if d.is_overdue and can_write %} <a href="{% url 'sales:reminder' d.pk %}" class="ml-1 text-xs font-medium text-brand-600 hover:text-brand-700">Draft reminder</a>{% endif %}</td>
         <td class="num text-neutral-600">{{ d.subtotal|eur }}</td>
         <td class="num font-medium">{{ d.signed_total|eur }}</td>
       </tr>

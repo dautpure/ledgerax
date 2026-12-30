@@ -9,6 +9,10 @@ A mail with spam or a virus is not passed on. When the app doesn't take the
 mail (asleep, being deployed, an error) the function fails, and SQS offers the
 mail again later. Taking a mail twice is safe: the app files it once.
 
+:func:`events_handler` does the same for the reports SES makes about e-mail the
+app sent (delivered, bounced, marked as spam): it posts each one to
+``/outbound/events/`` (see ``ledgerax/outbox/events.py``).
+
 Only the standard library and boto3, which the Lambda runtime has. Logs hold
 message ids, never addresses or content.
 """
@@ -26,6 +30,8 @@ from typing import Any
 
 #: Seconds to wait for the app to take a mail.
 TIMEOUT = 50
+#: Takes the place of the recipients in calls with a delivery report.
+EVENTS_SENDER = "mail-events"
 _secret: str | None = None
 
 
@@ -137,12 +143,13 @@ def post(url: str, headers: dict[str, str], body: bytes) -> tuple[int, bytes]:
         return 0, b""
 
 
-def _taken(status: int, answer: bytes) -> bool:
-    """Whether the answer really came from the inbound endpoint.
+def _taken(status: int, answer: bytes, marker: str) -> bool:
+    """Whether the answer really came from the app's endpoint.
 
     Args:
         status: HTTP status.
         answer: The body.
+        marker: A key only that endpoint's answer has.
 
     Returns:
         True for a 2xx answer with the endpoint's own JSON.
@@ -153,7 +160,30 @@ def _taken(status: int, answer: bytes) -> bool:
         data = json.loads(answer)
     except ValueError:
         return False
-    return isinstance(data, dict) and "companies" in data
+    return isinstance(data, dict) and marker in data
+
+
+def hand_over(url: str, recipients: str, body: bytes, marker: str) -> None:
+    """Sign something and post it to the app.
+
+    Args:
+        url: The app's address for it.
+        recipients: Value of the recipients header.
+        body: What to post.
+        marker: A key of the answer that shows the app took it.
+
+    Raises:
+        NotTakenError: When the app didn't take it.
+    """
+    status = 0
+    for fresh in (False, True):  # once more with a fresh secret, in case it was changed
+        headers = signed_headers(secret(fresh=fresh), recipients, body, time.time())
+        status, answer = post(url, headers, body)
+        if _taken(status, answer, marker):
+            return
+        if status != 403:
+            break
+    raise NotTakenError(f"The app answered {status}")
 
 
 def deliver(notice: dict[str, Any]) -> str:
@@ -180,15 +210,8 @@ def deliver(notice: dict[str, Any]) -> str:
     if not recipients:
         return "ignored"
     body = read_mail(action["bucketName"], action["objectKey"])
-    status = 0
-    for fresh in (False, True):  # once more with a fresh secret, in case it was changed
-        headers = signed_headers(secret(fresh=fresh), recipients, body, time.time())
-        status, answer = post(os.environ["INBOUND_URL"], headers, body)
-        if _taken(status, answer):
-            return "taken"
-        if status != 403:
-            break
-    raise NotTakenError(f"The app answered {status}")
+    hand_over(os.environ["INBOUND_URL"], recipients, body, "companies")
+    return "taken"
 
 
 def handler(event: dict[str, Any], context: object) -> None:
@@ -207,3 +230,27 @@ def handler(event: dict[str, Any], context: object) -> None:
             print(json.dumps({"mail": mail_id, "result": "later", "why": str(exc)}))
             raise
         print(json.dumps({"mail": mail_id, "result": result}))
+
+
+def events_handler(event: dict[str, Any], context: object) -> None:
+    """Lambda entry point for delivery reports.
+
+    Args:
+        event: SQS event with one SES sending event.
+        context: Lambda context (unused).
+    """
+    for record in event["Records"]:
+        body = record["body"].encode()
+        try:
+            report = json.loads(body)
+        except ValueError:
+            report = {}
+        if "eventType" not in report:
+            continue  # the test message SES sends when the reports are switched on
+        log = {"mail": (report.get("mail") or {}).get("messageId", "-"), "is": report["eventType"]}
+        try:
+            hand_over(os.environ["EVENTS_URL"], EVENTS_SENDER, body, "handled")
+        except NotTakenError as exc:
+            print(json.dumps({**log, "result": "later", "why": str(exc)}))
+            raise
+        print(json.dumps({**log, "result": "taken"}))
